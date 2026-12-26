@@ -573,6 +573,19 @@
       ]
     },
     {
+      "name": "agent-org-chart",
+      "type": "registry:component",
+      "title": "Agent Org Chart",
+      "description": "People and the agents they answer for, live: who has too much to check, where nobody can answer, and what handing an agent over would change.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/agent-org-chart.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/agent-org.ts", "type": "registry:lib" },
+        { "path": "registry/default/lib/agent-org-layout.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "task-queue",
       "type": "registry:component",
       "title": "Task Queue",

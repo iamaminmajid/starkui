@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -39,6 +39,7 @@ import { InboxDemo } from "@/demo/inbox"
 import { IncidentDemo, incidentRun, startIncident } from "@/demo/incident"
 import { LiveTableDemo } from "@/demo/live-table"
 import { MapDemo } from "@/demo/map"
+import { OrgDemo } from "@/demo/org"
 import { MemoryDemo } from "@/demo/memory"
 import { MindDemo } from "@/demo/mind"
 import { MistakeDemo } from "@/demo/mistake"
@@ -111,6 +112,7 @@ const pages = {
   checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", component: "Checkpoints", icon: Undo2 },
   mistake: { label: "Trace a mistake", title: "Wrong price in a quote", component: "Mistake Trace", icon: Workflow },
   undo: { label: "Undo log", title: "What can still be undone", component: "Undo Log", icon: Timer },
+  org: { label: "Org chart", title: "Who answers for which agent", component: "Agent Org Chart", icon: UsersRound },
   profile: { label: "Agent profile", title: "Agent profile", component: "Agent Profile", icon: Bot },
   corrections: { label: "Corrections", title: "What people corrected", component: "Corrections Log", icon: ListChecks },
   memory: { label: "Memory", title: "What the agent remembers", component: "Memory Review", icon: Bookmark },
@@ -125,7 +127,7 @@ const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Right now", ids: ["recap", "inbox", "board", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "replay", "receipt", "mistake", "checkpoints", "undo"] },
-  { label: "Your agents", ids: ["profile", "permissions", "autonomy", "memory", "corrections"] },
+  { label: "Your agents", ids: ["org", "profile", "permissions", "autonomy", "memory", "corrections"] },
 ]
 
 /** The component each run is there to show, so it can be found by name. */
@@ -191,6 +193,7 @@ export function App() {
   const [recapOpened, setRecapOpened] = useState(false)
   const [boardOpened, setBoardOpened] = useState(false)
   const [mapOpened, setMapOpened] = useState(false)
+  const [orgOpened, setOrgOpened] = useState(false)
   const [queueOpened, setQueueOpened] = useState(false)
   const [dryRunOpened, setDryRunOpened] = useState(false)
   const [voteOpened, setVoteOpened] = useState(false)
@@ -232,6 +235,7 @@ export function App() {
     if (next === "recap") setRecapOpened(true)
     if (next === "board") setBoardOpened(true)
     if (next === "map") setMapOpened(true)
+    if (next === "org") setOrgOpened(true)
     if (next === "queue") setQueueOpened(true)
     if (next === "dryRun") setDryRunOpened(true)
     if (next === "vote") setVoteOpened(true)
@@ -382,6 +386,11 @@ export function App() {
             <BoardDemo openRuns={open.map((entry) => entry.id)} onOpenRun={select} className="mx-auto max-w-240" />
           </main>
         )}
+        {orgOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto max-md:overflow-visible px-4 py-7 max-md:px-2 md:px-6", page !== "org" && "hidden")}>
+            <OrgDemo className="mx-auto max-w-300" />
+          </main>
+        )}
         {mapOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "map" && "hidden")}>
             <MapDemo className="mx-auto max-w-240" />
@@ -469,7 +478,7 @@ export function App() {
           </main>
         )}
         {photoOpened && <PhotoDemo className={cn(page !== "photo" && "hidden")} />}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "table" || page === "photo" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "table" || page === "photo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>
