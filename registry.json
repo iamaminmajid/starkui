@@ -646,6 +646,18 @@
       ]
     },
     {
+      "name": "screen-replay",
+      "type": "registry:component",
+      "title": "Screen Replay",
+      "description": "Plays back what an agent clicked and typed, on the screen where it happened. Hides private fields and shows where the recording is missing.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/screen-replay.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/screen-replay.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "spending-limit",
       "type": "registry:component",
       "title": "Spending Limit",

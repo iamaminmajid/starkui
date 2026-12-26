@@ -41,6 +41,7 @@ const control = cn(
 )
 const stripes = "bg-[repeating-linear-gradient(135deg,currentColor_0_2px,transparent_2px_5px)]"
 
+const unchecked = "Not checked:"
 const speeds = [1, 2, 4]
 /** Below this size, text on the recorded screen can't be read any more. */
 const readable = 0.55
@@ -180,7 +181,8 @@ export function ScreenReplay({
       // After a hiccup it goes on from where it was, instead of jumping ahead.
       const passed = Math.min(Math.max(0, now - last) / 1000, 0.25)
       last = now
-      setTime((before) => advance(stretches, before, passed, speed))
+      // Waits while it is hidden, such as behind another tab of your app.
+      if (stage.current?.checkVisibility?.() !== false) setTime((before) => advance(stretches, before, passed, speed))
       request = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(request)
@@ -466,7 +468,14 @@ export function ScreenReplay({
                 .filter((reason) => reason !== note)
                 .map((reason) => (
                   <p key={reason} className={checked.includes(current.id) ? "text-muted-foreground" : "text-attention"}>
-                    {reason}
+                    {reason.startsWith(unchecked) ? (
+                      <>
+                        <span className="font-medium">{unchecked}</span>
+                        {reason.slice(unchecked.length)}
+                      </>
+                    ) : (
+                      reason
+                    )}
                   </p>
                 ))}
             </>

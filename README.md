@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the autonomy setting, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the autonomy setting, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, screen replays, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -69,6 +69,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `incident-view` | An agent went wrong: what still goes on, what it affected, what happened and why |
 | `mistake-trace` | A wrong answer followed back to the step it started in, and on to everything else that used it |
 | `run-timeline` | One run on a time axis: what ran at the same time, what was slow, what failed and what it cost |
+| `screen-replay` | A recording of the agent’s screen: every click and keystroke, the moments worth checking, and where nothing was recorded |
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
 | `spending-limit` | What a run has cost so far, and a pause before the step that could take it over the limit |
 | `steer-run` | Correcting the agent while it works, and seeing whether it followed |
@@ -1565,6 +1566,38 @@ One run on a time axis that fills in while the agent works. Installs two files: 
 - Use `kind: "person"` for time spent waiting for someone. It takes up time, but doesn't count as work.
 - Times come from your server and the running clock from the browser. If they can differ, pass `now` and update it yourself.
 - Amounts show in US dollars unless you pass `currency`. This only shows costs. To stop a run that gets too expensive, use the spending limit.
+
+## Screen replay
+
+For looking back at what an agent did on a screen: where it clicked, what it typed and what the screen showed. For a list of past runs use run history, and for a single tool use tool calls. Installs two files: the player, and `lib/screen-replay.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<ScreenReplay
+  title="Order 40 large lids"
+  width={1280}
+  height={800}
+  frames={[
+    { at: 0, page: "sign-in", address: "shop.example/sign-in", content: <img src={first} alt="" /> },
+    { at: 9.2, page: "payment", address: "shop.example/pay", content: <img src={second} alt="" /> },
+  ]}
+  steps={[
+    { id: "password", kind: "type", at: 5.4, until: 6.8, name: "Password", target: { x: 320, y: 312, width: 320, height: 42 }, secret: true },
+    { id: "order", kind: "click", at: 14, name: "Place order", target: { x: 560, y: 408, width: 320, height: 48 }, check: "This buys 40 lids." },
+  ]}
+  gaps={[{ from: 20, to: 34, reason: "The browser stopped sending pictures." }]}
+  checked={checked}
+  onCheckedChange={setChecked}
+/>
+```
+
+- **Remove private text on your server.** The player hides it, but whatever you send can still be read in the browser. Run `removeSecrets(steps)` first, and black out private details in the screenshots themselves. The cover on top of a picture is only for the eye.
+- Typed text is hidden if the field's name sounds private in English, if the text holds a card number, or if the field has no name. For other languages, set `secret: true` yourself.
+- Give frames of the same page the same `page`. A private field then stays covered on all of them. Use `covered` for anything else on a picture that nobody should see.
+- **Send a frame after every change.** If no new frame comes between a click and the next step, the player says that nothing changed. Set `result: "seen"` if you know better.
+- A gap lasts until the next frame, because the old picture may be out of date. The player doesn't show it, and says which actions are only in the agent’s log.
+- `check` marks a moment worth a look, such as sending a form. `doubt` is what the agent could not verify.
+- Waiting is skipped in about a second, and the player says how much. A gap is never skipped without being shown.
+- `openAt` opens it at a step, such as from a run history. `autoPlay` does nothing for people who asked for less motion.
 
 ## Spending limit
 

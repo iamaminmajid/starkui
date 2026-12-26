@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from "react"
+import { useState } from "react"
 
 import { ScreenReplay, type ScreenReplayFrame } from "@/registry/default/components/screen-replay"
 import type { ReplayGap, ReplayStep } from "@/registry/default/lib/screen-replay"
@@ -45,14 +45,10 @@ const steps: ReplayStep[] = [
 
 const gaps: ReplayGap[] = [{ from: 41.2, to: 55, reason: "The browser stopped sending pictures." }]
 
-type ReplayDemoProps = {
-  checked: string[]
-  onCheckedChange: Dispatch<SetStateAction<string[]>>
-  className?: string
-}
-
 /** A made-up recording of an agent that orders lids on a supplier's site. */
-export function ReplayDemo({ checked, onCheckedChange, className }: ReplayDemoProps) {
+export function ReplayDemo({ className }: { className?: string }) {
+  const [checked, setChecked] = useState<string[]>([])
+
   return (
     <ScreenReplay
       title="Order 40 large lids"
@@ -63,7 +59,7 @@ export function ReplayDemo({ checked, onCheckedChange, className }: ReplayDemoPr
       duration={72}
       autoPlay
       checked={checked}
-      onCheckedChange={onCheckedChange}
+      onCheckedChange={setChecked}
       className={className}
     />
   )

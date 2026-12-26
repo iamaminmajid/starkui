@@ -153,7 +153,7 @@ test("skips waiting, but keeps a gap long enough to notice", () => {
 
 test("writes times", () => {
   expect([formatClock(0), formatClock(72.9), formatClock(-3)]).toEqual(["0:00", "1:12", "0:00"])
-  expect([formatLength(0.2), formatLength(13.8), formatLength(60), formatLength(72)]).toEqual(["1 s", "14 s", "1 min", "1 min 12 s"])
+  expect([formatLength(0.2), formatLength(13.8), formatLength(60), formatLength(72)]).toEqual(["1s", "14s", "1 min", "1 min 12s"])
 })
 
 const steps: ReplayStep[] = [
@@ -312,5 +312,5 @@ test("opens at a step", () => {
 test("without any recording, it says so instead of showing an empty screen", () => {
   render(<Player frames={[]} gaps={undefined} />)
   expect(screen.getByText("Nobody recorded why.")).toBeTruthy()
-  expect(screen.getAllByText("No recording for 24 s").length).toBe(2)
+  expect(screen.getAllByText("No recording for 24s").length).toBe(2)
 })

@@ -342,9 +342,9 @@ export function formatClock(seconds: number) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`
 }
 
-/** 72.4 becomes "1 min 12 s". */
+/** 72.4 becomes "1 min 12s". */
 export function formatLength(seconds: number) {
   const whole = Math.max(1, Math.round(seconds))
   const minutes = Math.floor(whole / 60)
-  return [minutes > 0 && `${minutes} min`, (whole % 60 > 0 || minutes === 0) && `${whole % 60} s`].filter(Boolean).join(" ")
+  return [minutes > 0 && `${minutes} min`, (whole % 60 > 0 || minutes === 0) && `${whole % 60}s`].filter(Boolean).join(" ")
 }
