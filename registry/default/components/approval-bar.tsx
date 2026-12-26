@@ -25,6 +25,8 @@ export type ApprovalBarProps = Omit<React.ComponentProps<"div">, "title" | "chil
   onReject?: () => void
   /** Seconds to stop the action after approving. Use 0 to run it right away. */
   undoSeconds?: number
+  /** Blocks approving, for example while something required is empty. Rejecting stays possible. */
+  disabled?: boolean
   /** Lets ⌘ Enter or Ctrl Enter approve. Turn it on for only one bar per page. */
   shortcut?: boolean
   /** Status to start with, for example when showing a run that was already handled. */
@@ -33,7 +35,7 @@ export type ApprovalBarProps = Omit<React.ComponentProps<"div">, "title" | "chil
 }
 
 const button =
-  "inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-[transform,background-color,opacity] active:scale-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+  "inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-[transform,background-color,opacity] active:scale-97 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
 
 const noSubscription = () => () => {}
 
@@ -55,6 +57,7 @@ export function ApprovalBar({
   onApprove,
   onReject,
   undoSeconds = 6,
+  disabled = false,
   shortcut = false,
   defaultStatus = "waiting",
   onStatusChange,
@@ -109,7 +112,7 @@ export function ApprovalBar({
   }, [status, undoSeconds])
 
   React.useEffect(() => {
-    if (!shortcut || status !== "waiting") return
+    if (!shortcut || disabled || status !== "waiting") return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey) || event.repeat) return
       const target = event.target as HTMLElement | null
@@ -119,7 +122,7 @@ export function ApprovalBar({
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [shortcut, status])
+  }, [shortcut, disabled, status])
 
   const view: Record<ApprovalStatus, { title: string; text: React.ReactNode }> = {
     waiting: { title, text: description },
@@ -201,6 +204,7 @@ export function ApprovalBar({
             )}
             <button
               type="button"
+              disabled={disabled}
               className={cn(button, "bg-primary text-primary-foreground shadow-xs hover:opacity-90")}
               aria-keyshortcuts={shortcut ? "Meta+Enter Control+Enter" : undefined}
               onClick={approve}

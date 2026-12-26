@@ -156,6 +156,18 @@
       "files": [{ "path": "registry/default/components/approval-bar.tsx", "type": "registry:component" }]
     },
     {
+      "name": "draft-review",
+      "type": "registry:component",
+      "title": "Draft Review",
+      "description": "Shows exactly what an agent wants to send. A person can change it in place, see every change and undo it.",
+      "dependencies": ["diff", "lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/draft-review.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/draft-changes.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-permissions",
       "type": "registry:component",
       "title": "Agent Permissions",

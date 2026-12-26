@@ -3,11 +3,13 @@ import { Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
-import { ApprovalBar } from "@/registry/default/components/approval-bar"
+import { ApprovalBar, type ApprovalStatus } from "@/registry/default/components/approval-bar"
+import { DraftReview } from "@/registry/default/components/draft-review"
 import { RunGroup, RunItem, RunList } from "@/registry/default/components/run-list"
 import { SourceList, SourcesProvider } from "@/registry/default/components/sources"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { whyAsked } from "@/registry/default/lib/agent-permissions"
+import { countChanges, isDoubtOpen, type DraftText } from "@/registry/default/lib/draft-changes"
 import { cn } from "@/lib/utils"
 import { groups, startRules } from "@/demo/permissions"
 import { runs, type DemoRun } from "@/demo/runs"
@@ -24,6 +26,7 @@ export function App() {
   const [currentId, setCurrentId] = useState(runs[0]!.id)
   const [seen, setSeen] = useState<string[]>([])
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
+  const [drafts, setDrafts] = useState<Record<string, DraftText>>({})
   const [replays, setReplays] = useState(0)
   const [showPermissions, setShowPermissions] = useState(false)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -137,6 +140,8 @@ export function App() {
             instant={seen.includes(run.id)}
             outcome={outcomes[run.id]}
             onOutcome={(outcome) => setOutcomes((all) => ({ ...all, [run.id]: outcome }))}
+            draftText={drafts[run.id] ?? run.draft?.original}
+            onDraftTextChange={(text) => setDrafts((all) => ({ ...all, [run.id]: text }))}
             reason={reason}
             onOpenPermissions={openPermissions}
           />
@@ -151,14 +156,21 @@ type RunProps = {
   instant: boolean
   outcome?: Outcome
   onOutcome: (outcome: Outcome) => void
+  /** The draft with the person's changes. */
+  draftText?: DraftText
+  onDraftTextChange: (text: DraftText) => void
   /** Why a person has to approve this, from the current permissions. */
   reason: string | null
   onOpenPermissions: () => void
 }
 
-function Run({ run, instant, outcome, onOutcome, reason, onOpenPermissions }: RunProps) {
+function Run({ run, instant, outcome, onOutcome, draftText, onDraftTextChange, reason, onOpenPermissions }: RunProps) {
   const { steps, sourceIds, text, phase } = useDemoRun(run, instant)
   const [picked, setPicked] = useState<string | null>()
+  const [status, setStatus] = useState<ApprovalStatus>(outcome ?? "waiting")
+  const changes = run.draft && draftText ? countChanges(run.draft.original, draftText) : 0
+  const doubts = run.draft?.doubts?.filter((doubt) => isDoubtOpen(doubt, run.draft!.original, draftText ?? {})).length ?? 0
+  const incomplete = draftText !== undefined && Object.values(draftText).some((text) => !text.trim())
   const sources = useMemo(() => run.sources.filter((source) => sourceIds.includes(source.id)), [run, sourceIds])
   // Once the answer is there, open what the agent could not check, unless the person picked something.
   const unchecked = phase === "ready" ? (run.sources.find((source) => source.checked === false)?.id ?? null) : null
@@ -173,6 +185,15 @@ function Run({ run, instant, outcome, onOutcome, reason, onOpenPermissions }: Ru
               <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">{run.message}</p>
               <AgentSteps steps={steps} working={phase === "working"} className="mb-4.5" />
               <StreamingAnswer text={text} streaming={phase !== "ready"} />
+              {phase === "ready" && run.draft && draftText && (
+                <DraftReview
+                  {...run.draft}
+                  value={draftText}
+                  onValueChange={onDraftTextChange}
+                  locked={status !== "waiting"}
+                  className="mt-6"
+                />
+              )}
             </div>
           </div>
           {phase === "ready" && (
@@ -181,7 +202,11 @@ function Run({ run, instant, outcome, onOutcome, reason, onOpenPermissions }: Ru
                 {...run.approval}
                 description={
                   <>
-                    {run.approval.description}
+                    {run.draft
+                      ? changes === 0
+                        ? "As written by the agent."
+                        : `With your ${changes === 1 ? "change" : `${changes} changes`}.`
+                      : run.approval.description}
                     {reason && (
                       <span className="block">
                         {reason}{" "}
@@ -196,11 +221,31 @@ function Run({ run, instant, outcome, onOutcome, reason, onOpenPermissions }: Ru
                     )}
                   </>
                 }
+                warning={
+                  doubts > 0 ? (
+                    <>
+                      {doubts} {doubts === 1 ? "thing" : "things"} in the {run.draft!.title.toLowerCase()} could not be checked.{" "}
+                      <button
+                        type="button"
+                        onClick={() => document.querySelector("[data-doubt]")?.scrollIntoView({ block: "center", behavior: "smooth" })}
+                        className="font-medium underline decoration-attention/50 underline-offset-3 hover:decoration-current"
+                      >
+                        Show
+                      </button>
+                    </>
+                  ) : (
+                    run.approval.warning
+                  )
+                }
                 shortcut
+                disabled={incomplete}
                 defaultStatus={outcome}
                 onApprove={() => wait(1200)}
                 onReject={() => onOutcome("rejected")}
-                onStatusChange={(status) => status === "done" && onOutcome("done")}
+                onStatusChange={(next) => {
+                  setStatus(next)
+                  if (next === "done") onOutcome("done")
+                }}
                 className="mx-auto max-w-161"
               />
             </div>

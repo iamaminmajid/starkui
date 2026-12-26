@@ -1,7 +1,8 @@
 import type { ReactNode } from "react"
-import { Mail, Package, ScrollText } from "lucide-react"
+import { Mail, MapPin, Package, ScrollText } from "lucide-react"
 
 import type { AgentStep } from "@/registry/default/components/agent-steps"
+import type { DraftReviewProps } from "@/registry/default/components/draft-review"
 import type { Source } from "@/registry/default/components/sources"
 
 export type DemoRun = {
@@ -15,7 +16,9 @@ export type DemoRun = {
   sources: Source[]
   /** Which permission this run needs, and for how much. */
   permission: { id: string; amount?: number }
-  approval: { title: string; description: string; warning?: ReactNode; approveLabel: string; runningTitle: string; doneTitle: string }
+  /** What the agent wants to send, if it wants to send something. */
+  draft?: Pick<DraftReviewProps, "title" | "details" | "fields" | "original" | "doubts">
+  approval: { title: string; description?: string; warning?: ReactNode; approveLabel: string; runningTitle: string; doneTitle: string }
 }
 
 export const runs: DemoRun[] = [
@@ -60,19 +63,35 @@ export const runs: DemoRun[] = [
       { id: "2", label: "Matched open orders", detail: "221 in Hamburg", seconds: 38 },
       { id: "3", label: "Read the delivery promise", detail: "section 1", seconds: 7, source: "promise" },
       { id: "4", label: "Removed open complaints", detail: "9 people", seconds: 16, source: "complaints" },
-      { id: "5", label: "Wrote the email", seconds: 22 },
+      { id: "5", label: "Looked for the last day to change an address", detail: "not in the notice", seconds: 11, failed: true, source: "deadline" },
+      { id: "6", label: "Wrote the email", seconds: 22 },
     ],
     answer:
-      "The carrier moved every Hamburg parcel to **29 December**. [[notice]] We promise to tell customers on the day we learn about a delay, so this should go out tonight. [[promise]]\n\nThe email:\n\n- gives the new date\n- says sorry for the wait\n- explains how to change the delivery address\n\nI left out **9 people** with open complaints. They need a personal reply. [[complaints]]",
+      "The carrier moved every Hamburg parcel to **29 December**. [[notice]] We promise to tell customers on the day we learn about a delay, so this should go out tonight. [[promise]]\n\nI left out **9 people** with open complaints. They need a personal reply. [[complaints]]\n\nThe email says people can change their address until 27 December. I took that from an older email and could not confirm it. [[deadline]]",
     sources: [
       { id: "notice", title: "Carrier notice", meta: "Today", icon: <Mail />, excerpt: <>Depot closed. <strong>All parcels move</strong> to 29 December.</> },
       { id: "promise", title: "Delivery promise", meta: "Section 1", icon: <ScrollText />, excerpt: <>We tell customers <strong>on the day we learn</strong> of any delay.</> },
       { id: "complaints", title: "Complaints", meta: "9 matches", icon: <Package />, excerpt: <>221 orders checked, <strong>9 with an open complaint</strong>.</> },
+      { id: "deadline", title: "Address changes", icon: <MapPin />, checked: false, excerpt: <><strong>The notice gives no last day.</strong> The carrier’s service desk can confirm it.</> },
     ],
     permission: { id: "bulk-email", amount: 212 },
+    draft: {
+      title: "Email",
+      details: [{ label: "To", value: "212 customers with a parcel in Hamburg" }],
+      fields: [
+        { id: "subject", label: "Subject" },
+        { id: "body", label: "Message", multiline: true },
+      ],
+      original: {
+        subject: "Your order arrives on 29 December",
+        body: "Hello,\n\nYour order will arrive later than planned. Our carrier had to close its Hamburg depot, so your parcel now arrives on 29 December.\n\nYou can still change your delivery address until 27 December. Just reply to this email.\n\nWe are sorry for the wait.\n\nYour customer support team",
+      },
+      doubts: [
+        { id: "deadline", fieldId: "body", text: "until 27 December", note: "This is from an older email. The carrier notice gives no last day." },
+      ],
+    },
     approval: {
       title: "Email 212 people",
-      description: "Subject: Your order arrives on 29 December",
       approveLabel: "Send",
       runningTitle: "Sending 212 emails",
       doneTitle: "212 emails sent",
