@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, questions, handoffs, drafts, documents, record changes, permissions, the agent board, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, disagreeing agents, questions, handoffs, drafts, documents, record changes, permissions, the agent board, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -34,6 +34,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
 | `approval-inbox` | Everything that waits for a person, by deadline and risk, with safe requests approved together |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
+| `agents-disagree` | Several agents on one question: where they differ, and what each answer rests on |
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
 | `run-list` | A sidebar of runs, grouped by what needs a person |
@@ -266,6 +267,51 @@ For when the agent can't decide alone. Every answer shows its result and its dou
 - With an own answer, `optionId` is `null` and `text` holds the person's words. Turn this off with `allowOwnAnswer={false}`.
 - If `onAnswer` fails, the answer may still have arrived, so your server should ignore a second answer to the same question.
 - `steps` is what the agent plans, not a promise. Show what it really did afterwards, for example with `AgentSteps`.
+
+## Agents that disagree
+
+For when several agents or models answer the same question. Installs two files: the screen, and `lib/agent-answers.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+const [settlements, setSettlements] = useState<Settlements>({})
+
+<AgentsDisagree
+  question="When can we leave the warehouse?"
+  agents={[
+    { id: "contracts", name: "Contracts", detail: "Read the lease" },
+    { id: "finance", name: "Finance", detail: "Read payments and emails" },
+  ]}
+  sources={[
+    { id: "lease-4", title: "Lease", meta: "Section 4", excerpt: "Six months’ notice." },
+    { id: "summary", title: "Summary of the lease", excerpt: "Three months’ notice." },
+  ]}
+  points={[
+    {
+      id: "date",
+      label: "Earliest day we can leave",
+      answers: [
+        { id: "june", text: "30 June", positions: [{ agentId: "contracts", sourceIds: ["lease-4"] }] },
+        { id: "march", text: "31 March", positions: [{ agentId: "finance", sourceIds: ["summary"] }] },
+      ],
+    },
+  ]}
+  settlements={settlements}
+  onSettlementsChange={setSettlements}
+/>
+```
+
+```ts
+finalAnswers(points, settlements, sources) // text is null while a difference is open
+```
+
+- **Your app decides which answers are the same.** If a model does that, pass each agent’s `words` too, so a person can see when two different answers were put together.
+- **There is no majority vote.** An open difference has no answer, even if all agents but one agree.
+- Give one passage one id. Two agents that read the same passage are one piece of evidence, not two.
+- A source with `checked: false`, or an id that isn’t in `sources`, is no evidence.
+- A decision stops counting when the text of the picked answer changes. The difference then opens again.
+- Set `status: "working"` while an agent is still busy. Nothing can be settled until all have finished or failed.
+- A person’s own answer has `hasSource: false` in `finalAnswers`. The screen doesn’t mark it, because they wrote it themselves.
+- Set `locked` once something was done with the answers.
 
 ## Handoff to a person
 

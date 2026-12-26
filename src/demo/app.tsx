@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Activity, FlaskConical, History, Inbox, ListChecks, Moon, NotebookPen, Pause, RotateCcw, ShieldCheck, Sun, Undo2, Wrench } from "lucide-react"
+import { Activity, FlaskConical, History, Inbox, ListChecks, Moon, NotebookPen, Pause, RotateCcw, ShieldCheck, Split, Sun, Undo2, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -28,6 +28,7 @@ import { groups, startRules } from "@/demo/permissions"
 import { questionRun, QuestionView } from "@/demo/question"
 import { RunControlsDemo, startControlledRun } from "@/demo/run-controls"
 import { runs, type DemoRun } from "@/demo/runs"
+import { SecondOpinionDemo } from "@/demo/second-opinion"
 import { SteerDemo } from "@/demo/steer"
 import { TeamDemo, teamRun } from "@/demo/team"
 import { TestRun, type TestRunState } from "@/demo/test-run"
@@ -51,6 +52,7 @@ const pages = {
   tools: { label: "Tool calls", title: "What the agent did for Mira Osei", icon: Wrench },
   controls: { label: "Run controls", title: "Move deliveries to 29 December", icon: Pause },
   steer: { label: "Steering", title: "Order storage sets", icon: NotebookPen },
+  disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", icon: Split },
   checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", icon: Undo2 },
   corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
   tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
@@ -81,6 +83,7 @@ export function App() {
   const [controlled, setControlled] = useState(startControlledRun)
   const [steerOpened, setSteerOpened] = useState(false)
   const [boardOpened, setBoardOpened] = useState(false)
+  const [disagreeOpened, setDisagreeOpened] = useState(false)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -102,6 +105,7 @@ export function App() {
     setPage(next)
     if (next === "steer") setSteerOpened(true)
     if (next === "board") setBoardOpened(true)
+    if (next === "disagree") setDisagreeOpened(true)
   }
 
   const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
@@ -203,10 +207,15 @@ export function App() {
         <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "corrections" && "hidden")}>
           <CorrectionsDemo className="mx-auto max-w-180" />
         </main>
-        {/* These two start when they are first opened, then keep running while you look at something else. */}
+        {/* These start when they are first opened, then keep running while you look at something else. */}
         {boardOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "board" && "hidden")}>
             <BoardDemo openRuns={open.map((entry) => entry.id)} onOpenRun={select} className="mx-auto max-w-240" />
+          </main>
+        )}
+        {disagreeOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "disagree" && "hidden")}>
+            <SecondOpinionDemo className="mx-auto max-w-170" />
           </main>
         )}
         {steerOpened && (
@@ -214,7 +223,7 @@ export function App() {
             <SteerDemo />
           </div>
         )}
-        {page === "history" || page === "corrections" || page === "steer" || page === "board" ? null : page === "inbox" ? (
+        {page === "history" || page === "corrections" || page === "steer" || page === "board" || page === "disagree" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

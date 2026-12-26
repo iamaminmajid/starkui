@@ -477,7 +477,7 @@ export function AgentsDisagree({
       data-slot="agents-disagree"
       data-status={waiting ? "working" : open > 0 ? "open" : "settled"}
       className={cn(
-        "@container animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs motion-reduce:animate-none",
+        "@container relative animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs motion-reduce:animate-none",
         className
       )}
       {...props}

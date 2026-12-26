@@ -201,6 +201,18 @@
       "files": [{ "path": "registry/default/components/agent-question.tsx", "type": "registry:component" }]
     },
     {
+      "name": "agents-disagree",
+      "type": "registry:component",
+      "title": "Agents Disagree",
+      "description": "Several agents answer the same question. Shows where they differ, what each answer rests on, and lets a person settle it.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources"],
+      "files": [
+        { "path": "registry/default/components/agents-disagree.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/agent-answers.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "human-handoff",
       "type": "registry:component",
       "title": "Human Handoff",
