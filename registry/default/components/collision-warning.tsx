@@ -294,7 +294,7 @@ export function CollisionWarning({
         void send()
       }}
       className={cn(
-        "@container animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs outline-none motion-reduce:animate-none",
+        "@container relative animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs outline-none motion-reduce:animate-none",
         className
       )}
       {...props}

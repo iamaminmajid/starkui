@@ -72,15 +72,23 @@ export type CollisionDemoProps = {
   /** The earlier decision, when the person comes back to this page. */
   decision?: CollisionDecision
   onDecision?: (decision: CollisionDecision) => void
+  /** Every change the person allowed is made. */
+  onDone?: () => void
 }
 
-export function CollisionDemo({ instant = false, decision: given, onDecision }: CollisionDemoProps) {
+export function CollisionDemo({ instant = false, decision: given, onDecision, onDone }: CollisionDemoProps) {
   // Only what was decided before this page opened. The page also passes new decisions back in while they still play.
   const [earlier] = useState(given)
   const [count, setCount] = useState(instant ? 3 : 0)
   const [decision, setDecision] = useState(earlier)
   const [progress, setProgress] = useState<CollisionProgress | undefined>(() => (earlier ? finishedProgress(earlier) : undefined))
   const working = count < 3
+  const done = progress !== undefined && Object.values(progress).every((state) => state.status === "done")
+
+  useEffect(() => {
+    if (done) onDone?.()
+    // Tells the page once. It passes a new function on every render.
+  }, [done])
 
   useEffect(() => {
     if (count >= 3) return
@@ -113,7 +121,7 @@ export function CollisionDemo({ instant = false, decision: given, onDecision }: 
 
   return (
     <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
-      <div className="mx-auto max-w-170">
+      <div className="relative mx-auto max-w-170">
         <div className="mb-6 grid gap-x-6 gap-y-4 sm:grid-cols-2">
           {work.map(({ agent, steps }) => (
             <section key={agent} aria-label={agent}>

@@ -225,6 +225,18 @@
       ]
     },
     {
+      "name": "collision-warning",
+      "type": "registry:component",
+      "title": "Collision Warning",
+      "description": "Two agents are about to change the same thing. Shows where each order ends, and a person picks who goes first.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/collision-warning.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/agent-collision.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "human-handoff",
       "type": "registry:component",
       "title": "Human Handoff",

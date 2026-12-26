@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -36,6 +36,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `approval-inbox` | Everything that waits for a person, by deadline and risk, with safe requests approved together |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
 | `agents-disagree` | Several agents on one question: where they differ, and what each answer rests on |
+| `collision-warning` | Two agents about to change the same thing: where each order ends, and who goes first |
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
 | `agent-profile` | One agent: what it may do, what it can reach, how often people had to correct it |
@@ -315,6 +316,47 @@ finalAnswers(points, settlements, sources) // text is null while a difference is
 - Set `status: "working"` while an agent is still busy. Nothing can be settled until all have finished or failed.
 - A person’s own answer has `hasSource: false` in `finalAnswers`. The screen doesn’t mark it, because they wrote it themselves.
 - Set `locked` once something was done with the answers.
+
+## Collision warning
+
+For when two agents are about to change the same thing and neither has done it yet. If someone already changed the value after the agent read it, use `RecordChanges`. Installs two files: the screen, and `lib/agent-collision.ts` with the data types and rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<CollisionWarning
+  collision={{
+    thing: "Price of the oak storage set",
+    now: "€129.00",
+    changes: [
+      {
+        id: "sale",
+        agent: "Winter sale",
+        action: "Set the price to €99.00",
+        held: true,
+        ifFirst: { value: "€99.00", end: "€109.00" },
+      },
+      {
+        id: "supplier",
+        agent: "Supplier prices",
+        action: "Raise the price by €10.00",
+        held: true,
+        unchecked: "when the increase starts.",
+        ifFirst: { value: "€139.00", end: "€99.00", lost: true },
+      },
+    ],
+  }}
+  progress={progress}
+  onDecide={(decision) => release(decision)}
+/>
+```
+
+- **The warning stops nothing.** Your server has to notice the collision and hold both agents. Set `held: true` only once an agent really stopped; otherwise the screen says that it may still write.
+- `value` is the result of that change alone, `end` is the result once both went. Set `lost` if the second change overwrites the first completely.
+- **Leave out `ifFirst` if you can't work out the result.** It then shows as not known.
+- Check `isCurrent(collision, decision)` on your server before you let an agent go. It is false if a plan or the value changed after the person decided.
+- The second agent must read the value again before it writes, or it works with the old one.
+- After the decision, pass `progress` with the value you read back. A value that differs from what the person was told, or that nobody read back, is marked.
+- `skipSecond` means the other change should not happen at all. Hide that choice with `allowSkip={false}`.
+- Two agents at a time. For three, settle two first, then show the next pair.
 
 ## Handoff to a person
 

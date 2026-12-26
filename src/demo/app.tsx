@@ -12,12 +12,14 @@ import { SourceList, SourcesProvider } from "@/registry/default/components/sourc
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { whyAsked } from "@/registry/default/lib/agent-permissions"
 import { countChanges, isDoubtOpen, type DraftText } from "@/registry/default/lib/draft-changes"
+import type { CollisionDecision } from "@/registry/default/lib/agent-collision"
 import type { DocumentAnswers } from "@/registry/default/lib/document-check"
 import type { HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import type { RecordDecisions } from "@/registry/default/lib/record-changes"
 import { cn } from "@/lib/utils"
 import { BoardDemo } from "@/demo/board"
 import { CheckpointsDemo, startCheckpoints } from "@/demo/checkpoints"
+import { CollisionDemo, collisionRun } from "@/demo/collision"
 import { CorrectionsDemo, startLog } from "@/demo/corrections"
 import { CustomerUpdate, customerUpdate } from "@/demo/customer-update"
 import { DocumentDemo, documentRun } from "@/demo/document"
@@ -45,7 +47,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -81,6 +83,7 @@ export function App() {
   const [recordDecisions, setRecordDecisions] = useState<RecordDecisions>({})
   const [handoffStatus, setHandoffStatus] = useState<HandoffStatus>()
   const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
+  const [collisionDecision, setCollisionDecision] = useState<CollisionDecision>()
   const [teamChecks, setTeamChecks] = useState<string[]>([])
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
   const changeTests = useCallback((change: Partial<TestRunState>) => setTests((all) => ({ ...all, ...change })), [])
@@ -100,7 +103,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question, the handoff or the team is open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff, the team or the collision is open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -137,6 +140,7 @@ export function App() {
         status="attention"
         {...(outcome && outcomeItems[outcome])}
         {...(entry.id === handoffRun.id && handoffStatus === "returned" && { detail: "Given back to the agent", status: "working" })}
+        {...(entry.id === collisionRun.id && collisionDecision && !outcome && { detail: "Working in your order", status: "working" })}
         active={!page && entry.id === currentId}
         onClick={() => (page || entry.id !== currentId) && select(entry.id)}
       />
@@ -191,6 +195,7 @@ export function App() {
                 if (currentId === documentRun.id) setDocumentAnswers({})
                 if (currentId === customerUpdate.id) setRecordDecisions({})
                 if (currentId === teamRun.id) setTeamChecks([])
+                if (currentId === collisionRun.id) setCollisionDecision(undefined)
                 if (currentId === handoffRun.id) {
                   setHandoffStatus(undefined)
                   setHandoffAnswers(undefined)
@@ -317,6 +322,14 @@ export function App() {
             onCheckedChange={setTeamChecks}
             outcome={outcomes[teamRun.id]}
             onOutcome={setOutcome}
+          />
+        ) : currentId === collisionRun.id ? (
+          <CollisionDemo
+            key={replays}
+            instant={seen.includes(collisionRun.id)}
+            decision={collisionDecision}
+            onDecision={setCollisionDecision}
+            onDone={() => setOutcomeOf(collisionRun.id, "done")}
           />
         ) : currentId === documentRun.id ? (
           <DocumentDemo
