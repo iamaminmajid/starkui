@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 
-import { AgentHandoff, type HandoffStatus } from "@/registry/default/components/agent-handoff"
+import { HumanHandoff, type HandoffStatus } from "@/registry/default/components/human-handoff"
 import { AgentSteps, type AgentStep } from "@/registry/default/components/agent-steps"
-import type { Handoff, HandoffAnswers } from "@/registry/default/lib/agent-handoff"
+import type { Handoff, HandoffAnswers } from "@/registry/default/lib/human-handoff"
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -13,7 +13,9 @@ const steps: (AgentStep & { status: "done" | "failed" })[] = [
   { id: "4", label: "Asked the bank", detail: "refused to answer", seconds: 48, status: "failed" },
 ]
 
-export const handoff: Handoff = {
+export const handoffRun = { id: "handoff", title: "Find a missing refund", detail: "Support, 2 hr ago" }
+
+const handoff: Handoff = {
   title: "Find Tomas Reuter’s missing refund",
   reason: "I stopped because the bank only answers a named contact, and I am not one.",
   open: [
@@ -92,7 +94,7 @@ export function HandoffDemo({ instant = false, status, onStatusChange, answers, 
   }, [instant])
 
   return (
-    <main className="min-h-0 flex-1 overflow-auto px-4 pt-7 md:px-6">
+    <main className="min-h-0 flex-1 px-4 pt-7 md:overflow-auto md:px-6">
       <div className="mx-auto max-w-155">
         <div className="mb-1.5 text-xs text-muted-foreground">Tomas Reuter by email</div>
         <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
@@ -100,9 +102,9 @@ export function HandoffDemo({ instant = false, status, onStatusChange, answers, 
         </p>
         <AgentSteps steps={shown} working={working} className="mb-7" />
         {!working && (
-          <AgentHandoff
+          <HumanHandoff
             handoff={handoff}
-            meta="The agent stopped just now"
+            meta="The agent stopped 2 hr ago"
             defaultStatus={status}
             onStatusChange={onStatusChange}
             defaultAnswers={answers}

@@ -165,6 +165,18 @@
       "files": [{ "path": "registry/default/components/agent-question.tsx", "type": "registry:component" }]
     },
     {
+      "name": "human-handoff",
+      "type": "registry:component",
+      "title": "Human Handoff",
+      "description": "The agent gives up and hands the work to a person: what is open, what it changed, what it knows and what it tried.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/human-handoff.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/human-handoff.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "draft-review",
       "type": "registry:component",
       "title": "Draft Review",

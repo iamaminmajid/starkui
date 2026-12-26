@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
-import { AgentHandoff, type AgentHandoffProps } from "@/registry/default/components/agent-handoff"
-import { handoffToText, isChecked, sortQuestions, type Handoff } from "@/registry/default/lib/agent-handoff"
+import { HumanHandoff, type HumanHandoffProps } from "@/registry/default/components/human-handoff"
+import { handoffToText, isChecked, sortQuestions, type Handoff } from "@/registry/default/lib/human-handoff"
 
 afterEach(() => {
   cleanup()
@@ -25,11 +25,11 @@ const handoff: Handoff = {
   tried: [{ id: "bank", label: "Asked the bank", result: "Refused.", outcome: "failed" }],
 }
 
-const setup = (props: Partial<AgentHandoffProps> = {}) => render(<AgentHandoff handoff={handoff} {...props} />)
+const setup = (props: Partial<HumanHandoffProps> = {}) => render(<HumanHandoff handoff={handoff} {...props} />)
 const press = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })))
 const field = (name: RegExp) => screen.getByRole("textbox", { name }) as HTMLTextAreaElement
 const type = (name: RegExp, value: string) => fireEvent.change(field(name), { target: { value } })
-const status = (container: HTMLElement) => container.querySelector("[data-slot=agent-handoff]")?.getAttribute("data-status")
+const status = (container: HTMLElement) => container.querySelector("[data-slot=human-handoff]")?.getAttribute("data-status")
 const giveBack = () => screen.getByRole("button", { name: "Give back" }) as HTMLButtonElement
 
 test("a fact counts as checked only with a source that was checked", () => {
@@ -46,7 +46,7 @@ test("an answer of only spaces does not settle a question", () => {
 test("tells nothing changed apart from not knowing", () => {
   const { rerender } = setup({ handoff: { ...handoff, changes: [] } })
   expect(screen.getByText("Nothing was changed.")).toBeTruthy()
-  rerender(<AgentHandoff handoff={{ ...handoff, changes: undefined, open: [] }} />)
+  rerender(<HumanHandoff handoff={{ ...handoff, changes: undefined, open: [] }} />)
   expect(screen.queryByText("Nothing was changed.")).toBeNull()
   expect(screen.getByText(/didn’t say if it changed anything/)).toBeTruthy()
   expect(screen.getByText(/didn’t say what is still open/)).toBeTruthy()

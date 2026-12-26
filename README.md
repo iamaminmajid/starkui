@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, questions, drafts, permissions, run history and the streaming answer |
+| `npm test` | Tests approvals, questions, handoffs, drafts, permissions, run history and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -29,6 +29,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `draft-review` | Reading and changing what the agent wants to send, before approving |
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
+| `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
 | `run-list` | A sidebar of runs, grouped by what needs a person |
 | `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
@@ -158,6 +159,33 @@ For when the agent can't decide alone. Every answer shows its result and its dou
 - With an own answer, `optionId` is `null` and `text` holds the person's words. Turn this off with `allowOwnAnswer={false}`.
 - If `onAnswer` fails, the answer may still have arrived, so your server should ignore a second answer to the same question.
 - `steps` is what the agent plans, not a promise. Show what it really did afterwards, for example with `AgentSteps`.
+
+## Handoff to a person
+
+For when the agent gives up. This is a handoff from an agent to a person, not from one agent to another. Installs two files: the screen, and `lib/human-handoff.ts` with the data types and rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<HumanHandoff
+  handoff={{
+    title: "Find the missing refund",
+    reason: "I stopped because the bank only answers a named contact.",
+    open: [{ id: "where", question: "Where is the money now?", who: "Priya in finance" }],
+    changes: [{ id: "reply", label: "Told Tomas we are looking into it" }],
+    known: [{ id: "sent", text: "We sent €129.00.", source: { title: "Payments", excerpt: "Status: sent." } }],
+    tried: [{ id: "bank", label: "Asked the bank", result: "They refused.", outcome: "failed" }],
+  }}
+  onTakeOver={() => assignToMe()}
+  onGiveBack={({ answers, unanswered }) => restartAgent(answers, unanswered)}
+  onSolved={({ answers, unanswered }) => close(answers, unanswered)}
+/>
+```
+
+- **Leave out `changes` if you don't know them.** The person is then told to check. An empty list means nothing was changed.
+- A fact without a `source`, or with `checked: false`, shows as not checked.
+- A person can mark it as solved with questions still open. It keeps saying so, and `unanswered` lists them.
+- Giving back needs at least one answer, or the agent would get stuck in the same place. Leave out `onGiveBack` to hide the button.
+- Two people can press "Take over" at once. Let your server decide, reject the second one, and pass `takenBy` to show who has it.
+- `handoffToText()` turns it into plain text, for a ticket or the agent's next prompt. The Copy button uses it too.
 
 ## Permissions
 

@@ -15,7 +15,7 @@ import {
   type HandoffFact,
   type HandoffQuestion,
   type HandoffTry,
-} from "@/registry/default/lib/agent-handoff"
+} from "@/registry/default/lib/human-handoff"
 import { cn } from "@/lib/utils"
 
 export type HandoffStatus = "waiting" | "taken" | "returned" | "solved"
@@ -26,7 +26,7 @@ export type HandoffResult = {
   unanswered: HandoffQuestion[]
 }
 
-export type AgentHandoffProps = Omit<React.ComponentProps<"article">, "title" | "children"> & {
+export type HumanHandoffProps = Omit<React.ComponentProps<"article">, "title" | "children"> & {
   handoff: Handoff
   /** Small line above the title, such as "Stopped 12 min ago". */
   meta?: string
@@ -199,7 +199,7 @@ const outcomeIcons: Record<HandoffTry["outcome"], React.ReactNode> = {
 }
 
 /** What an agent leaves behind when it gives up: what is open, what it changed, what it knows and what it tried. */
-export function AgentHandoff({
+export function HumanHandoff({
   handoff,
   meta,
   takenBy,
@@ -212,7 +212,7 @@ export function AgentHandoff({
   onAnswersChange,
   className,
   ...props
-}: AgentHandoffProps) {
+}: HumanHandoffProps) {
   const titleId = React.useId()
   const bar = React.useRef<HTMLDivElement>(null)
   const [status, setStatus] = React.useState<HandoffStatus>(defaultStatus)
@@ -287,7 +287,7 @@ export function AgentHandoff({
     : stillOpen || (handoff.open.length > 0 ? "All questions answered" : "")
 
   return (
-    <article data-slot="agent-handoff" data-status={status} aria-labelledby={titleId} className={cn("text-sm", className)} {...props}>
+    <article data-slot="human-handoff" data-status={status} aria-labelledby={titleId} className={cn("text-sm", className)} {...props}>
       <header className="mb-7 animate-agent-in motion-reduce:animate-none">
         <div className="mb-1 flex min-h-8 items-center justify-between gap-3">
           <div className="text-xs text-muted-foreground">{meta}</div>
@@ -390,7 +390,7 @@ export function AgentHandoff({
           role="group"
           aria-label="Handoff"
           tabIndex={-1}
-          data-slot="agent-handoff-bar"
+          data-slot="human-handoff-bar"
           className="flex animate-agent-rise flex-wrap items-center gap-2 rounded-2xl border bg-card p-3.5 pl-4.5 text-card-foreground shadow-lift outline-none motion-reduce:animate-none"
         >
           <div className="mr-auto min-w-0">

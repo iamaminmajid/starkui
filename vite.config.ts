@@ -14,6 +14,7 @@ export default defineConfig({
     ],
   },
   // Other branches can be checked out in .claude/worktrees. They have their own tests and dev server.
-  server: { watch: { ignored: ["**/.claude/**"] } },
+  // Only the folder below this root is ignored, so a server started inside a worktree still sees its own edits.
+  server: { watch: { ignored: [path("./.claude/**")] } },
   test: { environment: "jsdom", globals: true, exclude: [...configDefaults.exclude, "**/.claude/**"] },
 })

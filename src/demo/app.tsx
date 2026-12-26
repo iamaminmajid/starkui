@@ -6,12 +6,15 @@ import { AgentSteps } from "@/registry/default/components/agent-steps"
 import type { AgentAnswer } from "@/registry/default/components/agent-question"
 import { ApprovalBar, type ApprovalStatus } from "@/registry/default/components/approval-bar"
 import { DraftReview } from "@/registry/default/components/draft-review"
+import type { HandoffStatus } from "@/registry/default/components/human-handoff"
 import { RunGroup, RunItem, RunList } from "@/registry/default/components/run-list"
 import { SourceList, SourcesProvider } from "@/registry/default/components/sources"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { whyAsked } from "@/registry/default/lib/agent-permissions"
 import { countChanges, isDoubtOpen, type DraftText } from "@/registry/default/lib/draft-changes"
+import type { HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import { cn } from "@/lib/utils"
+import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
 import { groups, startRules } from "@/demo/permissions"
 import { questionRun, QuestionView } from "@/demo/question"
@@ -20,7 +23,12 @@ import { useDemoRun } from "@/demo/use-demo-run"
 
 type Outcome = "done" | "rejected"
 
-const allRuns = [...runs, questionRun]
+const outcomeItems = {
+  done: { detail: "Done", status: "done" },
+  rejected: { detail: "Rejected", status: "stopped" },
+} as const
+
+const allRuns = [...runs, questionRun, handoffRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -40,12 +48,14 @@ export function App() {
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
   const [drafts, setDrafts] = useState<Record<string, DraftText>>({})
   const [answer, setAnswer] = useState<AgentAnswer>()
+  const [handoffStatus, setHandoffStatus] = useState<HandoffStatus>()
+  const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the run with a question is open. That one has its own view.
+  // Empty while the question or the handoff is open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -72,8 +82,10 @@ export function App() {
       <RunItem
         key={entry.id}
         title={entry.title}
-        detail={outcome === "done" ? "Done" : outcome === "rejected" ? "Rejected" : entry.detail}
-        status={outcome === "done" ? "done" : outcome === "rejected" ? "stopped" : "attention"}
+        detail={entry.detail}
+        status="attention"
+        {...(outcome && outcomeItems[outcome])}
+        {...(entry.id === handoffRun.id && handoffStatus === "returned" && { detail: "Given back to the agent", status: "working" })}
         active={!page && entry.id === currentId}
         onClick={() => (page || entry.id !== currentId) && select(entry.id)}
       />
@@ -113,9 +125,9 @@ export function App() {
           })}
         </nav>
       </aside>
-      <div className="m-2 flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-background shadow-xs max-md:mt-0 md:ml-0">
+      <div className="m-2 flex min-w-0 flex-col overflow-hidden rounded-2xl max-md:overflow-clip border bg-background shadow-xs max-md:mt-0 md:ml-0">
         <header className="flex h-13 shrink-0 items-center gap-1 border-b pr-3 pl-5.5">
-          <h1 className="mr-auto truncate text-sm font-semibold">{page ? pages[page].title : (run ?? questionRun).title}</h1>
+          <h1 className="mr-auto truncate text-sm font-semibold">{page ? pages[page].title : allRuns.find((entry) => entry.id === currentId)?.title}</h1>
           <button
             type="button"
             className={cn(tool, page && "hidden")}
@@ -123,9 +135,13 @@ export function App() {
               setSeen((ids) => ids.filter((id) => id !== currentId))
               setReplays((count) => count + 1)
               if (!run) {
-                // Asks again, so the other answers can be tried too.
-                setAnswer(undefined)
-                setOutcomes(({ [questionRun.id]: _, ...rest }) => rest)
+                // Starts over, so the other answers can be tried too.
+                if (currentId === questionRun.id) setAnswer(undefined)
+                if (currentId === handoffRun.id) {
+                  setHandoffStatus(undefined)
+                  setHandoffAnswers(undefined)
+                }
+                setOutcomes(({ [currentId]: _, ...rest }) => rest)
               }
             }}
           >
@@ -166,6 +182,19 @@ export function App() {
               />
             </div>
           </main>
+        ) : currentId === handoffRun.id ? (
+          <HandoffDemo
+            key={replays}
+            instant={seen.includes(handoffRun.id)}
+            status={handoffStatus}
+            onStatusChange={(status) => {
+              setHandoffStatus(status)
+              // Given back is off this person's list too. The list shows it as working.
+              if (status === "solved" || status === "returned") setOutcome("done")
+            }}
+            answers={handoffAnswers}
+            onAnswersChange={setHandoffAnswers}
+          />
         ) : !run ? (
           <QuestionView
             key={replays}
