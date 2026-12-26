@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
+import { History, Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -11,11 +11,19 @@ import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { whyAsked } from "@/registry/default/lib/agent-permissions"
 import { countChanges, isDoubtOpen, type DraftText } from "@/registry/default/lib/draft-changes"
 import { cn } from "@/lib/utils"
+import { HistoryDemo } from "@/demo/history"
 import { groups, startRules } from "@/demo/permissions"
 import { runs, type DemoRun } from "@/demo/runs"
 import { useDemoRun } from "@/demo/use-demo-run"
 
 type Outcome = "done" | "rejected"
+
+/** Screens next to the runs. No page means the current run is open. */
+const pages = {
+  history: { label: "Run history", title: "Run history", icon: History },
+  permissions: { label: "Permissions", title: "What agents may do", icon: ShieldCheck },
+}
+type Page = keyof typeof pages
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -28,7 +36,7 @@ export function App() {
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
   const [drafts, setDrafts] = useState<Record<string, DraftText>>({})
   const [replays, setReplays] = useState(0)
-  const [showPermissions, setShowPermissions] = useState(false)
+  const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
@@ -39,12 +47,12 @@ export function App() {
   const select = (id: string) => {
     setSeen((ids) => [...ids, currentId])
     setCurrentId(id)
-    setShowPermissions(false)
+    setPage(null)
   }
 
-  const openPermissions = () => {
+  const openPage = (next: Page) => {
     setSeen((ids) => [...ids, currentId])
-    setShowPermissions(true)
+    setPage(next)
   }
 
   const action = groups.flatMap((group) => group.actions).find((entry) => entry.id === run.permission.id)!
@@ -58,8 +66,8 @@ export function App() {
         title={entry.title}
         detail={outcome === "done" ? "Done" : outcome === "rejected" ? "Rejected" : entry.detail}
         status={outcome === "done" ? "done" : outcome === "rejected" ? "stopped" : "attention"}
-        active={!showPermissions && entry.id === currentId}
-        onClick={() => (showPermissions || entry.id !== currentId) && select(entry.id)}
+        active={!page && entry.id === currentId}
+        onClick={() => (page || entry.id !== currentId) && select(entry.id)}
       />
     )
   }
@@ -77,24 +85,32 @@ export function App() {
           {open.length > 0 && <RunGroup label="Needs you">{open.map(item)}</RunGroup>}
           {handled.length > 0 && <RunGroup label="Handled">{handled.map(item)}</RunGroup>}
         </RunList>
-        <button
-          type="button"
-          aria-current={showPermissions ? "page" : undefined}
-          onClick={openPermissions}
-          className={cn(
-            "mt-4 flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2 text-left text-sm font-medium transition-colors hover:bg-foreground/4",
-            showPermissions && "border-border bg-background shadow-xs hover:bg-background"
-          )}
-        >
-          <ShieldCheck className="size-4 stroke-[1.75] text-muted-foreground" /> Permissions
-        </button>
+        <nav aria-label="More" className="mt-4">
+          {(Object.keys(pages) as Page[]).map((id) => {
+            const { label, icon: Icon } = pages[id]
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={page === id ? "page" : undefined}
+                onClick={() => openPage(id)}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2 text-left text-sm font-medium transition-colors hover:bg-foreground/4",
+                  page === id && "border-border bg-background shadow-xs hover:bg-background"
+                )}
+              >
+                <Icon className="size-4 stroke-[1.75] text-muted-foreground" /> {label}
+              </button>
+            )
+          })}
+        </nav>
       </aside>
       <div className="m-2 flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-background shadow-xs max-md:mt-0 md:ml-0">
         <header className="flex h-13 shrink-0 items-center gap-1 border-b pr-3 pl-5.5">
-          <h1 className="mr-auto truncate text-sm font-semibold">{showPermissions ? "What agents may do" : run.title}</h1>
+          <h1 className="mr-auto truncate text-sm font-semibold">{page ? pages[page].title : run.title}</h1>
           <button
             type="button"
-            className={cn(tool, showPermissions && "hidden")}
+            className={cn(tool, page && "hidden")}
             onClick={() => {
               setSeen((ids) => ids.filter((id) => id !== currentId))
               setReplays((count) => count + 1)
@@ -114,7 +130,11 @@ export function App() {
             {dark ? <Sun /> : <Moon />}
           </button>
         </header>
-        {showPermissions ? (
+        {/* Stays on the page while hidden, so what you marked as checked is still there when you come back. */}
+        <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "history" && "hidden")}>
+          <HistoryDemo className="mx-auto max-w-200" />
+        </main>
+        {page === "history" ? null : page === "permissions" ? (
           <main className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 overflow-auto px-4 py-7 md:px-6">
               <AgentPermissions groups={groups} rules={rules} onRulesChange={setRules} className="mx-auto max-w-180" />
@@ -143,7 +163,7 @@ export function App() {
             draftText={drafts[run.id] ?? run.draft?.original}
             onDraftTextChange={(text) => setDrafts((all) => ({ ...all, [run.id]: text }))}
             reason={reason}
-            onOpenPermissions={openPermissions}
+            onOpenPermissions={() => openPage("permissions")}
           />
         )}
       </div>

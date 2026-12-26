@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, drafts, permissions and the streaming answer |
+| `npm test` | Tests approvals, drafts, permissions, run history and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -30,6 +30,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
 | `run-list` | A sidebar of runs, grouped by what needs a person |
+| `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
 | `tokens` | Extra colors, shadow and motion. Installed automatically |
 | `theme` | The full look. Optional: **it replaces your current shadcn colors** |
 
@@ -144,6 +145,35 @@ const decision = decide(rules.refund, 84) // "allow", "ask" or "never"
 - `whyAsked()` returns the reason for the approval bar, such as "€84 is over the limit of €50."
 - Check on the server that the person may change permissions, and refuse changes to locked actions there too.
 - A limit counts per action. Ten refunds of €50 all pass a €50 limit, so add your own daily limit if that matters.
+
+## Run history
+
+Installs two files: the screen, and `lib/run-history.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<RunHistory
+  runs={[
+    {
+      id: "r1",
+      title: "Refund Mira Osei",
+      agent: "Support",
+      startedAt: "2026-12-24T09:12:00Z",
+      outcome: "done",
+      result: "€84.00 went back to the original card.",
+      cost: 0.11,
+      approval: { type: "person", name: "Lea Brandt", at: "2026-12-24T09:15:00Z" },
+      openPoints: [{ id: "1", label: "If a replacement was already sent", detail: "The warehouse did not answer." }],
+    },
+  ]}
+  onCheckedChange={(run, point, checked) => saveCheck(run.id, point.id, checked)}
+/>
+```
+
+- **Leave out what you don't know.** A run without `cost` is named next to the total. A run without `approval` shows as not checked.
+- Use `outcome: "unconfirmed"` when a request got no answer. It stays under "Not checked" until you pass a new outcome.
+- `cost` is what the AI cost, not the money it moved. It shows in US dollars unless you pass `formatCost`.
+- In `onCheckedChange`, store who checked it and pass the runs back with `checkedBy`. Take the name from your server's login, not from the browser.
+- Set `onLoadOlder` while older runs exist. Counts, totals and search only cover the runs you passed in, and the screen says "loaded so far".
 
 ## Renaming
 

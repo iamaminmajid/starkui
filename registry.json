@@ -187,6 +187,18 @@
       "dependencies": ["lucide-react"],
       "registryDependencies": ["@agent-ui/tokens"],
       "files": [{ "path": "registry/default/components/run-list.tsx", "type": "registry:component" }]
+    },
+    {
+      "name": "run-history",
+      "type": "registry:component",
+      "title": "Run History",
+      "description": "Every past agent run: how it ended, what the AI cost, who approved it and what nobody has checked yet.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/run-history.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/run-history.ts", "type": "registry:lib" }
+      ]
     }
   ]
 }
