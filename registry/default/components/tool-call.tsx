@@ -186,7 +186,7 @@ export function ToolCall({ call, defaultOpen = false, labels, hiddenKeys, onChec
       data-status={call.status}
       data-needs-check={attention || undefined}
       className={cn(
-        "@container animate-agent-in rounded-xl border bg-card text-sm text-card-foreground transition-shadow duration-200 motion-reduce:animate-none motion-reduce:transition-none",
+        "@container relative animate-agent-in rounded-xl border bg-card text-sm text-card-foreground transition-shadow duration-200 motion-reduce:animate-none motion-reduce:transition-none",
         open ? "shadow-lift" : "shadow-xs",
         className
       )}

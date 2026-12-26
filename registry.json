@@ -129,6 +129,18 @@
       "files": [{ "path": "registry/default/components/agent-steps.tsx", "type": "registry:component" }]
     },
     {
+      "name": "tool-call",
+      "type": "registry:component",
+      "title": "Tool Call",
+      "description": "One tool an agent used: what it sent, what came back, whether it changed anything and what nobody checked.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/tool-call.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/tool-call.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-team",
       "type": "registry:component",
       "title": "Agent Team",

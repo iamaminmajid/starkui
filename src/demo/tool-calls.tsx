@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react"
+import { useEffect, type Dispatch, type SetStateAction } from "react"
 
 import { ToolCall } from "@/registry/default/components/tool-call"
 import type { ToolCallData } from "@/registry/default/lib/tool-call"
 import { cn } from "@/lib/utils"
 
 // Made-up calls from one support case.
-const start: ToolCallData[] = [
+export const startCalls: ToolCallData[] = [
   {
     id: "order",
     title: "Find order #20871",
@@ -85,12 +85,19 @@ const start: ToolCallData[] = [
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export function ToolCallsDemo({ className }: { className?: string }) {
-  const [calls, setCalls] = useState(start)
-  const change = (id: string, next: Partial<ToolCallData>) =>
-    setCalls((all) => all.map((call) => (call.id === id ? { ...call, ...next } : call)))
+type ToolCallsDemoProps = {
+  calls: ToolCallData[]
+  onCallsChange: Dispatch<SetStateAction<ToolCallData[]>>
+  className?: string
+}
 
+export function ToolCallsDemo({ calls, onCallsChange, className }: ToolCallsDemoProps) {
+  const change = (id: string, next: Partial<ToolCallData>) =>
+    onCallsChange((all) => all.map((call) => (call.id === id ? { ...call, ...next } : call)))
+
+  const sending = calls.some((call) => call.status === "running")
   useEffect(() => {
+    if (!sending) return
     const timer = setTimeout(
       () =>
         change("send", {
@@ -102,7 +109,7 @@ export function ToolCallsDemo({ className }: { className?: string }) {
       5000
     )
     return () => clearTimeout(timer)
-  }, [])
+  }, [sending])
 
   return (
     <div className={cn("space-y-2", className)}>
