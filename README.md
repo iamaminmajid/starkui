@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, incidents, run controls, steering, checkpoints, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, incidents, run controls, steering, checkpoints, test results, corrections, claim checks and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -29,6 +29,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `context-trail` | What one agent passed to the next, and what got lost or changed on the way |
 | `streaming-answer` | Markdown that fades in as it arrives, with source tags |
 | `sources` | Source tags and the list with the exact passages |
+| `claim-check` | Every claim in an AI-written text, marked as backed up, contradicted or not checked |
 | `draft-review` | Reading and changing what the agent wants to send, before approving |
 | `document-check` | Checking what the agent read in an invoice or contract, next to where it read it |
 | `record-changes` | Accepting or rejecting each value the agent wants to change in your data |
@@ -117,6 +118,40 @@ const components = { img: (props) => <img src={props.src} alt={props.alt} /> }
 ```
 
 Not supported yet: colored code, math, footnotes, and links whose address is defined elsewhere in the text.
+
+## Claim check
+
+Shows a text with a verdict on every claim. Clicking a claim opens the exact passage below it. Installs two files: the screen, and `lib/claims.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+const [page, setPage] = useState({ text, claims })
+
+<SourcesProvider sources={sources}>
+  <ClaimCheck {...page} onChange={setPage} person="Lea" sourceTexts={{ policy: fullPolicyText }} />
+  <SourceList />
+</SourcesProvider>
+```
+
+```ts
+// What your checker returns for each claim
+{
+  id: "days",
+  text: "Tell us within 30 days of delivery.", // the exact words from the text
+  verdict: "contradicted", // or "supported", "unchecked", "no-claim"
+  evidence: [{ sourceId: "policy", quote: "reported within 14 days of delivery" }],
+  correction: { from: "30 days", to: "14 days" },
+}
+```
+
+- **It shows verdicts, it doesn't make them.** Your own model or service checks the text. Better not the same call that wrote it.
+- **Backed up means a source says the same.** It doesn't mean the source is right.
+- Anything the checker skipped shows as not checked. Use `"no-claim"` for words with nothing to check, such as a greeting.
+- Headings and table heads only count when they contain a number. Leftovers inside a checked sentence count from five words, or with a number. Code is never checked.
+- A verdict without a checked source counts as not checked. With `sourceTexts`, so does one whose quote is not in the source.
+- When someone changes the words of a claim, its verdict is gone. The new words show as not checked.
+- `onChange` returns the text **and** the claims. Store both, and take the person's name from your server's login.
+- Set `checking` while claims are still coming in. If the check breaks off, set it to `false`: the rest then shows as not checked.
+- Before publishing, check on the server that `readClaims(page, { sources, sourceTexts }).open` is empty.
 
 ## Drafts
 

@@ -183,6 +183,18 @@
       "files": [{ "path": "registry/default/components/streaming-answer.tsx", "type": "registry:component" }]
     },
     {
+      "name": "claim-check",
+      "type": "registry:component",
+      "title": "Claim Check",
+      "description": "Marks every claim in an AI-written text as backed up, contradicted or not checked, with the passage behind it.",
+      "dependencies": ["lucide-react", "react-markdown"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources", "@agent-ui/streaming-answer"],
+      "files": [
+        { "path": "registry/default/components/claim-check.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/claims.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "approval-bar",
       "type": "registry:component",
       "title": "Approval Bar",
