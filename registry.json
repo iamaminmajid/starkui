@@ -378,6 +378,18 @@
       ]
     },
     {
+      "name": "decision-receipt",
+      "type": "registry:component",
+      "title": "Decision Receipt",
+      "description": "A record to share: what was approved, by whom, on what evidence, and what nobody had checked. Shows if it was changed later.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/run-history"],
+      "files": [
+        { "path": "registry/default/components/decision-receipt.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/decision-receipt.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "incident-view",
       "type": "registry:component",
       "title": "Incident View",

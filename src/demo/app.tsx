@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Activity, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, RotateCcw, ShieldCheck, Split, Sun, Undo2, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, ShieldCheck, Split, Sun, Undo2, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -37,6 +37,7 @@ import { questionRun, QuestionView } from "@/demo/question"
 import { RunControlsDemo, startControlledRun } from "@/demo/run-controls"
 import { QueueDemo } from "@/demo/queue"
 import { ReturnRequestDemo, returnRun } from "@/demo/return-request"
+import { ReceiptDemo } from "@/demo/receipt"
 import { runs, type DemoRun } from "@/demo/runs"
 import { SecondOpinionDemo } from "@/demo/second-opinion"
 import { SteerDemo } from "@/demo/steer"
@@ -61,6 +62,7 @@ const pages = {
   board: { label: "Agent board", title: "Agents running now", icon: Activity },
   queue: { label: "Task queue", title: "What agents do next", icon: ListOrdered },
   history: { label: "Run history", title: "Run history", icon: History },
+  receipt: { label: "Decision receipt", title: "Decision receipt", icon: ReceiptText },
   tools: { label: "Tool calls", title: "What the agent did for Mira Osei", icon: Wrench },
   controls: { label: "Run controls", title: "Move deliveries to 29 December", icon: Pause },
   steer: { label: "Steering", title: "Order storage sets", icon: NotebookPen },
@@ -272,6 +274,10 @@ export function App() {
         {page === "history" || page === "corrections" || page === "steer" || page === "board" || page === "queue" || page === "disagree" || page === "trail" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
+          </main>
+        ) : page === "receipt" ? (
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
+            <ReceiptDemo className="relative mx-auto max-w-160" />
           </main>
         ) : page === "tools" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">

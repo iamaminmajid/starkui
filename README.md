@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, incidents, run controls, steering, checkpoints, test results, corrections, claim checks and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, test results, corrections, claim checks and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -46,6 +46,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `agent-board` | All running agents at once, with the ones that need you or are stuck at the top |
 | `task-queue` | What runs, what comes next and what is blocked, in an order a person can change |
 | `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
+| `decision-receipt` | A record to share: what was approved, by whom, on what evidence, and what nobody had checked |
 | `incident-view` | An agent went wrong: what still goes on, what it affected, what happened and why |
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
 | `steer-run` | Correcting the agent while it works, and seeing whether it followed |
@@ -686,6 +687,47 @@ Installs two files: the screen, and `lib/run-history.ts` with the rules. The rul
 - `cost` is what the AI cost, not the money it moved. It shows in US dollars unless you pass `formatCost`.
 - In `onCheckedChange`, store who checked it and pass the runs back with `checkedBy`. Take the name from your server's login, not from the browser.
 - Set `onLoadOlder` while older runs exist. Counts, totals and search only cover the runs you passed in, and the screen says "loaded so far".
+
+## Decision receipt
+
+Installs the screen, `lib/decision-receipt.ts` with the rules, and `run-history`, because both use the same types. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<DecisionReceipt
+  receipt={{
+    id: "R-2041",
+    title: "Refund Mira Osei",
+    agent: "Support",
+    approval: { type: "person", name: "Lea Brandt", at: "2026-12-24T09:15:00Z" },
+    reason: "€84 is over the limit of €50.",
+    details: [{ label: "Amount", value: "€84.00" }],
+    evidence: [
+      { id: "email", text: "The lid arrived cracked.", source: { title: "Email", excerpt: "“Cracked right through.”" }, opened: true },
+      { id: "stock", text: "No replacement is on its way.", source: { title: "Warehouse", excerpt: "No answer.", checked: false } },
+    ],
+    outcome: "done",
+    result: "€84.00 went back to the original card.",
+  }}
+  later={[{ id: "1", evidenceId: "stock", text: "No replacement was sent.", by: "Jonas Adeyemi", at: "2026-12-25T07:40:00Z" }]}
+  fingerprint={fingerprint}
+  link="https://example.com/receipts/R-2041"
+/>
+```
+
+```ts
+// On your server, once the action has ended. Store the two apart from each other.
+const receipt = receiptFromRun(run, { id: "R-2041", details, evidence })
+const fingerprint = await fingerprintReceipt(receipt)
+```
+
+- **Leave out what was not recorded.** A missing approval, time or evidence shows in orange. Evidence without a `source`, or with `checked: false`, shows as not checked.
+- **Never add later findings to the receipt.** Pass them as `later`. The receipt keeps saying that this was not known at the time.
+- **The fingerprint only helps if it is out of reach.** Someone who can change both the receipt and the fingerprint can hide a change. It shows that something changed, not what, and it doesn't prove who approved.
+- Take the name and time from your server's login and clock, not from the browser.
+- `opened` says that the person opened the evidence, not that they read it. Leave it out if you don't record it.
+- `link` only adds a copy button. Receipts can hold personal data, so your server must check who may open one.
+- The print button prints only the receipt, with every passage open. "Save as PDF" in the print window makes a file. A PDF or copied text can be edited, so compare it with the original when it matters.
+- Browsers only compare fingerprints on https and localhost. Elsewhere the receipt says that it could not be compared.
 
 ## Incidents
 

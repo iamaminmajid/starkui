@@ -243,7 +243,7 @@ function Sheet({ receipt, later, fingerprint, seal, timeZone, actions, print = f
     <article
       data-slot="decision-receipt"
       aria-labelledby={titleId}
-      className={cn("@container rounded-2xl border bg-card text-sm text-card-foreground shadow-lift print:rounded-none print:border-0 print:shadow-none", className)}
+      className={cn("@container relative rounded-2xl border bg-card text-sm text-card-foreground shadow-lift print:rounded-none print:border-0 print:shadow-none", className)}
       {...props}
     >
       {seal === "changed" && (
