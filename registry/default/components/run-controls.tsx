@@ -279,7 +279,7 @@ export function RunControls({ state, steps, onPause, onResume, onStop, onRetry, 
       tabIndex={-1}
       data-slot="run-controls"
       data-state={shown}
-      className={cn("@container rounded-2xl border bg-card text-sm text-card-foreground shadow-lift outline-none", className)}
+      className={cn("@container relative rounded-2xl border bg-card text-sm text-card-foreground shadow-lift outline-none", className)}
       {...props}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3 p-3.5 pl-4.5">

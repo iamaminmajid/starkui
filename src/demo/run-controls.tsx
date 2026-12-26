@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react"
+import { useEffect, type Dispatch, type SetStateAction } from "react"
+import { RotateCcw } from "lucide-react"
 
 import { RunControls } from "@/registry/default/components/run-controls"
 import {
@@ -20,7 +21,7 @@ const start: RunControlStep[] = [
   { id: "tickets", label: "Close the open questions", status: "waiting" },
 ]
 
-type Run = {
+export type ControlledRun = {
   state: RunState
   steps: RunControlStep[]
   /** How often it was retried. Gives repeated effects a new id. */
@@ -29,11 +30,11 @@ type Run = {
   leaveOut: string[]
 }
 
-const first: Run = { state: "running", steps: start, attempt: 0, leaveOut: [] }
+export const startControlledRun: ControlledRun = { state: "running", steps: start, attempt: 0, leaveOut: [] }
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** What a step looks like once it is through, or after one more tick for the emails. */
-function work(run: Run, step: RunControlStep): RunControlStep {
+function work(run: ControlledRun, step: RunControlStep): RunControlStep {
   const id = (name: string) => `${name}-${run.attempt}`
   const before = step.effects ?? []
   const skip = (name: string) => before.some((effect) => effect.id.startsWith(name) && run.leaveOut.includes(effect.id))
@@ -103,7 +104,7 @@ function work(run: Run, step: RunControlStep): RunControlStep {
 }
 
 /** One moment of work: starts the next step, or moves the running one along. */
-function tick(run: Run): Run {
+function tick(run: ControlledRun): ControlledRun {
   const running = run.steps.find((step) => step.status === "running")
   if (running) {
     const next = work(run, running)
@@ -117,9 +118,14 @@ function tick(run: Run): Run {
   return { ...run, steps: run.steps.map((step) => (step === waiting ? { ...step, status: "running" } : step)) }
 }
 
-/** Plays a run like a real agent would. Swap this for your own server. */
-export function RunControlsDemo({ className }: { className?: string }) {
-  const [run, setRun] = useState(first)
+type RunControlsDemoProps = {
+  run: ControlledRun
+  onRunChange: Dispatch<SetStateAction<ControlledRun>>
+  className?: string
+}
+
+/** Plays a run like a real agent would, while this screen is open. Swap this for your own server. */
+export function RunControlsDemo({ run, onRunChange: setRun, className }: RunControlsDemoProps) {
   const busy = run.state === "running" || run.state === "pausing"
 
   useEffect(() => {
@@ -127,7 +133,7 @@ export function RunControlsDemo({ className }: { className?: string }) {
     const running = run.steps.find((step) => step.status === "running")
     const timer = setTimeout(() => setRun(tick), !running ? 250 : running.id === "email" ? 180 : 1600)
     return () => clearTimeout(timer)
-  }, [run, busy])
+  }, [run, busy, setRun])
 
   const retry = async ({ fromStepId, leaveOut }: RetryRequest) => {
     await wait(500)
@@ -170,6 +176,15 @@ export function RunControlsDemo({ className }: { className?: string }) {
         }}
         onRetry={retry}
       />
+      {(run.state === "done" || run.state === "failed" || run.state === "stopped") && (
+        <button
+          type="button"
+          onClick={() => setRun(startControlledRun)}
+          className="mt-4 ml-1.5 flex h-8 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <RotateCcw aria-hidden className="size-3.5" /> Start the demo over
+        </button>
+      )}
     </div>
   )
 }

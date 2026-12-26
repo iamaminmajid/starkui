@@ -282,6 +282,18 @@
       ]
     },
     {
+      "name": "run-controls",
+      "type": "registry:component",
+      "title": "Run Controls",
+      "description": "Pauses, resumes, stops or retries an agent run from a step, and shows what is already done and can't be taken back.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/run-controls.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/run-controls.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "checkpoints",
       "type": "registry:component",
       "title": "Checkpoints",

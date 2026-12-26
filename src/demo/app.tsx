@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { FlaskConical, History, Inbox, ListChecks, Moon, RotateCcw, ShieldCheck, Sun, Undo2, Wrench } from "lucide-react"
+import { FlaskConical, History, Inbox, ListChecks, Moon, Pause, RotateCcw, ShieldCheck, Sun, Undo2, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -25,6 +25,7 @@ import { HistoryDemo } from "@/demo/history"
 import { InboxDemo } from "@/demo/inbox"
 import { groups, startRules } from "@/demo/permissions"
 import { questionRun, QuestionView } from "@/demo/question"
+import { RunControlsDemo, startControlledRun } from "@/demo/run-controls"
 import { runs, type DemoRun } from "@/demo/runs"
 import { TeamDemo, teamRun } from "@/demo/team"
 import { TestRun, type TestRunState } from "@/demo/test-run"
@@ -45,6 +46,7 @@ const pages = {
   inbox: { label: "Approvals", title: "Waiting for your approval", icon: Inbox },
   history: { label: "Run history", title: "Run history", icon: History },
   tools: { label: "Tool calls", title: "What the agent did for Mira Osei", icon: Wrench },
+  controls: { label: "Run controls", title: "Move deliveries to 29 December", icon: Pause },
   checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", icon: Undo2 },
   corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
   tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
@@ -72,6 +74,7 @@ export function App() {
   const changeTests = useCallback((change: Partial<TestRunState>) => setTests((all) => ({ ...all, ...change })), [])
   const [checkpoints, setCheckpoints] = useState(startCheckpoints)
   const [calls, setCalls] = useState(startCalls)
+  const [controlled, setControlled] = useState(startControlledRun)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -199,6 +202,10 @@ export function App() {
         ) : page === "tools" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <ToolCallsDemo calls={calls} onCallsChange={setCalls} className="mx-auto max-w-180" />
+          </main>
+        ) : page === "controls" ? (
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
+            <RunControlsDemo run={controlled} onRunChange={setControlled} className="mx-auto max-w-155" />
           </main>
         ) : page === "checkpoints" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
