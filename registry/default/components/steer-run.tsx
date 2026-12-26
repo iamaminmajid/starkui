@@ -275,12 +275,12 @@ export function SteerBar({
         event.preventDefault()
         void send()
       }}
-      className={cn("rounded-2xl border bg-card text-sm text-card-foreground shadow-lift", className)}
+      className={cn("rounded-2xl border bg-card text-sm text-card-foreground shadow-lift transition-colors has-[textarea:focus]:border-foreground/50", className)}
       {...props}
     >
       {/* Text that was never sent stays, so the person can still copy it. */}
       {(working || text) && (
-        <div className="grid max-h-40 overflow-y-auto rounded-t-2xl text-base/6 md:text-sm/5.5 has-focus-visible:outline-2 has-focus-visible:outline-ring">
+        <div className="grid max-h-40 overflow-y-auto rounded-t-2xl text-base/6 md:text-sm/5.5">
           {/* The hidden copy gives the text field its height. Below 16px, phones zoom in on a text field. */}
           <div aria-hidden className="invisible px-4.5 pt-3.5 pb-1.5 wrap-anywhere whitespace-pre-wrap [grid-area:1/1]">
             {text}{" "}
