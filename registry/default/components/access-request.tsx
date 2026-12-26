@@ -31,7 +31,7 @@ function formatMinutes(minutes: number, short = false) {
 function formatLeft(ms: number) {
   if (ms < 60_000) return plural(Math.max(0, Math.ceil(ms / 1000)), "second")
   const minutes = Math.ceil(ms / 60_000)
-  if (minutes < 60) return `${minutes} min`
+  if (minutes <= 60) return `${minutes} min`
   const days = Math.floor(minutes / 1440)
   const hours = Math.floor((minutes % 1440) / 60)
   const rest = days > 0 ? 0 : minutes % 60
@@ -130,7 +130,7 @@ function TimePicker({ options, value, onChange }: { options: number[]; value: nu
     <div
       role="radiogroup"
       aria-label="For how long"
-      className="relative grid h-9 w-full auto-cols-fr grid-flow-col rounded-lg bg-muted p-0.5 sm:w-auto sm:min-w-66"
+      className="relative grid h-9 w-full auto-cols-fr grid-flow-col rounded-lg bg-muted p-0.5 dark:bg-foreground/6 sm:w-auto sm:min-w-66"
     >
       <span
         aria-hidden
@@ -467,7 +467,7 @@ function AccessRequestCard({
             )}
           </div>
           {phase === "active" && (
-            <div aria-hidden className="mx-4.5 mb-3.5 h-1 overflow-hidden rounded-full bg-muted">
+            <div aria-hidden className="mx-4.5 mb-3.5 h-1 overflow-hidden rounded-full bg-muted dark:bg-foreground/10">
               <div
                 className="size-full origin-left rounded-full bg-foreground transition-transform duration-1000 ease-linear motion-reduce:transition-none"
                 style={{ transform: `scaleX(${total > 0 ? Math.min(1, Math.max(0, left / total)) : 0})` }}

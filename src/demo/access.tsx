@@ -98,6 +98,8 @@ const bank: Source = {
   excerpt: <><strong>Not asked.</strong> Some banks take longer to show that a reservation is gone.</>,
 }
 
+const partlyRead = <><strong>Only partly read.</strong> The access was closed before the agent was finished.</>
+
 /** What the agent can say depends on what it was allowed to see, and if it got to finish. */
 function getFollowUp({ grant, denied }: AccessDemoState): Playable | null {
   if (denied) return { steps: [{ id: "ask", label: "Asked finance to look", seconds: 5 }], sources: [], answer: `I asked finance to check Emil’s payments. **It is still open if he paid twice.** [[payments]]` }
@@ -129,6 +131,7 @@ export function AccessDemo({ instant, state, onStateChange, outcome, onOutcome }
   const { grant, denied, uses } = state
   const followUp = useMemo(() => getFollowUp({ grant, denied, uses: [] }), [grant, denied])
   const answered = followUp?.sources.includes(records)
+  const stoppedEarly = grant?.ended !== undefined && grant.ended.reason !== "task" && uses.length > 0
 
   // Plays the agent and the server. Every action is checked first, and the access is closed when the work or the time is over.
   useEffect(() => {
@@ -160,10 +163,12 @@ export function AccessDemo({ instant, state, onStateChange, outcome, onOutcome }
 
   const sources = useMemo(
     () => [
-      ...start.sources.filter((source) => sourceIds.includes(source.id) && !(answered && source.id === "payments")),
+      ...start.sources
+        .filter((source) => sourceIds.includes(source.id) && !(answered && source.id === "payments"))
+        .map((source) => (source.id === "payments" && stoppedEarly ? { ...source, excerpt: partlyRead } : source)),
       ...(followUp?.sources ?? []),
     ],
-    [sourceIds, followUp, answered]
+    [sourceIds, followUp, answered, stoppedEarly]
   )
   // Open what the agent could not check, unless the person picked something.
   const unchecked = phase === "ready" ? (sources.findLast((source) => source.checked === false)?.id ?? null) : null
