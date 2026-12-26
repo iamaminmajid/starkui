@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -30,6 +30,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `streaming-answer` | Markdown that fades in as it arrives, with source tags |
 | `sources` | Source tags and the list with the exact passages |
 | `dont-know` | The AI has no answer: what it searched, what is missing and who might know |
+| `assumptions` | What the AI took for granted in an answer: changing one updates the answer and shows what is different |
 | `claim-check` | Every claim in an AI-written text, marked as backed up, contradicted or not checked |
 | `stale-sources` | An answer that relies on something old, or on something that changed since: what is different and what it affects |
 | `number-trace` | Any number in an answer: the calculation, the rows behind it, and whether it is right |
@@ -166,6 +167,42 @@ For when the AI has no answer. Installs two files: the screen, and `lib/dont-kno
 - Pass the answer back with `asked`, and later `reply`. A reply shows as not checked until you set `checked: true`, because one person saying it is not a source.
 - `onHandOff` gives you the data for `HumanHandoff`. It leaves out `changes`, so add `changes: []` if your agent only reads.
 - If searching again finds the answer, show a `StreamingAnswer` instead.
+
+## Assumptions
+
+For an answer that rests on guesses. The person changes one, your app makes a new answer, and the list shows what that did. Installs two files: the screen, and `lib/assumptions.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+const [answer, setAnswer] = useState(firstAnswer) // { text, assumptions, results }
+const [answers, setAnswers] = useState<AssumptionAnswers>({})
+
+<SourcesProvider sources={sources}>
+  <AssumptionsProvider
+    assumptions={answer.assumptions} // [{ id: "terms", label: "Customers pay after", value: "30", unit: "days", options: ["30", "60"], reason: "It is what your invoices say." }]
+    results={answer.results} // [{ label: "Lowest balance", value: "€39,000" }]
+    answers={answers}
+    onAnswersChange={setAnswers}
+    onUpdate={async (values, { signal }) => {
+      const next = await askAgain(question, values, { signal }) // values: { terms: "60", … }
+      if (!signal.aborted) setAnswer(next)
+    }}
+  >
+    <AssumedAnswer text={answer.text} />
+    <AssumptionList />
+  </AssumptionsProvider>
+</SourcesProvider>
+```
+
+- Write `[[assume:terms]]` after a claim that depends on an assumption. Source tags work as usual.
+- **Return the values the new answer really used** in `assumptions`, not the ones you sent. If they differ, the list says the change was ignored. It can't look inside the model, so it only knows what you return.
+- `values` holds every value, also the ones nobody touched. If the new answer changes one of those anyway, the list says so.
+- Keep each `id` the same between answers. That is how new, dropped and changed assumptions are found.
+- A second change aborts the first and sends both. Check `signal` before you store a late answer.
+- If you stream, set the new `assumptions` together with the first new text, and pass `streaming`. Resolve `onUpdate` when it is complete.
+- `results` are compared word for word. Leave them out if you have none; the list then only shows the change itself.
+- Taking a change back is not a check. The value then still counts as not checked.
+- Typed values can be anything. Use `checkValue` to refuse them in the browser, and check them again on your server.
+- **The list only has what the agent admits to.** It always says that there may be more.
 
 ## Claim check
 

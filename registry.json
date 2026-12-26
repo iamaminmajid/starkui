@@ -195,6 +195,18 @@
       ]
     },
     {
+      "name": "assumptions",
+      "type": "registry:component",
+      "title": "Assumptions",
+      "description": "What an AI took for granted in an answer. A person changes one, and sees what that does to the answer.",
+      "dependencies": ["lucide-react", "react-markdown"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources", "@agent-ui/streaming-answer"],
+      "files": [
+        { "path": "registry/default/components/assumptions.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/assumptions.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "claim-check",
       "type": "registry:component",
       "title": "Claim Check",

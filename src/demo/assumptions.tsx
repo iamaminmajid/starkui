@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react"
+import { useMemo, useState } from "react"
 import { Landmark, ReceiptText, ScrollText } from "lucide-react"
 
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -9,13 +9,8 @@ import type { DemoRun } from "@/demo/runs"
 import { useDemoRun } from "@/demo/use-demo-run"
 
 type Values = Record<string, string>
-export type AssumptionsState = { values: Values; answers: AssumptionAnswers; played: boolean }
 
-export const startAssumptions: AssumptionsState = {
-  values: { contract: "Employed", cost: "4000", terms: "30", sales: "0" },
-  answers: {},
-  played: false,
-}
+const startValues: Values = { contract: "Employed", cost: "4000", terms: "30", sales: "0" }
 
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const reserve = 25000
@@ -78,7 +73,7 @@ function forecast(values: Values): { text: string; assumptions: Assumption[]; re
   }
 }
 
-const first = forecast(startAssumptions.values)
+const first = forecast(startValues)
 const run: Pick<DemoRun, "steps" | "sources" | "answer"> = {
   steps: [
     { id: "1", label: "Read the bank balance", detail: "today", seconds: 3, source: "bank" },
@@ -95,29 +90,21 @@ const run: Pick<DemoRun, "steps" | "sources" | "answer"> = {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-type AssumptionsDemoProps = {
-  /** Kept outside, so the changes are still there after looking at another page. */
-  state: AssumptionsState
-  onStateChange: Dispatch<SetStateAction<AssumptionsState>>
-}
-
-export function AssumptionsDemo({ state, onStateChange }: AssumptionsDemoProps) {
-  const [instant] = useState(state.played)
-  const { steps, sourceIds, text, phase } = useDemoRun(run, instant)
+export function AssumptionsDemo() {
+  const { steps, sourceIds, text, phase } = useDemoRun(run, false)
+  /** What the shown answer uses. */
+  const [values, setValues] = useState(startValues)
+  const [answers, setAnswers] = useState<AssumptionAnswers>({})
   /** How much of a new answer has arrived. Null when it is complete. */
   const [typed, setTyped] = useState<number | null>(null)
-  const { text: full, assumptions, results } = useMemo(() => forecast(state.values), [state.values])
+  const { text: full, assumptions, results } = useMemo(() => forecast(values), [values])
   const ready = phase === "ready"
 
-  useEffect(() => {
-    if (ready) onStateChange((all) => ({ ...all, played: true }))
-  }, [ready, onStateChange])
-
-  const update = async (values: Values, { signal }: { signal: AbortSignal }) => {
+  const update = async (next: Values, { signal }: { signal: AbortSignal }) => {
     await wait(1100)
     if (signal.aborted) return
-    onStateChange((all) => ({ ...all, values }))
-    const { length } = forecast(values).text
+    setValues(next)
+    const { length } = forecast(next).text
     for (let end = 0; end < length; end += 6) {
       setTyped(end)
       await wait(24)
@@ -131,13 +118,13 @@ export function AssumptionsDemo({ state, onStateChange }: AssumptionsDemoProps) 
       <AssumptionsProvider
         assumptions={assumptions}
         results={results}
-        answers={state.answers}
-        onAnswersChange={(answers) => onStateChange((all) => ({ ...all, answers }))}
+        answers={answers}
+        onAnswersChange={setAnswers}
         onUpdate={update}
         formatValue={formatValue}
         checkValue={checkValue}
       >
-        <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_19.75rem]">
+        <div className="min-h-0 flex-1 md:max-lg:overflow-auto lg:grid lg:grid-cols-[minmax(0,1fr)_19.75rem]">
           <main className="min-h-0 overflow-auto px-4 pt-7 pb-7 md:px-6">
             <div className="mx-auto max-w-155">
               <div className="mb-1.5 text-xs text-muted-foreground">You, finance</div>

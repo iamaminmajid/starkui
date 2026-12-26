@@ -527,7 +527,7 @@ export function AssumptionList({ title = "What the agent assumed", className, ..
     <section
       data-slot="assumption-list"
       aria-labelledby={id}
-      className={cn("animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs motion-reduce:animate-none", className)}
+      className={cn("relative animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs motion-reduce:animate-none", className)}
       {...props}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 pt-3.5 pb-2">

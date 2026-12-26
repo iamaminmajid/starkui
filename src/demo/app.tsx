@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, CircleDashed, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -22,6 +22,7 @@ import { readIncident } from "@/registry/default/lib/incident"
 import type { RecordDecisions } from "@/registry/default/lib/record-changes"
 import { cn } from "@/lib/utils"
 import { AccessDemo, accessRun, accessStart } from "@/demo/access"
+import { AssumptionsDemo } from "@/demo/assumptions"
 import { BoardDemo } from "@/demo/board"
 import { CheckpointsDemo, startCheckpoints } from "@/demo/checkpoints"
 import { ClaimsDemo, claimsRun } from "@/demo/claims"
@@ -83,6 +84,7 @@ const pages = {
   controls: { label: "Run controls", title: "Move deliveries to 29 December", icon: Pause },
   steer: { label: "Steering", title: "Order storage sets", icon: NotebookPen },
   disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", icon: Split },
+  assumptions: { label: "Assumptions", title: "Two more people for the warehouse", icon: CircleDashed },
   trail: { label: "Context trail", title: "Move a delivery for Café Lindgren", icon: Waypoints },
   checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", icon: Undo2 },
   undo: { label: "Undo log", title: "What can still be undone", icon: Timer },
@@ -136,6 +138,7 @@ export function App() {
   const [queueOpened, setQueueOpened] = useState(false)
   const [dryRunOpened, setDryRunOpened] = useState(false)
   const [disagreeOpened, setDisagreeOpened] = useState(false)
+  const [assumptionsOpened, setAssumptionsOpened] = useState(false)
   const [trailOpened, setTrailOpened] = useState(false)
   const [undoOpened, setUndoOpened] = useState(false)
   const [replays, setReplays] = useState(0)
@@ -163,6 +166,7 @@ export function App() {
     if (next === "queue") setQueueOpened(true)
     if (next === "dryRun") setDryRunOpened(true)
     if (next === "disagree") setDisagreeOpened(true)
+    if (next === "assumptions") setAssumptionsOpened(true)
     if (next === "trail") setTrailOpened(true)
     if (next === "undo") setUndoOpened(true)
   }
@@ -341,6 +345,11 @@ export function App() {
             <SteerDemo />
           </div>
         )}
+        {assumptionsOpened && (
+          <div className={cn("flex min-h-0 flex-1 flex-col", page !== "assumptions" && "hidden")}>
+            <AssumptionsDemo />
+          </div>
+        )}
         {trailOpened && (
           <div className={cn("flex min-h-0 flex-1 flex-col", page !== "trail" && "hidden")}>
             <TrailDemo />
@@ -351,7 +360,7 @@ export function App() {
             <UndoDemo className="mx-auto max-w-180" />
           </main>
         )}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "dryRun" || page === "disagree" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "dryRun" || page === "disagree" || page === "assumptions" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>
