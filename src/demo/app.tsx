@@ -12,6 +12,7 @@ import { SourceList, SourcesProvider } from "@/registry/default/components/sourc
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { whyAsked } from "@/registry/default/lib/agent-permissions"
 import { countChanges, isDoubtOpen, type DraftText } from "@/registry/default/lib/draft-changes"
+import type { AffectedDecisions } from "@/registry/default/lib/affected"
 import type { CheckedText } from "@/registry/default/lib/claims"
 import type { CollisionDecision } from "@/registry/default/lib/agent-collision"
 import { noChoice } from "@/registry/default/lib/document-conflicts"
@@ -24,6 +25,7 @@ import { AccessDemo, accessRun, accessStart } from "@/demo/access"
 import { BoardDemo } from "@/demo/board"
 import { CheckpointsDemo, startCheckpoints } from "@/demo/checkpoints"
 import { ClaimsDemo, claimsRun } from "@/demo/claims"
+import { AffectedDemo, priceRun } from "@/demo/affected"
 import { CollisionDemo, collisionRun } from "@/demo/collision"
 import { CorrectionsDemo, startLog } from "@/demo/corrections"
 import { CustomerUpdate, customerUpdate } from "@/demo/customer-update"
@@ -64,7 +66,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun, accessRun, spendingRun, dontKnowRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun, accessRun, spendingRun, dontKnowRun, priceRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -104,6 +106,7 @@ export function App() {
   const [answer, setAnswer] = useState<AgentAnswer>()
   const [documentAnswers, setDocumentAnswers] = useState<DocumentAnswers>({})
   const [recordDecisions, setRecordDecisions] = useState<RecordDecisions>({})
+  const [affectedDecisions, setAffectedDecisions] = useState<AffectedDecisions>({})
   const [handoffStatus, setHandoffStatus] = useState<HandoffStatus>()
   const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
   const [collisionDecision, setCollisionDecision] = useState<CollisionDecision>()
@@ -136,7 +139,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request, the box suppliers or the unanswered question are open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request, the box suppliers, the unanswered question or the Team price are open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -245,6 +248,7 @@ export function App() {
                 if (currentId === questionRun.id) setAnswer(undefined)
                 if (currentId === documentRun.id) setDocumentAnswers({})
                 if (currentId === customerUpdate.id) setRecordDecisions({})
+                if (currentId === priceRun.id) setAffectedDecisions({})
                 if (currentId === teamRun.id) setTeamChecks([])
                 if (currentId === collisionRun.id) setCollisionDecision(undefined)
                 if (currentId === returnRun.id) setDocumentChoice(noChoice)
@@ -486,6 +490,16 @@ export function App() {
             onAnswersChange={setDocumentAnswers}
             outcome={outcomes[documentRun.id]}
             onOutcome={setOutcome}
+          />
+        ) : currentId === priceRun.id ? (
+          <AffectedDemo
+            key={replays}
+            instant={seen.includes(priceRun.id)}
+            decisions={affectedDecisions}
+            onDecisionsChange={setAffectedDecisions}
+            outcome={outcomes[priceRun.id]}
+            onOutcome={setOutcome}
+            onApprove={() => wait(1200)}
           />
         ) : currentId === customerUpdate.id ? (
           <CustomerUpdate

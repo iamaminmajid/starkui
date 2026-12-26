@@ -264,6 +264,18 @@
       ]
     },
     {
+      "name": "affected-list",
+      "type": "registry:component",
+      "title": "Affected List",
+      "description": "Who and what an action touches, before a person approves it. The unusual ones come first and need a decision.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/affected-list.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/affected.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-question",
       "type": "registry:component",
       "title": "Agent Question",

@@ -20,7 +20,7 @@ import { useDemoRun } from "@/demo/use-demo-run"
 
 /** A run that touches many customers at once. The approval bar depends on who is left out, so it is not in here. */
 export const priceRun: Omit<DemoRun, "approval" | "permission"> = {
-  id: "prices",
+  id: "team-price",
   title: "Raise the Team price",
   detail: "Billing, 3 hr ago",
   from: "Lena, 3 hr ago",
