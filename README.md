@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -45,6 +45,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `approval-inbox` | Everything that waits for a person, by deadline and risk, with safe requests approved together |
 | `two-person-approval` | A risky action that needs two people: the second one sees what the first one checked, and what nobody did |
 | `plan-review` | What the agent intends to do: changing or removing steps before it starts |
+| `plan-and-reality` | The plan next to what the agent did, live: what it skipped, added, changed or did in another order, and what it never explained |
 | `dry-run` | Trying an action on test data: what each step would do, and where the real thing could differ |
 | `affected-list` | Who and what an action touches, with the unusual ones first, before a person approves it |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
@@ -615,6 +616,47 @@ const [edits, setEdits] = useState(noEdits)
 - A rewritten step shows as not checked, and `finalPlan()` drops what the agent said about it. To have the agent check it, let it write a new plan and start again with `noEdits`.
 - `asksFirst` is only a label. Really stop there and ask, for example with an approval bar. A person can add it to a step, but can't take away the agent's own.
 - Steps can't be added or reordered yet.
+
+## Plan and reality
+
+For the time after the start. The plan is a dotted line, and what the agent did is drawn over it while it works. Use `plan-review` to approve a plan, and `agent-steps` if there is no plan. Installs two files: the screen, and `lib/plan-and-reality.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<PlanAndReality
+  state="done"
+  plan={[
+    { id: "read", label: "Read the price list" },
+    { id: "prices", label: "Update 40 prices" },
+    { id: "check", label: "Compare 5 prices in the shop" }, // never done, so it shows as skipped
+  ]}
+  steps={[
+    { id: "1", planned: "read", label: "Read the price list", status: "done" },
+    {
+      id: "2",
+      planned: "prices",
+      label: "Update 37 prices",
+      matches: false,
+      reason: "3 products are no longer sold",
+      changes: "37 prices are live in the shop",
+      canUndo: true,
+      agreedBy: "Jonas",
+      status: "done",
+    },
+    { id: "3", planned: null, label: "Hide 3 products", status: "done" }, // not planned, and no reason
+  ]}
+  onAskWhy={(id) => askAgent(id)}
+/>
+```
+
+- **Store the plan at the start and don’t update it.** If the agent rewrites its plan and you pass the new one, the differences disappear. What `finalPlan()` from plan review returns fits as it is.
+- **Leave out what you don’t know.** Without `reason`, `changes`, `canUndo` or `agreedBy`, a difference shows as something to check. Use `planned: null` for a step that really wasn’t planned, and leave `planned` out if nobody said.
+- Pass steps in the order they happened. Add one when it starts, and update it when it ends.
+- `matches` says if a step did what the plan says. Without it, only the same wording counts as the same step. If the agent fills it in itself, it can be wrong.
+- Reasons are the agent’s own words. Nobody checked them. Set `reasonOnRequest` if it only gave one after a person asked, and the screen says so.
+- While the run goes on, a step the agent went past says “Not done yet”. It only counts as skipped once the run is over, or when you list it in `skipped`.
+- If two steps changed places, one of them counts as moved: the one with a reason, or else the later one.
+- This only shows differences. To stop an agent from leaving its plan, check each step on your server before it runs.
+- `comparePlan(plan, steps, skipped, state)` returns the same facts for your server.
 
 ## Dry run
 

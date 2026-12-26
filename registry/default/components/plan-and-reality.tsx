@@ -64,23 +64,25 @@ function describe(difference: Difference, row: ComparedRow) {
   }
 }
 
+/** What the agent left out, as a sentence of its own. */
 function explainGap(gap: Gap, running: boolean) {
   switch (gap) {
     case "reason":
       return running ? "The agent hasn’t said why." : "The agent never said why."
     case "link":
       return "It didn’t say if this belongs to a planned step."
-    case "match":
-      return "Nobody checked if this is what was planned."
-    case "changes":
-      return "Not known if this changed anything."
-    case "undo":
-      return "Not known if it can be undone."
     case "agreed":
       return "No record that anyone agreed to it."
     case "result":
       return "The run is over, but this never reported a result."
   }
+}
+
+/** The ends of "Not checked: …". */
+const uncheckedGaps: Partial<Record<Gap, string>> = {
+  match: "if this is what was planned",
+  changes: "if this changed anything",
+  undo: "if it can be undone",
 }
 
 type Point = { x: number; y: number }
@@ -204,6 +206,7 @@ function Reality({ row, running, asked, onAskWhy }: { row: ComparedRow; running:
   const steps = row.visits.flatMap((visit) => visit.steps)
   const plain = row.differences.length === 0
   const active = row.status === "running"
+  const unchecked = [...row.gaps.flatMap((gap) => uncheckedGaps[gap] ?? []), ...row.unchecked.map((text) => text.trim().replace(/\.$/, ""))]
 
   if (row.status === "waiting") return null
   if (row.status === "passed") return <p className="text-muted-foreground">Not done yet. The agent went on without it.</p>
@@ -253,7 +256,12 @@ function Reality({ row, running, asked, onAskWhy }: { row: ComparedRow; running:
         <div className="mt-1 flex animate-agent-in gap-1.5 text-attention motion-reduce:animate-none">
           <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
           <p className="min-w-0">
-            {[...row.gaps.map((gap) => explainGap(gap, running)), ...row.unchecked.map((text) => `Not checked: ${sentence(text)}`)].join(" ")}
+            {unchecked.length > 0 && (
+              <>
+                <span className="font-medium">Not checked:</span> {sentence(unchecked.join("; "))}{" "}
+              </>
+            )}
+            {row.gaps.flatMap((gap) => explainGap(gap, running) ?? []).join(" ")}
             {row.gaps.includes("reason") &&
               (asked ? (
                 <span className="font-medium"> Asked, no answer yet.</span>

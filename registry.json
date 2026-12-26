@@ -314,6 +314,18 @@
       ]
     },
     {
+      "name": "plan-and-reality",
+      "type": "registry:component",
+      "title": "Plan and Reality",
+      "description": "Draws the way an agent really took over the plan it started with: what it skipped, added, changed or did in another order, and what it never explained.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/plan-and-reality.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/plan-and-reality.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "dry-run",
       "type": "registry:component",
       "title": "Dry Run",

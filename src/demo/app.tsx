@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Spline, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, Spline, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -51,6 +51,7 @@ import { RunControlsDemo, startControlledRun } from "@/demo/run-controls"
 import { QueueDemo } from "@/demo/queue"
 import { ReturnRequestDemo, returnRun } from "@/demo/return-request"
 import { ReceiptDemo } from "@/demo/receipt"
+import { RealityDemo } from "@/demo/reality"
 import { RecapDemo } from "@/demo/recap"
 import { runs, type DemoRun } from "@/demo/runs"
 import { SecondOpinionDemo } from "@/demo/second-opinion"
@@ -90,6 +91,7 @@ const pages = {
   tools: { label: "Tool calls", title: "What the agent did for Ida Holm", component: "Tool Call", icon: Wrench },
   dryRun: { label: "Dry run", title: "Try it on test data first", component: "Dry Run", icon: TestTubeDiagonal },
   timeline: { label: "Run timeline", title: "Plan the fair stand", component: "Run Timeline", icon: ChartGantt },
+  reality: { label: "Plan and reality", title: "Set up Hotel Seeblick", component: "Plan and Reality", icon: Route },
   controls: { label: "Run controls", title: "Move deliveries to 29 December", component: "Run Controls", icon: Pause },
   steer: { label: "Steering", title: "Order storage sets", component: "Steer Run", icon: NotebookPen },
   vote: { label: "Agent vote", title: "When the lamps arrive", component: "Agent Vote", icon: Vote },
@@ -112,7 +114,7 @@ const pages = {
 type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
-  { label: "Right now", ids: ["recap", "inbox", "board", "map", "queue", "timeline", "controls", "steer"] },
+  { label: "Right now", ids: ["recap", "inbox", "board", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["vote", "disagree", "attempts", "evidence", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "receipt", "mistake", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["profile", "permissions", "memory", "corrections"] },
@@ -193,6 +195,7 @@ export function App() {
   const [mistakeOpened, setMistakeOpened] = useState(false)
   const [attemptsOpened, setAttemptsOpened] = useState(false)
   const [timelineOpened, setTimelineOpened] = useState(false)
+  const [realityOpened, setRealityOpened] = useState(false)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -229,6 +232,7 @@ export function App() {
     if (next === "mistake") setMistakeOpened(true)
     if (next === "attempts") setAttemptsOpened(true)
     if (next === "timeline") setTimelineOpened(true)
+    if (next === "reality") setRealityOpened(true)
   }
 
   const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
@@ -433,7 +437,12 @@ export function App() {
             <TimelineDemo className="mx-auto max-w-200" />
           </main>
         )}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" ? null : page === "inbox" ? (
+        {realityOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "reality" && "hidden")}>
+            <RealityDemo className="mx-auto max-w-180" />
+          </main>
+        )}
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>
