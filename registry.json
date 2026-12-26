@@ -345,6 +345,18 @@
       ]
     },
     {
+      "name": "access-request",
+      "type": "registry:component",
+      "title": "Access Request",
+      "description": "The agent asks for access to one thing, for a limited time. A person can allow less, see what it does with it and take it back.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/access-request.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/access-request.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-profile",
       "type": "registry:component",
       "title": "Agent Profile",

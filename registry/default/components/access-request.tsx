@@ -352,7 +352,7 @@ function AccessRequestCard({
       data-slot="access-request"
       data-status={phase}
       className={cn(
-        "animate-agent-in overflow-hidden rounded-2xl border bg-card text-sm text-card-foreground shadow-xs outline-none motion-reduce:animate-none",
+        "relative animate-agent-in overflow-hidden rounded-2xl border bg-card text-sm text-card-foreground shadow-xs outline-none motion-reduce:animate-none",
         className
       )}
       {...props}

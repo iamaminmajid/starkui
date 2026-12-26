@@ -21,7 +21,7 @@ type Playable = Pick<DemoRun, "steps" | "sources" | "answer">
 
 export const accessRun = {
   id: "access",
-  title: "Check a double charge",
+  title: "Check Emil’s payments",
   detail: "Support, 9 min ago",
 }
 
@@ -177,7 +177,7 @@ export function AccessDemo({ instant, state, onStateChange, outcome, onOutcome }
     <SourcesProvider sources={sources} activeId={picked === undefined ? unchecked : picked} onActiveIdChange={setPicked}>
       <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_19.75rem]">
         <main className="min-h-0 overflow-auto px-4 pt-7 pb-5 md:px-6">
-          <div className="mx-auto max-w-155">
+          <div className="relative mx-auto max-w-155">
             <div className="mb-1.5 text-xs text-muted-foreground">Emil Sand by email</div>
             <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
               There are two charges of €58 on my card, but I only ordered once. Can you check?

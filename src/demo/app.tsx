@@ -20,6 +20,7 @@ import type { HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import { readIncident } from "@/registry/default/lib/incident"
 import type { RecordDecisions } from "@/registry/default/lib/record-changes"
 import { cn } from "@/lib/utils"
+import { AccessDemo, accessRun, accessStart } from "@/demo/access"
 import { BoardDemo } from "@/demo/board"
 import { CheckpointsDemo, startCheckpoints } from "@/demo/checkpoints"
 import { ClaimsDemo, claimsRun } from "@/demo/claims"
@@ -59,7 +60,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun, accessRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -105,6 +106,7 @@ export function App() {
   const [numbersText, setNumbersText] = useState<string>()
   const [incident, setIncident] = useState(startIncident)
   const [plan, setPlan] = useState(planStart)
+  const [access, setAccess] = useState(accessStart)
   const [teamChecks, setTeamChecks] = useState<string[]>([])
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
   const [spotCheck, setSpotCheck] = useState<SpotCheckState>(startSpotCheck)
@@ -126,7 +128,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident or the plan is open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan or the access request is open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -168,6 +170,8 @@ export function App() {
         {...(entry.id === handoffRun.id && handoffStatus === "returned" && { detail: "Given back to the agent", status: "working" })}
         {...(entry.id === collisionRun.id && collisionDecision && !outcome && { detail: "Working in your order", status: "working" })}
         {...(entry.id === planRun.id && isPlanWorking(plan) && !outcome && { detail: "Working on your plan", status: "working" })}
+        {...(entry.id === accessRun.id && access.grant && !access.grant.ended && { detail: "Has access for now", status: "working" })}
+        {...(entry.id === accessRun.id && outcome && access.grant?.ended && access.grant.ended.reason !== "task" && { detail: "Stopped early", status: "stopped" })}
         {...(entry.id === incidentRun.id && incidentFacts.state === "stopped" && {
           // Closed is not the same as solved, so it keeps saying what is left.
           detail: `${outcome ? "Closed" : "Stopped"}${incidentFacts.openCount > 0 ? `, ${incidentFacts.openCount} still open` : ""}`,
@@ -180,7 +184,7 @@ export function App() {
 
   return (
     <div className="md:grid md:h-dvh md:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <aside className="p-2.5 md:overflow-auto md:pt-4.5">
+      <aside className="relative p-2.5 md:overflow-auto md:pt-4.5">
         <div className="mb-5 flex items-center gap-2.5 px-2.5 text-sm font-semibold max-md:mb-3 max-md:pt-1.5">
           <span className="grid size-5 place-items-center rounded-md bg-foreground">
             <span className="size-2 rounded-full bg-background" />
@@ -232,6 +236,7 @@ export function App() {
                 if (currentId === numbersRun.id) setNumbersText(undefined)
                 if (currentId === incidentRun.id) setIncident(startIncident)
                 if (currentId === planRun.id) setPlan(planStart)
+                if (currentId === accessRun.id) setAccess(accessStart)
                 if (currentId === handoffRun.id) {
                   setHandoffStatus(undefined)
                   setHandoffAnswers(undefined)
@@ -418,6 +423,15 @@ export function App() {
             onStateChange={(change) => setPlan((all) => ({ ...all, ...change }))}
             outcome={outcomes[planRun.id]}
             onOutcome={(outcome) => setOutcomeOf(planRun.id, outcome)}
+          />
+        ) : currentId === accessRun.id ? (
+          <AccessDemo
+            key={replays}
+            instant={seen.includes(accessRun.id)}
+            state={access}
+            onStateChange={setAccess}
+            outcome={outcomes[accessRun.id]}
+            onOutcome={(outcome) => setOutcomeOf(accessRun.id, outcome)}
           />
         ) : currentId === documentRun.id ? (
           <DocumentDemo

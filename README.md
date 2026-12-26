@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, number traces and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, number traces and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -43,6 +43,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `collision-warning` | Two agents about to change the same thing: where each order ends, and who goes first |
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
+| `access-request` | The agent asks for access to one thing, for a limited time, and a person can take it back |
 | `agent-profile` | One agent: what it may do, what it can reach, how often people had to correct it |
 | `run-list` | A sidebar of runs, grouped by what needs a person |
 | `agent-board` | All running agents at once, with the ones that need you or are stuck at the top |
@@ -683,6 +684,48 @@ const decision = decide(rules.refund, 84) // "allow", "ask" or "never"
 - `whyAsked()` returns the reason for the approval bar, such as "€84 is over the limit of €50."
 - Check on the server that the person may change permissions, and refuse changes to locked actions there too.
 - A limit counts per action. Ten refunds of €50 all pass a €50 limit, so add your own daily limit if that matters.
+
+## Access request
+
+For one thing the agent needs once. Lasting rules belong in permissions, and a single action belongs in an approval bar. Installs two files: the screen, and `lib/access-request.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<AccessRequest
+  request={{
+    id: "payments-emil",
+    title: "Open Emil’s payment records",
+    agent: "Support",
+    minutes: 60,
+    parts: [
+      { id: "payments", label: "See his payments", kind: "read", unchecked: "if this opens only Emil’s payments." },
+      { id: "cancel", label: "Cancel a second charge", kind: "change", optional: true },
+    ],
+  }}
+  reason="I need to see if the second charge is real."
+  ifDenied="I ask finance to look."
+  grant={grant}
+  denied={denied}
+  uses={uses}
+  onAllow={(choice) => openAccess(choice)}
+  onDeny={() => refuse()}
+  onTakeBack={() => closeAccess()}
+/>
+```
+
+```ts
+// On your server
+const grant = createGrant(request, choice, Date.now(), user.name) // never more than the agent asked for
+if (!isAllowed(grant, "payments")) throw new Error("No access") // before every action
+```
+
+- **The screen closes nothing.** Your server has to close the access when the time is up, then set `grant.ended`. Until then the screen says that nobody confirmed it.
+- Load `request` from your own storage in `createGrant()`, never from the browser. Use a new `id` for every request.
+- A person can switch parts off or pick a shorter time, but never allow more than was asked. Parts with `optional` start switched off.
+- **Pass `uses`**, or the screen says that nobody can tell what the agent did. Anything outside what was allowed is marked in orange.
+- If `onAllow` fails, the access may be open anyway. So `onDeny` should also close anything that is open for this request.
+- Set `endsWithTask` only if your server really closes the access when the agent is finished.
+- Taking access back does not undo what the agent already read or changed.
+- The countdown uses the clock of the person's computer. Only your server's clock decides.
 
 ## Agent board
 
