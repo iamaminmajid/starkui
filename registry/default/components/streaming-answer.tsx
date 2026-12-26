@@ -20,6 +20,11 @@ export type StreamingAnswerProps = Omit<React.ComponentProps<"div">, "children">
   streaming?: boolean
   /** Replace how single Markdown elements look. Define it outside your component so finished blocks don't re-render. */
   components?: Components
+  /**
+   * Changes the finished elements of one block, for example to mark words. `offset` is where the block starts in `text`.
+   * Words, spaces and source tags carry their own position in `data`. Keep the function the same between renders.
+   */
+  decorate?: (block: HtmlNode, offset: number) => void
 }
 
 /** Hides a source marker that has only partly arrived, such as "[[ema". Leaves code alone. */
@@ -43,33 +48,46 @@ function closeOpenMarkdown(type: string, text: string) {
 
 /** Splits an answer into blocks, so only the block that is still growing renders again. */
 function toBlocks(text: string, streaming: boolean) {
-  const tokens = lexer(streaming ? dropPartialMarker(text) : text).filter((token) => token.type !== "space")
-  return tokens.map((token, index) =>
-    streaming && index === tokens.length - 1 ? closeOpenMarkdown(token.type, token.raw) : token.raw
-  )
+  let end = 0
+  const tokens = lexer(streaming ? dropPartialMarker(text) : text)
+    .map((token) => ({ type: token.type, raw: token.raw, offset: (end += token.raw.length) - token.raw.length }))
+    .filter((token) => token.type !== "space")
+  return tokens.map(({ type, raw, offset }, index) => ({
+    source: streaming && index === tokens.length - 1 ? closeOpenMarkdown(type, raw) : raw,
+    offset,
+  }))
 }
 
-type HtmlNode = {
+export type HtmlNode = {
   type: string
   tagName?: string
   value?: string
   properties?: Record<string, unknown>
   children?: HtmlNode[]
+  position?: { start: { offset?: number }; end: { offset?: number } }
+  /** Where a word, space or source tag is in the Markdown of its block. */
+  data?: { start: number; end: number }
 }
 
-const textNode = (value: string): HtmlNode => ({ type: "text", value })
+const textNode = (value: string, data?: HtmlNode["data"]): HtmlNode => ({ type: "text", value, data })
 
 /**
  * Wraps each word so it can fade in, and turns [[id]] into a source tag.
  * A tag stays with the word before it, so it never starts a line alone.
  */
-function splitText(value: string): HtmlNode[] {
+function splitText({ value = "", position }: HtmlNode, markdown: string): HtmlNode[] {
   const nodes: HtmlNode[] = []
   let word: HtmlNode | null = null
+  let end = position?.start.offset ?? 0
 
   for (const [token, sourceId] of value.matchAll(/\[\[([^[\]]+)\]\]|\s+|(?:(?!\[\[[^[\]]+\]\])\S)+/g)) {
+    // Escaped characters look different in the Markdown. Then the position is a close guess.
+    const found = markdown.indexOf(token, end)
+    const start = found === -1 || found > (position?.end.offset ?? 0) ? end : found
+    end = start + token.length
+    const data = { start, end }
     if (sourceId !== undefined) {
-      const tag: HtmlNode = { type: "element", tagName: "source-tag", properties: { sourceId }, children: [] }
+      const tag: HtmlNode = { type: "element", tagName: "source-tag", properties: { sourceId }, children: [], data }
       const afterSpace = nodes.at(-1)?.value?.trim() === ""
       if (word) {
         if (afterSpace) nodes.pop()
@@ -81,13 +99,14 @@ function splitText(value: string): HtmlNode[] {
         nodes.push(tag)
       }
     } else if (token.trim() === "") {
-      nodes.push(textNode(token))
+      nodes.push(textNode(token, data))
     } else {
       word = {
         type: "element",
         tagName: "span",
         properties: { className: "animate-agent-word motion-reduce:animate-none" },
         children: [textNode(token)],
+        data,
       }
       nodes.push(word)
     }
@@ -95,16 +114,19 @@ function splitText(value: string): HtmlNode[] {
   return nodes
 }
 
-function rehypeWords() {
-  const visit = (node: HtmlNode) => {
+function rehypeWords(decorate?: StreamingAnswerProps["decorate"], offset = 0) {
+  const visit = (node: HtmlNode, markdown: string) => {
     if (node.tagName === "code" || node.tagName === "pre") return
     node.children = node.children?.flatMap((child) => {
-      if (child.type === "text") return child.value?.trim() ? splitText(child.value) : [child]
-      visit(child)
+      if (child.type === "text") return child.value?.trim() ? splitText(child, markdown) : [child]
+      visit(child, markdown)
       return [child]
     })
   }
-  return visit
+  return (tree: HtmlNode, file: { toString(): string }) => {
+    visit(tree, String(file))
+    decorate?.(tree, offset)
+  }
 }
 
 function CodeBlock({ children }: { children?: React.ReactNode }) {
@@ -212,17 +234,18 @@ const elements = {
 } as Components
 
 const remarkPlugins = [remarkGfm]
-const rehypePlugins = [rehypeWords]
 
-const Block = React.memo(function Block({ source, components }: { source: string; components: Components }) {
+type BlockProps = { source: string; offset: number; components: Components; decorate: StreamingAnswerProps["decorate"] }
+
+const Block = React.memo(function Block({ source, offset, components, decorate }: BlockProps) {
   return (
-    <Markdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
+    <Markdown remarkPlugins={remarkPlugins} rehypePlugins={[() => rehypeWords(decorate, offset)]} components={components}>
       {source}
     </Markdown>
   )
 })
 
-export function StreamingAnswer({ text, streaming = false, components, className, ...props }: StreamingAnswerProps) {
+export function StreamingAnswer({ text, streaming = false, components, decorate, className, ...props }: StreamingAnswerProps) {
   const blocks = React.useMemo(() => toBlocks(text, streaming), [text, streaming])
   const merged = React.useMemo(() => (components ? { ...elements, ...components } : elements), [components])
 
@@ -234,8 +257,8 @@ export function StreamingAnswer({ text, streaming = false, components, className
       className={cn("space-y-3 text-[0.96875rem]/7 wrap-break-word", className)}
       {...props}
     >
-      {blocks.map((source, index) => (
-        <Block key={index} source={source} components={merged} />
+      {blocks.map(({ source, offset }, index) => (
+        <Block key={index} source={source} offset={decorate ? offset : 0} components={merged} decorate={decorate} />
       ))}
     </div>
   )

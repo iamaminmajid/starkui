@@ -26,7 +26,8 @@ type SourcesContextValue = {
 
 const SourcesContext = React.createContext<SourcesContextValue | null>(null)
 
-function useSources() {
+/** The sources and which one is open. For your own parts inside <SourcesProvider>. */
+export function useSources() {
   const context = React.useContext(SourcesContext)
   if (!context) throw new Error("Source components must be used inside <SourcesProvider>.")
   return context
