@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, test results, corrections, claim checks, number traces and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, test results, spot checks, corrections, claim checks, number traces and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -53,6 +53,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `steer-run` | Correcting the agent while it works, and seeing whether it followed |
 | `checkpoints` | Going back to an earlier point in a run, after seeing what that can’t undo |
 | `test-results` | Whether a new prompt or model is better, case by case, and what nobody could check |
+| `spot-check` | How much of the AI's work is wrong, from a random sample a person checks, and how sure that is |
 | `corrections-log` | What people fixed in the AI’s work, and which mistakes keep coming back |
 | `tokens` | Extra colors, shadow and motion. Installed automatically |
 | `theme` | The full look. Optional: **it replaces your current shadcn colors** |
@@ -953,6 +954,44 @@ if (winner !== "after" || !settled) process.exit(1)
 - Each case is one answer per version. Models can answer differently each time, so test important cases more than once.
 - What a person marks wins over the automatic check. Store `grades` yourself. Leave out `onGradesChange` to only show the results.
 - `cost` shows in US dollars unless you pass `formatCost`.
+
+## Spot check
+
+For work nobody looked at. A person checks a random sample, and the screen says what that means for all of it. To compare two versions of a prompt or model, use `test-results`. Installs two files: the screen, and `lib/spot-check.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```ts
+// On your server. Keep the seed, so anyone can pick the same sample again.
+const size = sampleSizeFor(emails.length, 0.1, 0.02) // to show it is under 10% if about 2% are wrong
+const sample = pickSample(emails, size ?? 100, crypto.randomUUID())
+```
+
+```tsx
+<SpotCheck
+  items={[
+    {
+      id: "e1",
+      title: "Marek Horak",
+      input: "The parcel shop says it never got my package.",
+      output: "Put it in Delivery",
+      evidence: "Delivery is for parcels that are late, lost or on the way.",
+    },
+  ]}
+  total={1240}
+  noun={["email", "emails"]}
+  limit={0.1}
+  checks={checks}
+  onChecksChange={setChecks}
+/>
+```
+
+- **The sample has to be random.** The screen can't tell if someone picked the easy ones, so pick it with `pickSample()` and pass every item, not only the finished ones.
+- **Whatever is not checked, or marked "Can’t tell", counts both ways:** as right for the low end of the range and as wrong for the high end. Skipping hard ones never makes the result look better.
+- The range is exact for the sample size and the total (hypergeometric, at least 95% confidence). Checking everything leaves no range.
+- With a `limit`, it only says "fewer than" or "more than" when the whole range is on that side. Your server can check the same with `spotCheckResult()`.
+- **Don't add items or draw new samples until you like the answer.** Each try is another chance to be wrong, so the 95% no longer holds. Decide the size first.
+- It counts mistakes, not how bad they are. It also trusts the person, so let a second one check the same sample if mistakes are hard to see.
+- Pass `evidence: null` if there is nothing to compare with. The person is told so.
+- Keys 1, 2 and 3 work while the focus is in the card.
 
 ## Corrections log
 

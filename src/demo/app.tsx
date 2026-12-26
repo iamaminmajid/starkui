@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Activity, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, ShieldCheck, Split, Sun, Undo2, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, Undo2, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -43,6 +43,7 @@ import { runs, type DemoRun } from "@/demo/runs"
 import { SecondOpinionDemo } from "@/demo/second-opinion"
 import { SteerDemo } from "@/demo/steer"
 import { TeamDemo, teamRun } from "@/demo/team"
+import { SpotCheckDemo, startSpotCheck, type SpotCheckState } from "@/demo/spot-check"
 import { TestRun, type TestRunState } from "@/demo/test-run"
 import { startCalls, ToolCallsDemo } from "@/demo/tool-calls"
 import { TrailDemo } from "@/demo/trail"
@@ -73,6 +74,7 @@ const pages = {
   profile: { label: "Agent profile", title: "Agent profile", icon: Bot },
   corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
   tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
+  spot: { label: "Spot check", title: "Emails the agent sorted last week", icon: SearchCheck },
   permissions: { label: "Permissions", title: "What agents may do", icon: ShieldCheck },
 }
 type Page = keyof typeof pages
@@ -99,6 +101,7 @@ export function App() {
   const [incident, setIncident] = useState(startIncident)
   const [teamChecks, setTeamChecks] = useState<string[]>([])
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
+  const [spotCheck, setSpotCheck] = useState<SpotCheckState>(startSpotCheck)
   const changeTests = useCallback((change: Partial<TestRunState>) => setTests((all) => ({ ...all, ...change })), [])
   const [checkpoints, setCheckpoints] = useState(startCheckpoints)
   const [log, setLog] = useState(startLog)
@@ -309,6 +312,8 @@ export function App() {
           </main>
         ) : page === "tests" ? (
           <TestRun state={tests} onStateChange={changeTests} />
+        ) : page === "spot" ? (
+          <SpotCheckDemo state={spotCheck} onStateChange={(change) => setSpotCheck((all) => ({ ...all, ...change }))} />
         ) : page === "permissions" ? (
           <main className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 overflow-auto px-4 py-7 md:px-6">

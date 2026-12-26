@@ -462,6 +462,18 @@
       ]
     },
     {
+      "name": "spot-check",
+      "type": "registry:component",
+      "title": "Spot Check",
+      "description": "A person checks a random sample of an AI's work and gets an error rate for all of it, with how sure that rate is.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/spot-check.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/spot-check.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "corrections-log",
       "type": "registry:component",
       "title": "Corrections Log",
