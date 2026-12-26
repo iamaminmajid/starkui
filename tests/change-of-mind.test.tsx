@@ -128,7 +128,7 @@ test("names sources that were never checked, also when the view did not move", (
   const { container } = setup([at("a", "sure", "photo>a"), at("a", "sure", "video")])
   expect(rows()[1]!.textContent).toContain("Didn’t move")
   expect(rows()[1]!.textContent).toContain("Not checked: Video")
-  expect(unverified(container)!.textContent).toBe("Never checked: Video.")
+  expect(unverified(container)!.textContent).toBe("Not checked: Video.")
 })
 
 test("keeps pointing out earlier shifts without evidence, and an answer that is only a guess", () => {

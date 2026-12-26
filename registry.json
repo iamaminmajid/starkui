@@ -233,6 +233,18 @@
       ]
     },
     {
+      "name": "change-of-mind",
+      "type": "registry:component",
+      "title": "Change of Mind",
+      "description": "One agent’s view of one question over time: when it changed its mind, what it had read right before, and which shifts nothing explains.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources"],
+      "files": [
+        { "path": "registry/default/components/change-of-mind.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/change-of-mind.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "stale-sources",
       "type": "registry:component",
       "title": "Stale Sources",

@@ -340,7 +340,7 @@ export function ChangeOfMind({ question, answers, moments, sources, working = fa
               {summary.unexplained.length > (isUnbacked(now) && now.standing !== "guess" ? 1 : 0) && (
                 <li>{summary.unexplained.length === 1 ? "1 shift has" : `${summary.unexplained.length} shifts have`} no new, checked evidence behind {summary.unexplained.length === 1 ? "it" : "them"}.</li>
               )}
-              {summary.unchecked.length > 0 && <li>Never checked: {listNames.format(summary.unchecked.map(titleOf))}.</li>}
+              {summary.unchecked.length > 0 && <li><span className="font-medium">Not checked:</span> {listNames.format(summary.unchecked.map(titleOf))}.</li>}
             </ul>
           </div>
         )}

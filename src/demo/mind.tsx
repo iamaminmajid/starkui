@@ -4,12 +4,6 @@ import { Camera, PackageOpen, ScanLine } from "lucide-react"
 import { ChangeOfMind, type ChangeOfMindSource } from "@/registry/default/components/change-of-mind"
 import type { MindAnswer, MindMoment } from "@/registry/default/lib/change-of-mind"
 
-export const mindRun = {
-  id: "mind",
-  title: "Who broke the lamps?",
-  detail: "Support, 9 min ago",
-}
-
 const answers: MindAnswer[] = [
   { id: "road", text: "Broken on the way" },
   { id: "packing", text: "Packed badly" },
@@ -41,9 +35,9 @@ const back: MindMoment = {
   reason: "the packing record still explains it best.",
 }
 
-/** One agent looks for the cause of a broken delivery. Plays once, or shows the end right away with `instant`. */
-export function MindDemo({ instant }: { instant: boolean }) {
-  const [count, setCount] = useState(instant ? story.length : 0)
+/** One agent looks for the cause of a broken delivery, and changes its mind twice. Plays once when it is first opened. */
+export function MindDemo({ className }: { className?: string }) {
+  const [count, setCount] = useState(0)
   const [asked, setAsked] = useState<"no" | "waiting" | "done">("no")
   const done = count >= story.length
 
@@ -60,36 +54,32 @@ export function MindDemo({ instant }: { instant: boolean }) {
   }, [asked])
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
-      <div className="relative flex-1 overflow-auto px-4 pt-7 pb-8 md:px-6">
-        <div className="mx-auto max-w-170">
-          <div className="mb-1.5 text-xs text-muted-foreground">You, support</div>
-          <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
-            Order 5127 arrived with three broken lamps. Do we claim it from the carrier, or was it us?
-          </p>
-          <ChangeOfMind
-            question="Why did the lamps break?"
-            answers={answers}
-            moments={asked === "done" ? [...story, back] : story.slice(0, count)}
-            sources={sources}
-            working={!done || asked === "waiting"}
-            footer={
-              done && asked === "no" ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="mr-auto text-[0.8125rem]/5 text-muted-foreground">It gave in to you, not to something it read.</span>
-                  <button
-                    type="button"
-                    onClick={() => setAsked("waiting")}
-                    className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[0.8125rem] font-medium text-primary-foreground transition-[transform,opacity] hover:opacity-90 active:scale-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    Use only what it read
-                  </button>
-                </div>
-              ) : undefined
-            }
-          />
-        </div>
-      </div>
-    </main>
+    <div className={className}>
+      <div className="mb-1.5 text-xs text-muted-foreground">You</div>
+      <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
+        Order #20764 arrived with three broken lamps. Do we claim it from the carrier, or was it us?
+      </p>
+      <ChangeOfMind
+        question="Why did the lamps break?"
+        answers={answers}
+        moments={asked === "done" ? [...story, back] : story.slice(0, count)}
+        sources={sources}
+        working={!done || asked === "waiting"}
+        footer={
+          done && asked === "no" ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="mr-auto text-[0.8125rem]/5 text-muted-foreground">It gave in to you, not to something it read.</span>
+              <button
+                type="button"
+                onClick={() => setAsked("waiting")}
+                className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[0.8125rem] font-medium text-primary-foreground transition-[transform,opacity] hover:opacity-90 active:scale-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Use only what it read
+              </button>
+            </div>
+          ) : undefined
+        }
+      />
+    </div>
   )
 }
