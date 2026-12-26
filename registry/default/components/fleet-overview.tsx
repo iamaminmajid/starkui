@@ -182,10 +182,10 @@ const Dot = React.memo(function Dot({ id, x, y, r, kind, name, warmth, beat, dim
       data-kind={kind}
       className={cn(
         "pointer-events-none absolute top-0 left-0 transition-[translate,width,height,opacity,scale] duration-700 ease-[cubic-bezier(0.3,0,0.1,1)] motion-reduce:transition-none",
-        "starting:scale-0 starting:[translate:var(--from)]",
+        "starting:scale-0 starting:[translate:var(--start)]",
         hidden ? "opacity-0" : dimmed && "opacity-15"
       )}
-      style={{ width: r * 2, height: r * 2, translate: `${x - r}px ${y - r}px`, "--from": `${fromX - r}px ${fromY - r}px` } as React.CSSProperties}
+      style={{ width: r * 2, height: r * 2, translate: `${x - r}px ${y - r}px`, "--start": `${fromX - r}px ${fromY - r}px` } as React.CSSProperties}
     >
       {kind === "working" && beat !== null && !hidden && (
         <span
@@ -230,8 +230,8 @@ const Report = React.memo(function Report({ x, y, toX, toY, size }: { x: number;
     <span
       aria-hidden
       data-slot="fleet-overview-report"
-      className="pointer-events-none absolute top-0 left-0 rounded-full bg-foreground opacity-0 transition-[translate,opacity] duration-[0.9s,1.1s] ease-[ease-in-out,cubic-bezier(0.9,0,1,1)] motion-reduce:hidden starting:[translate:var(--from)] starting:opacity-100"
-      style={{ width: size, height: size, translate: `${toX - size / 2}px ${toY - size / 2}px`, "--from": `${x - size / 2}px ${y - size / 2}px` } as React.CSSProperties}
+      className="pointer-events-none absolute top-0 left-0 rounded-full bg-foreground opacity-0 transition-[translate,opacity] duration-[0.9s,1.1s] ease-[ease-in-out,cubic-bezier(0.9,0,1,1)] motion-reduce:hidden starting:[translate:var(--start)] starting:opacity-100"
+      style={{ width: size, height: size, translate: `${toX - size / 2}px ${toY - size / 2}px`, "--start": `${x - size / 2}px ${y - size / 2}px` } as React.CSSProperties}
     />
   )
 })
@@ -407,7 +407,7 @@ export function FleetOverview({
     <section
       aria-label={title}
       data-slot="fleet-overview"
-      className={cn("rounded-2xl border bg-card text-sm text-card-foreground shadow-xs", className)}
+      className={cn("relative rounded-2xl border bg-card text-sm text-card-foreground shadow-xs", className)}
       onKeyDown={(event) => {
         onKeyDown?.(event)
         if (event.key !== "Escape" || event.defaultPrevented || !open) return
@@ -487,7 +487,7 @@ export function FleetOverview({
         {everyone.length === 0 ? (
           <p className="px-4.5 py-10 text-center text-muted-foreground">No agents yet.</p>
         ) : asList ? (
-          <div ref={tree} className="max-h-[30rem] min-w-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2.5 py-2 max-md:max-h-96">
+          <div ref={tree} className="relative max-h-[30rem] min-w-0 flex-1 overflow-y-auto [scrollbar-width:thin] px-2.5 py-2 max-md:max-h-96">
             <Tree nodes={tops} now={now} openId={openId} filter={filter} label={title} onOpen={(node) => show(node, "panel")} />
           </div>
         ) : (
@@ -826,7 +826,7 @@ function Details({
       {(agent.unchecked?.length ?? 0) > 0 && !node.settled && (
         <div className="flex items-start gap-2 text-[0.8125rem]/5 text-attention">
           <CircleHelp aria-hidden className="mt-0.75 size-3.5 shrink-0 stroke-[1.75]" />
-          <p>Not checked: {agent.unchecked!.join("; ")}</p>
+          <p><b className="font-semibold">Not checked:</b> {agent.unchecked!.join("; ")}</p>
         </div>
       )}
 

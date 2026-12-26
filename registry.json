@@ -585,6 +585,19 @@
       ]
     },
     {
+      "name": "fleet-overview",
+      "type": "registry:component",
+      "title": "Fleet Overview",
+      "description": "Dozens of agents and the helpers they started, in one live picture. A problem deep down shows at the top, and so does an agent that says it is done too early or went quiet.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/fleet-overview.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/fleet-overview.ts", "type": "registry:lib" },
+        { "path": "registry/default/lib/fleet-overview-layout.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "live-lanes",
       "type": "registry:component",
       "title": "Live Lanes",

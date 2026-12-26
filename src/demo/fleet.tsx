@@ -159,6 +159,7 @@ export function FleetDemo({ className }: { className?: string }) {
     <FleetOverview
       title="This morning"
       agents={agents}
+      formatCost={(cost) => `€${cost.toFixed(2)}`}
       onAnswer={(id, answer) => update(set(id, { asks: undefined, now: `Goes on with your answer: ${answer}` }))}
       onRetry={(id) => {
         delete quiet.current[id]

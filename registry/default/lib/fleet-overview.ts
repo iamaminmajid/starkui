@@ -235,10 +235,10 @@ export function readFleet(list: FleetAgent[], { now = new Date(), quietLimit = 6
   }
 }
 
-/** "40 sec", "12 min", "3 hr" or "2 days". */
+/** "40s", "12 min", "3 hr" or "2 days". */
 export function formatTime(from: Date, to: Date) {
   const seconds = Math.max(0, Math.round((to.getTime() - from.getTime()) / 1000))
-  if (seconds < 60) return `${seconds} sec`
+  if (seconds < 60) return `${seconds}s`
   if (seconds < 3600) return `${Math.floor(seconds / 60)} min`
   if (seconds < 86400) return `${Math.floor(seconds / 3600)} hr`
   const days = Math.floor(seconds / 86400)
