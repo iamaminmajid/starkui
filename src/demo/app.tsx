@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Activity, FlaskConical, History, Inbox, ListChecks, Moon, NotebookPen, Pause, RotateCcw, ShieldCheck, Split, Sun, Undo2, Wrench } from "lucide-react"
+import { Activity, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, RotateCcw, ShieldCheck, Split, Sun, Undo2, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -27,6 +27,7 @@ import { InboxDemo } from "@/demo/inbox"
 import { groups, startRules } from "@/demo/permissions"
 import { questionRun, QuestionView } from "@/demo/question"
 import { RunControlsDemo, startControlledRun } from "@/demo/run-controls"
+import { QueueDemo } from "@/demo/queue"
 import { runs, type DemoRun } from "@/demo/runs"
 import { SecondOpinionDemo } from "@/demo/second-opinion"
 import { SteerDemo } from "@/demo/steer"
@@ -48,6 +49,7 @@ const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, 
 const pages = {
   inbox: { label: "Approvals", title: "Waiting for your approval", icon: Inbox },
   board: { label: "Agent board", title: "Agents running now", icon: Activity },
+  queue: { label: "Task queue", title: "What agents do next", icon: ListOrdered },
   history: { label: "Run history", title: "Run history", icon: History },
   tools: { label: "Tool calls", title: "What the agent did for Mira Osei", icon: Wrench },
   controls: { label: "Run controls", title: "Move deliveries to 29 December", icon: Pause },
@@ -83,6 +85,7 @@ export function App() {
   const [controlled, setControlled] = useState(startControlledRun)
   const [steerOpened, setSteerOpened] = useState(false)
   const [boardOpened, setBoardOpened] = useState(false)
+  const [queueOpened, setQueueOpened] = useState(false)
   const [disagreeOpened, setDisagreeOpened] = useState(false)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
@@ -105,6 +108,7 @@ export function App() {
     setPage(next)
     if (next === "steer") setSteerOpened(true)
     if (next === "board") setBoardOpened(true)
+    if (next === "queue") setQueueOpened(true)
     if (next === "disagree") setDisagreeOpened(true)
   }
 
@@ -213,6 +217,11 @@ export function App() {
             <BoardDemo openRuns={open.map((entry) => entry.id)} onOpenRun={select} className="mx-auto max-w-240" />
           </main>
         )}
+        {queueOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "queue" && "hidden")}>
+            <QueueDemo className="mx-auto max-w-180" />
+          </main>
+        )}
         {disagreeOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "disagree" && "hidden")}>
             <SecondOpinionDemo className="mx-auto max-w-170" />
@@ -223,7 +232,7 @@ export function App() {
             <SteerDemo />
           </div>
         )}
-        {page === "history" || page === "corrections" || page === "steer" || page === "board" || page === "disagree" ? null : page === "inbox" ? (
+        {page === "history" || page === "corrections" || page === "steer" || page === "board" || page === "queue" || page === "disagree" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

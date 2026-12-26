@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, disagreeing agents, questions, handoffs, drafts, documents, record changes, permissions, the agent board, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, disagreeing agents, questions, handoffs, drafts, documents, record changes, permissions, the agent board, the task queue, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -39,6 +39,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
 | `run-list` | A sidebar of runs, grouped by what needs a person |
 | `agent-board` | All running agents at once, with the ones that need you or are stuck at the top |
+| `task-queue` | What runs, what comes next and what is blocked, in an order a person can change |
 | `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
 | `steer-run` | Correcting the agent while it works, and seeing whether it followed |
@@ -465,6 +466,39 @@ Every agent that is running now. Installs two files: the screen, and `lib/agent-
 - Rows stay in place while the pointer moves over them, so nothing jumps away under a click.
 - Take an agent out of the list when it ends, and show it in the run history.
 - Add your own buttons with `renderActions`, and what opens below a working agent with `renderDetails`.
+
+## Task queue
+
+What agents do next. Installs two files: the screen, and `lib/task-queue.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<TaskQueue
+  limit={2}
+  tasks={[
+    { id: "stock", title: "Count the lids", agent: "Operations", state: "running", detail: "Comparing two lists" },
+    { id: "send", title: "Send new lids", state: "waiting", needs: ["stock"] },
+    { id: "remind", title: "Remind 9 customers", state: "waiting", unchecked: "if two of them already paid." },
+    { id: "offer", title: "Offer a discount", state: "waiting", blockedBy: { type: "person", label: "how much it may be", action: "Answer" } },
+  ]}
+  onReorder={async (order) => {
+    await saveOrder(order)
+    setTasks((all) => applyOrder(all, order))
+  }}
+  onResolve={(task) => openQuestion(task.id)}
+/>
+```
+
+```ts
+// On the server, whenever an agent is free. The screen alone starts nothing.
+const task = nextToStart(tasks, "Operations")
+```
+
+- **Three ways to move a task:** drag the handle, press it and use the arrow keys, or press it and use the buttons. With keys and buttons, nothing is saved before "Done".
+- A task can't be moved ahead of one it needs. Check that on your server too.
+- **Keep finished tasks in `tasks`** with `state: "done"` while others need them. If a needed task is missing from the list, the one that needs it shows as blocked, because nobody knows if the first one finished.
+- `onReorder` gets the ids under "Next" only. Pass the new `tasks` before its promise resolves. If it rejects, the last known order comes back and the screen says so.
+- Only `blockedBy` with `type: "person"` counts as "needs you". Use `"outside"` for things like a late reply.
+- An agent can start a task while someone is moving it. The move then stops and nothing is saved, so your server should ignore ids that already started.
 
 ## Run history
 

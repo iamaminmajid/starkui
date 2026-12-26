@@ -294,6 +294,18 @@
       ]
     },
     {
+      "name": "task-queue",
+      "type": "registry:component",
+      "title": "Task Queue",
+      "description": "What agents are doing, what comes next and what is blocked. A person can change the order by dragging, with the keyboard or with buttons.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/task-queue.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/task-queue.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "run-history",
       "type": "registry:component",
       "title": "Run History",
