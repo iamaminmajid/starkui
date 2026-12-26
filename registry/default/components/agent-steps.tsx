@@ -65,11 +65,11 @@ export function AgentSteps({
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setChoice(!open)}
-        className="flex items-center gap-2 rounded-md font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="flex items-start gap-2 rounded-md text-left font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <ChevronRight
           aria-hidden
-          className={cn("size-4 transition-transform duration-250 motion-reduce:transition-none", open && "rotate-90")}
+          className={cn("mt-0.5 size-4 shrink-0 transition-transform duration-250 motion-reduce:transition-none", open && "rotate-90")}
         />
         {working ? (
           <span className="animate-agent-shine bg-[linear-gradient(90deg,var(--muted-foreground)_35%,var(--foreground)_50%,var(--muted-foreground)_65%)] bg-[length:250%_100%] bg-clip-text text-transparent motion-reduce:animate-none">
@@ -78,7 +78,11 @@ export function AgentSteps({
         ) : (
           <span>
             {doneLabel ?? summary(steps)}
-            {failed > 0 && <span className="sr-only">, {failed} failed</span>}
+            {failed > 0 && (
+              <>
+                , <span className="text-attention">{failed} {failed === 1 ? "step" : "steps"} failed</span>
+              </>
+            )}
           </span>
         )}
       </button>
