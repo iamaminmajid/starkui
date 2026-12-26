@@ -354,6 +354,18 @@
       ]
     },
     {
+      "name": "incident-view",
+      "type": "registry:component",
+      "title": "Incident View",
+      "description": "One serious problem, possibly across several runs: what still goes on, what it affected, what happened and why.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/incident-view.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/incident.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "run-controls",
       "type": "registry:component",
       "title": "Run Controls",

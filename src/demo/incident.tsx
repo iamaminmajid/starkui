@@ -1,5 +1,3 @@
-import { useState } from "react"
-
 import { IncidentView } from "@/registry/default/components/incident-view"
 import type { Incident, IncidentEffect, IncidentStop } from "@/registry/default/lib/incident"
 
@@ -9,7 +7,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const loaded = Date.now()
 const ago = (minutes: number) => new Date(loaded - minutes * 60_000)
 
-export const incidentRun = { id: "incident", title: "Customers charged twice", detail: "Billing, still going on" }
+export const incidentRun = { id: "incident", title: "Double charges", detail: "Billing, still going on" }
 
 export const startIncident: Incident = {
   title: "The billing agent charged 23 customers twice",
@@ -92,9 +90,13 @@ export const startIncident: Incident = {
   },
 }
 
-export type IncidentDemoProps = { incident: Incident; onIncidentChange: (change: (incident: Incident) => Incident) => void }
+export type IncidentDemoProps = {
+  incident: Incident
+  onIncidentChange: (change: (incident: Incident) => Incident) => void
+  onClosed: () => void
+}
 
-export function IncidentDemo({ incident, onIncidentChange }: IncidentDemoProps) {
+export function IncidentDemo({ incident, onIncidentChange, onClosed }: IncidentDemoProps) {
   const setStop = (stop: IncidentStop, detail: string, event: string) =>
     onIncidentChange((old) => ({
       ...old,
@@ -130,14 +132,9 @@ export function IncidentDemo({ incident, onIncidentChange }: IncidentDemoProps) 
         onClose={async () => {
           await wait(700)
           onIncidentChange((old) => ({ ...old, closed: { by: "you", at: new Date() } }))
+          onClosed()
         }}
       />
     </main>
   )
-}
-
-/** Keeps its own state, for showing the incident alone. */
-export function IncidentPreview() {
-  const [incident, setIncident] = useState(startIncident)
-  return <IncidentDemo incident={incident} onIncidentChange={setIncident} />
 }
