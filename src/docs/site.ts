@@ -1,7 +1,7 @@
 import registry from "../../registry.json"
 
 /** The only place in the documentation with the name of the library. */
-export const site = { name: "Agent UI", tagline: "React components for AI work that people have to check." }
+export const site = { name: "StarkUI", tagline: "React components for AI work that people have to check." }
 
 /** How people write the library in front of a component. Comes from `name` in registry.json. */
 export const namespace = `@${registry.name}`

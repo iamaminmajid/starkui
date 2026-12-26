@@ -69,7 +69,7 @@ export function Sidebar({ runs, pageGroups, activeId, onOpenRun, onOpenPage }: S
         <span className="grid size-5 place-items-center rounded-md bg-foreground">
           <span className="size-2 rounded-full bg-background" />
         </span>
-        Agent UI
+        StarkUI
         <button
           type="button"
           aria-expanded={open}

@@ -1,4 +1,4 @@
-# Agent UI (working name)
+# StarkUI
 
 React components for AI that people have to check. Built on shadcn and Tailwind v4.
 
@@ -87,19 +87,19 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 The project needs React 19, Tailwind v4 and shadcn. Keep the demo running, then tell the project where the components are. This is needed once:
 
 ```bash
-npx shadcn@latest registry add "@agent-ui=http://localhost:5173/r/{name}.json"
+npx shadcn@latest registry add "@starkui=http://localhost:5173/r/{name}.json"
 ```
 
 Then add any component. What it needs comes with it:
 
 ```bash
-npx shadcn@latest add @agent-ui/approval-bar
+npx shadcn@latest add @starkui/approval-bar
 ```
 
 For the full look, which replaces your current shadcn colors:
 
 ```bash
-npx shadcn@latest add @agent-ui/theme
+npx shadcn@latest add @starkui/theme
 ```
 
 The address is `homepage` in `registry.json` and the prefix is `name`. After changing them, `npm run registry` lists everything that still has the old one.
@@ -1925,7 +1925,3 @@ One agent on one page. It sums up the permissions and the corrections log, and l
 - An action that the agent does alone is pointed out when one in five checks needed a correction. Change that with `oftenFrom`. With fewer than 5 checks (`minChecked`) it isn't judged at all.
 - **Take `access` from the systems themselves**, not from what the agent says about itself. The profile only shows it and blocks nothing.
 - It shows one agent's rules. If your agents have different rules, pass the ones for this agent.
-
-## Renaming
-
-Replace `agent-ui` in `package.json`, `registry.json` and this file, and `Agent UI` in `index.html`, `src/demo/app.tsx` and `src/docs/site.ts`. Set the real `homepage` in `registry.json`.

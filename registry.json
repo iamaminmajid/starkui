@@ -1,6 +1,6 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
-  "name": "agent-ui",
+  "name": "starkui",
   "homepage": "http://localhost:5173",
   "items": [
     {
@@ -127,7 +127,7 @@
       "title": "Agent Steps",
       "description": "Live list of what an agent is doing. Folds into one line when the work is finished.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [{ "path": "registry/default/components/agent-steps.tsx", "type": "registry:component" }]
     },
     {
@@ -136,7 +136,7 @@
       "title": "Tool Call",
       "description": "One tool an agent used: what it sent, what came back, whether it changed anything and what nobody checked.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/tool-call.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/tool-call.ts", "type": "registry:lib" }
@@ -148,7 +148,7 @@
       "title": "Agent Team",
       "description": "A lead agent and its helpers: what each one does now, what it handed over and what nobody checked.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/agent-steps"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/agent-steps"],
       "files": [
         { "path": "registry/default/components/agent-team.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-team.ts", "type": "registry:lib" }
@@ -160,7 +160,7 @@
       "title": "Context Trail",
       "description": "Follows each fact from agent to agent, and shows where one was lost, changed or passed on without its doubt.",
       "dependencies": ["diff", "lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/context-trail.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/context-trail.ts", "type": "registry:lib" }
@@ -172,7 +172,7 @@
       "title": "Sources",
       "description": "Source tags inside an answer, linked to a list that shows the exact passage or says it was not checked.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [{ "path": "registry/default/components/sources.tsx", "type": "registry:component" }]
     },
     {
@@ -181,7 +181,7 @@
       "title": "Streaming Answer",
       "description": "Markdown answer that fades in as it arrives, with source tags in the right place.",
       "dependencies": ["lucide-react", "marked", "react-markdown", "remark-gfm", "remend"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/sources"],
       "files": [{ "path": "registry/default/components/streaming-answer.tsx", "type": "registry:component" }]
     },
     {
@@ -190,7 +190,7 @@
       "title": "I Don’t Know",
       "description": "An answer for when the AI has none: what it searched, what is missing and who might know.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/streaming-answer", "@agent-ui/human-handoff"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/streaming-answer", "@starkui/human-handoff"],
       "files": [
         { "path": "registry/default/components/dont-know.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/dont-know.ts", "type": "registry:lib" }
@@ -202,7 +202,7 @@
       "title": "Assumptions",
       "description": "What an agent took for granted in an answer. A person changes one, and sees what that does to the answer.",
       "dependencies": ["lucide-react", "react-markdown"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources", "@agent-ui/streaming-answer"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/sources", "@starkui/streaming-answer"],
       "files": [
         { "path": "registry/default/components/assumptions.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/assumptions.ts", "type": "registry:lib" }
@@ -214,7 +214,7 @@
       "title": "Claim Check",
       "description": "Marks every claim in an AI-written text as backed up, contradicted or not checked, with the passage behind it.",
       "dependencies": ["lucide-react", "react-markdown"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources", "@agent-ui/streaming-answer"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/sources", "@starkui/streaming-answer"],
       "files": [
         { "path": "registry/default/components/claim-check.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/claims.ts", "type": "registry:lib" }
@@ -226,7 +226,7 @@
       "title": "Evidence Map",
       "description": "A whole answer at once: which source holds up which claim, what rests on a single source, and where nothing does.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/claim-check"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/claim-check"],
       "files": [
         { "path": "registry/default/components/evidence-map.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/evidence-map.ts", "type": "registry:lib" }
@@ -238,7 +238,7 @@
       "title": "Change of Mind",
       "description": "One agent’s view of one question over time: when it changed its mind, what it had read right before, and which shifts nothing explains.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/sources"],
       "files": [
         { "path": "registry/default/components/change-of-mind.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/change-of-mind.ts", "type": "registry:lib" }
@@ -250,7 +250,7 @@
       "title": "Stale Sources",
       "description": "Warns when an answer relies on something old, or on something that changed after the agent read it.",
       "dependencies": ["diff", "lucide-react", "react-markdown"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources", "@agent-ui/streaming-answer"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/sources", "@starkui/streaming-answer"],
       "files": [
         { "path": "registry/default/components/stale-sources.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/source-freshness.ts", "type": "registry:lib" }
@@ -262,7 +262,7 @@
       "title": "Number Trace",
       "description": "Recalculates every number in an AI answer, and opens the calculation and the rows behind the one you click.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/streaming-answer"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/streaming-answer"],
       "files": [
         { "path": "registry/default/components/number-trace.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/number-trace.ts", "type": "registry:lib" }
@@ -274,7 +274,7 @@
       "title": "Approval Bar",
       "description": "Asks a person before an agent acts, with a countdown to stop it.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [{ "path": "registry/default/components/approval-bar.tsx", "type": "registry:component" }]
     },
     {
@@ -283,7 +283,7 @@
       "title": "Approval Inbox",
       "description": "Everything that waits for a person, by deadline and risk. Only safe requests can be approved together.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/approval-bar"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/approval-bar"],
       "files": [
         { "path": "registry/default/components/approval-inbox.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/approval-inbox.ts", "type": "registry:lib" }
@@ -295,7 +295,7 @@
       "title": "Two-Person Approval",
       "description": "A risky action needs two different people. The second one sees what the first one checked, and what nobody did.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/approval-bar"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/approval-bar"],
       "files": [
         { "path": "registry/default/components/two-person-approval.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/two-person-approval.ts", "type": "registry:lib" }
@@ -307,7 +307,7 @@
       "title": "Plan Review",
       "description": "Shows what an agent intends to do before it starts. A person changes or removes steps, and decides about later steps that relied on them.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/plan-review.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/plan-review.ts", "type": "registry:lib" }
@@ -319,7 +319,7 @@
       "title": "Plan and Reality",
       "description": "Draws the way an agent really took over the plan it started with: what it skipped, added, changed or did in another order, and what it never explained.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/plan-and-reality.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/plan-and-reality.ts", "type": "registry:lib" }
@@ -331,7 +331,7 @@
       "title": "Dry Run",
       "description": "Tries an agent's action on test data: what each step would do, what would be left behind if it stops, and where the real thing could differ.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/dry-run.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/dry-run.ts", "type": "registry:lib" }
@@ -343,7 +343,7 @@
       "title": "Affected List",
       "description": "Who and what an action touches, before a person approves it. The unusual ones come first and need a decision.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/affected-list.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/affected.ts", "type": "registry:lib" }
@@ -355,7 +355,7 @@
       "title": "Agent Question",
       "description": "The agent stops to ask a person, and shows what each answer leads to before they pick one.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [{ "path": "registry/default/components/agent-question.tsx", "type": "registry:component" }]
     },
     {
@@ -364,7 +364,7 @@
       "title": "Agent Vote",
       "description": "Several agents look for one answer and change their minds. Shows live who moved and why, and counts agents that share a source as one voice.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources", "@agent-ui/agents-disagree"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/sources", "@starkui/agents-disagree"],
       "files": [
         { "path": "registry/default/components/agent-vote.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-vote.ts", "type": "registry:lib" }
@@ -376,7 +376,7 @@
       "title": "Agents Disagree",
       "description": "Several agents answer the same question. Shows where they differ, what each answer rests on, and lets a person settle it.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/sources"],
       "files": [
         { "path": "registry/default/components/agents-disagree.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-answers.ts", "type": "registry:lib" }
@@ -388,7 +388,7 @@
       "title": "Compare Attempts",
       "description": "One task tried several ways at once. Shows the results side by side while they take shape, what each one gains and gives up, and what nobody checked.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/compare-attempts.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/attempts.ts", "type": "registry:lib" }
@@ -400,7 +400,7 @@
       "title": "Conflicting Sources",
       "description": "Two documents say different things. Shows both passages side by side, what each one leads to, and lets a person decide which one counts.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/conflicting-sources.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/document-conflicts.ts", "type": "registry:lib" }
@@ -412,7 +412,7 @@
       "title": "Collision Warning",
       "description": "Two agents are about to change the same thing. Shows where each order ends, and a person picks who goes first.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/collision-warning.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-collision.ts", "type": "registry:lib" }
@@ -424,7 +424,7 @@
       "title": "Human Handoff",
       "description": "The agent gives up and hands the work to a person: what is open, what it changed, what it knows and what it tried.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/human-handoff.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/human-handoff.ts", "type": "registry:lib" }
@@ -436,7 +436,7 @@
       "title": "Draft Review",
       "description": "Shows exactly what an agent wants to send. A person can change it in place, see every change and undo it.",
       "dependencies": ["diff", "lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/draft-review.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/draft-changes.ts", "type": "registry:lib" }
@@ -448,7 +448,7 @@
       "title": "Document Check",
       "description": "Shows each value an agent read in a document next to where it read it. A person checks the ones it wasn't sure of.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/document-check.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/document-check.ts", "type": "registry:lib" }
@@ -460,7 +460,7 @@
       "title": "Record Changes",
       "description": "Shows what an agent wants to change in your data, old values next to new. A person accepts or rejects each one.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/record-changes.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/record-changes.ts", "type": "registry:lib" }
@@ -472,7 +472,7 @@
       "title": "Agent Permissions",
       "description": "Sets what an agent may do alone, what it has to ask for and what it never does. Shows every change before saving.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/agent-permissions.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-permissions.ts", "type": "registry:lib" }
@@ -484,7 +484,7 @@
       "title": "Autonomy Setting",
       "description": "One slider for how much an agent does alone. Last week’s actions move with it, so the effect shows before saving.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/agent-permissions"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/agent-permissions"],
       "files": [
         { "path": "registry/default/components/autonomy-setting.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/autonomy.ts", "type": "registry:lib" }
@@ -496,7 +496,7 @@
       "title": "Access Request",
       "description": "The agent asks for access to one thing, for a limited time. A person can allow less, see what it does with it and take it back.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/access-request.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/access-request.ts", "type": "registry:lib" }
@@ -508,7 +508,7 @@
       "title": "Agent Profile",
       "description": "Who an agent is: what it may do, what it can reach, how often people had to correct it, and what nobody checked.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/agent-permissions"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/agent-permissions"],
       "files": [
         { "path": "registry/default/components/agent-profile.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-profile.ts", "type": "registry:lib" }
@@ -520,7 +520,7 @@
       "title": "Run List",
       "description": "Sidebar list of agent runs, grouped by what needs a person.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [{ "path": "registry/default/components/run-list.tsx", "type": "registry:component" }]
     },
     {
@@ -529,7 +529,7 @@
       "title": "Agent Board",
       "description": "All running agents at once, with the ones that need a person or are stuck at the top. Notices when an agent goes quiet.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/agent-board.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-board.ts", "type": "registry:lib" }
@@ -541,7 +541,7 @@
       "title": "Agent Map",
       "description": "A live map of agents and the work that moves between them: who passes what to whom, where it is stuck, and what nobody checked.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/agent-map.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-map.ts", "type": "registry:lib" },
@@ -554,7 +554,7 @@
       "title": "Task Queue",
       "description": "What agents are doing, what comes next and what is blocked. A person can change the order by dragging, with the keyboard or with buttons.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/task-queue.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/task-queue.ts", "type": "registry:lib" }
@@ -566,7 +566,7 @@
       "title": "Away Recap",
       "description": "What happened while a person was away: what needs them, what failed, what got done and what nobody checked or recorded.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/away-recap.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/away-recap.ts", "type": "registry:lib" }
@@ -578,7 +578,7 @@
       "title": "Run History",
       "description": "Every past agent run: how it ended, what the AI cost, who approved it and what nobody has checked yet.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/run-history.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/run-history.ts", "type": "registry:lib" }
@@ -590,7 +590,7 @@
       "title": "Decision Receipt",
       "description": "A record to share: what was approved, by whom, on what evidence, and what nobody had checked. Shows if it was changed later.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/run-history"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/run-history"],
       "files": [
         { "path": "registry/default/components/decision-receipt.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/decision-receipt.ts", "type": "registry:lib" }
@@ -602,7 +602,7 @@
       "title": "Incident View",
       "description": "One serious problem, possibly across several runs: what still goes on, what it affected, what happened and why.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/incident-view.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/incident.ts", "type": "registry:lib" }
@@ -614,7 +614,7 @@
       "title": "Mistake Trace",
       "description": "Follows a wrong answer back through the steps to where it started, shows what else that mistake reached, and says when the cause is only suspected.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/mistake-trace.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/mistake-trace.ts", "type": "registry:lib" },
@@ -627,7 +627,7 @@
       "title": "Run Controls",
       "description": "Pauses, resumes, stops or retries an agent run from a step, and shows what is already done and can't be undone.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/run-controls.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/run-controls.ts", "type": "registry:lib" }
@@ -639,7 +639,7 @@
       "title": "Run Timeline",
       "description": "One agent run on a time axis: what ran at the same time, what was slow, what failed, what it cost and what was never reported.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/run-timeline.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/run-timeline.ts", "type": "registry:lib" }
@@ -651,7 +651,7 @@
       "title": "Screen Replay",
       "description": "Plays back what an agent clicked and typed, on the screen where it happened. Hides private fields and shows where the recording is missing.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/screen-replay.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/screen-replay.ts", "type": "registry:lib" }
@@ -663,7 +663,7 @@
       "title": "Spending Limit",
       "description": "What a run has cost so far, what nobody reported, and a pause before the step that could take it over the limit.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/spending-limit.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/spending-limit.ts", "type": "registry:lib" }
@@ -675,7 +675,7 @@
       "title": "Steer Run",
       "description": "Lets a person add a note or correct the agent while it works, and shows whether the agent followed it and what proves that.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/steer-run.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/steer-notes.ts", "type": "registry:lib" }
@@ -687,7 +687,7 @@
       "title": "Checkpoints",
       "description": "Takes an agent run back to an earlier point, after showing what rewinding can't undo.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/agent-steps", "@agent-ui/approval-bar"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/agent-steps", "@starkui/approval-bar"],
       "files": [
         { "path": "registry/default/components/checkpoints.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/checkpoints.ts", "type": "registry:lib" }
@@ -699,7 +699,7 @@
       "title": "Undo Log",
       "description": "What an agent did, which single actions a person can still undo, and how long that is possible.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/undo-log.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/undo-log.ts", "type": "registry:lib" }
@@ -711,7 +711,7 @@
       "title": "Test Results",
       "description": "Compares two versions of a prompt or model case by case: what got better, what got worse and what could not be checked.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/test-results.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/test-results.ts", "type": "registry:lib" }
@@ -723,7 +723,7 @@
       "title": "Spot Check",
       "description": "A person checks a random sample of an AI's work and gets an error rate for all of it, with how sure that rate is.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/spot-check.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/spot-check.ts", "type": "registry:lib" }
@@ -735,7 +735,7 @@
       "title": "Corrections Log",
       "description": "What people fixed in an agent's work, which mistakes keep coming back, and whether a fix helped.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens"],
+      "registryDependencies": ["@starkui/tokens"],
       "files": [
         { "path": "registry/default/components/corrections-log.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/corrections.ts", "type": "registry:lib" }
@@ -747,7 +747,7 @@
       "title": "Memory Review",
       "description": "What an agent remembers, where it learned it and what nobody checked. A person confirms, fixes or deletes each memory.",
       "dependencies": ["lucide-react"],
-      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources"],
+      "registryDependencies": ["@starkui/tokens", "@starkui/sources"],
       "files": [
         { "path": "registry/default/components/memory-review.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-memory.ts", "type": "registry:lib" }
