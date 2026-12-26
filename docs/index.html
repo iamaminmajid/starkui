@@ -3,16 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Documentation</title>
-    <script>
-      try {
-        var theme = localStorage.getItem("docs-theme")
-      } catch {}
-      if (theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.classList.add("dark")
-    </script>
+    <!--head-->
   </head>
   <body>
     <div id="root"></div>
+    <noscript><p style="padding: 2rem"><!--description--> This page needs JavaScript.</p></noscript>
     <script type="module" src="/src/docs/main.tsx"></script>
   </body>
 </html>

@@ -3,7 +3,8 @@ import { ArrowRight, RotateCcw } from "lucide-react"
 
 import ApprovalExample from "@/docs/examples/approval-bar"
 import { groups, byName, ordered } from "@/docs/catalog"
-import { Code, Command, iconButton, link, PageTitle, Section, Text } from "@/docs/parts"
+import { Command, iconButton } from "@/docs/command"
+import { Code, link, PageTitle, Section, Text } from "@/docs/parts"
 import { PageLink } from "@/docs/router"
 import { findItem, isLocal, namespace, registryCommand, site } from "@/docs/site"
 import { cn } from "@/lib/utils"
@@ -13,9 +14,9 @@ export function Introduction() {
     <>
       <PageTitle title="Introduction">{site.tagline}</PageTitle>
       <Text>
-        {`AI products need more than a chat window. Someone has to see what the agent did, what it could not check, and what happens if they say yes. ${site.name} has ${ordered.length} components for those moments. You install them with shadcn, and the code is then yours to change.`}
+        {`AI products need more than a chat window. Someone has to see what the agent did, what it could not check, and what happens if they say yes. ${site.name} has ${ordered.length} components for those moments, all of them free. You install them with shadcn, and the code is then yours to change.`}
       </Text>
-      <div className="mt-7 rounded-2xl border bg-background px-3 py-6 sm:p-7">
+      <div className="mt-7 rounded-2xl border bg-sidebar/60 px-3 py-6 sm:p-7">
         <ApprovalExample />
       </div>
       <p className="mt-2.5 text-[0.8125rem]/5 text-muted-foreground">
@@ -35,7 +36,9 @@ export function Introduction() {
       </Section>
       <Section id="not-included" title="What it does not do">
         <Text>
-          {`These are screens. They don’t call a model, run an agent, store anything or check who is logged in. A button only calls your function. What has to happen after that is on one page: what your server has to do.`}
+          {`These are screens. They don’t call a model, run an agent, store anything or check who is logged in. A button only calls your function. All names and numbers in the examples are made up.
+
+What has to happen after that is on one page: what your server has to do.`}
         </Text>
         <PageLink to="your-part" className={cn(link, "inline-flex items-center gap-1.5 text-sm")}>
           Your server’s part <ArrowRight aria-hidden className="size-4 stroke-[1.75]" />
@@ -70,8 +73,8 @@ export function Installation() {
       <PageTitle title="Installation">Your project needs React 19, Tailwind CSS v4 and shadcn.</PageTitle>
       {isLocal && (
         <div className="rounded-xl border bg-muted/60 px-4 py-3 text-sm/5.5">
-          <strong className="font-semibold">The components are not published yet.</strong> The address below only works on the computer
-          where this project runs, while it is running.
+          <strong className="font-semibold">You are looking at your own copy.</strong> The address below only works on this computer, while
+          the copy is running. On the live site, it is the public one.
         </div>
       )}
       <Section id="shadcn" title="1. Set up shadcn">

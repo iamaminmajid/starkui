@@ -3,6 +3,7 @@ import { ChevronDown, Search } from "lucide-react"
 
 import { RunGroup, RunItem, RunList, type RunItemProps } from "@/registry/default/components/run-list"
 import { cn } from "@/lib/utils"
+import { Logo } from "@/site/logo"
 
 export type SidebarRun = Pick<RunItemProps, "title" | "detail" | "status"> & { id: string; component: string; handled: boolean }
 export type SidebarPage = { id: string; label: string; title: string; component: string; icon: React.ComponentType<{ className?: string }> }
@@ -66,10 +67,10 @@ export function Sidebar({ runs, pageGroups, activeId, onOpenRun, onOpenPage }: S
   return (
     <aside className="relative p-2.5 md:overflow-auto md:pt-4.5">
       <div className="flex items-center gap-2.5 px-2.5 text-sm font-semibold max-md:py-1 md:mb-4">
-        <span className="grid size-5 place-items-center rounded-md bg-foreground">
-          <span className="size-2 rounded-full bg-background" />
-        </span>
-        StarkUI
+        <a href="/" className="flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          <Logo />
+          StarkUI
+        </a>
         <button
           type="button"
           aria-expanded={open}
@@ -136,6 +137,7 @@ export function Sidebar({ runs, pageGroups, activeId, onOpenRun, onOpenPage }: S
             </section>
           ))}
         </nav>
+        <p className="mt-6 px-2.5 text-xs/4.5 text-muted-foreground">Everything here is made up. Nothing is sent or paid.</p>
         {searching && found.length === 0 && groups.length === 0 && (
           <p className="px-2.5 text-[0.8125rem]/5 text-muted-foreground">Nothing matches “{query.trim()}”.</p>
         )}

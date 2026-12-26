@@ -8,12 +8,12 @@ const minutes = (count: number) => new Date(Date.now() + count * 60 * 1000)
 
 const start: LoggedAction[] = [
   {
-    id: "refund",
-    label: "Refunded €84.00 to Mira Osei",
+    id: "credit",
+    label: "Gave Mira Osei €20.00 credit",
     at: minutes(-20),
     undo: { can: "yes", until: minutes(40) },
     doubt: "If a new lid was already sent.",
-    restores: "The refund is canceled.",
+    restores: "The €20.00 are taken off the account again.",
     stays: ["Mira already got an email about it."],
   },
   {

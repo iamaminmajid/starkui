@@ -1,19 +1,20 @@
 import registry from "../../registry.json"
+import about from "@/site/site.json"
 
-/** The only place in the documentation with the name of the library. */
-export const site = { name: "StarkUI", tagline: "React components for AI work that people have to check." }
+/** The name of the library and the texts for search engines come from src/site/site.json. */
+export const site = about
 
 /** How people write the library in front of a component. Comes from `name` in registry.json. */
 export const namespace = `@${registry.name}`
 
-/** Where the installable files are. Comes from `homepage` in registry.json. */
-export const registryAddress = `${registry.homepage.replace(/\/$/, "")}/r/{name}.json`
+/** True while the site runs on your own computer with `npm run dev`. */
+export const isLocal = import.meta.env.DEV
+
+/** Where the installable files are: `homepage` in registry.json, or your own computer during development. */
+export const registryAddress = `${isLocal ? location.origin : registry.homepage.replace(/\/$/, "")}/r/{name}.json`
 
 /** Has to run once per project, because components install each other by their short name. */
 export const registryCommand = `registry add "${namespace}=${registryAddress}"`
-
-/** True until the components have a public address. */
-export const isLocal = /\/\/(localhost|127\.0\.0\.1)/.test(registry.homepage)
 
 export const managers = ["npm", "pnpm", "yarn", "bun"] as const
 export type Manager = (typeof managers)[number]

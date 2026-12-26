@@ -1,24 +1,31 @@
 # StarkUI
 
-React components for AI that people have to check. Built on shadcn and Tailwind v4.
+65 free React components for AI work that people have to check. Built on shadcn and Tailwind v4.
 
 The rule behind the design: neutral everywhere, and one orange accent that only means **needs you** or **not checked**.
 
-## Run the demo
+These are screens. They don't run a model or an agent, and they can't protect anything. **Your server has to enforce approvals, access and limits.**
+
+## Run the website
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The demo is built only from the components below, with made-up data.
+| Address | What is there |
+|---|---|
+| http://localhost:5173 | The front page |
+| http://localhost:5173/docs/ | A page for every component, made from its code, `registry.json` and this file. [How to add one](docs/README.md) |
+| http://localhost:5173/demo/ | An example app that is built only from these components. All of its data is made up |
 
-The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It has a page for every component, made from its code, `registry.json` and this file. [How to add a page](docs/README.md).
+[How to put it on starkui.com](docs/going-live.md).
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, photo checks, record changes, permissions, the autonomy setting, how sure an agent is against how often it is right, access requests, the agent profile, the agent board, request sorting, the agent map, the fleet overview, live lanes, the agent org chart, the task queue, the away recap, run history, run timelines, screen replays, what an agent had in view, call reviews, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, live tables, shared documents, the “I don’t know” answer and the streaming answer |
-| `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
+| `npm test` | Tests every component, the documentation and the website |
+| `npm run build` | Builds the registry, checks types and writes the whole website to `dist` |
+| `npm run preview` | Shows the website from `dist`, as a host would serve it |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
 ## Components
@@ -95,10 +102,10 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 ## Install in another project
 
-The project needs React 19, Tailwind v4 and shadcn. Keep the demo running, then tell the project where the components are. This is needed once:
+The project needs React 19, Tailwind v4 and shadcn. Tell it where the components are. This is needed once:
 
 ```bash
-npx shadcn@latest registry add "@starkui=http://localhost:5173/r/{name}.json"
+npx shadcn@latest registry add "@starkui=https://starkui.com/r/{name}.json"
 ```
 
 Then add any component. What it needs comes with it:
@@ -113,9 +120,15 @@ For the full look, which replaces your current shadcn colors:
 npx shadcn@latest add @starkui/theme
 ```
 
+**To try your own copy**, or until starkui.com is online, keep `npm run dev` running and use its address instead:
+
+```bash
+npx shadcn@latest registry add "@starkui=http://localhost:5173/r/{name}.json"
+```
+
 The address is `homepage` in `registry.json` and the prefix is `name`. After changing them, `npm run registry` lists everything that still has the old one.
 
-The demo uses the Onest font. Add `@fontsource-variable/onest` yourself if you want it too.
+The website uses the Onest font. Add `@fontsource-variable/onest` yourself if you want it too.
 
 ## Example
 
@@ -408,7 +421,7 @@ The person clicks a number in the answer and sees its calculation and the rows b
 Your model writes numbers as links, such as `[3.6%](#figure-refund_rate)`. Tell it to link only the number, without the words around it.
 
 ```tsx
-const euro = { style: "currency", currency: "EUR" }
+const euro = { style: "currency", currency: "EUR" } as const
 const figures: Figure[] = [
   {
     id: "refunds",
@@ -455,7 +468,7 @@ const { differs, unchecked } = checkAnswer(text, figures)
 
 ## Live table
 
-For questions an agent researches for many things at once, such as ten suppliers and six questions. For changes to records you already have, use record changes. Installs two files: the table, and `lib/live-table.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+For questions an agent researches for many things at once, such as ten suppliers and six questions. For changes to records you already have, use `record-changes`. Installs two files: the table, and `lib/live-table.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <LiveTable
@@ -492,7 +505,7 @@ For questions an agent researches for many things at once, such as ten suppliers
 
 ## Shared document
 
-For text that several agents and people write at the same time. For one agent’s finished draft use drafts, and for two agents about to change the same record use the collision warning. Installs two files: the screen, and `lib/shared-document.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+For text that several agents and people write at the same time. For one agent’s finished draft use `draft-review`, and for two agents about to change the same record use `collision-warning`. Installs two files: the screen, and `lib/shared-document.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <SharedDocument
@@ -590,7 +603,7 @@ const left = openFields(fields, answers).length
 
 ## Photo check
 
-For things an agent finds in a photo, such as damage on a delivery. The marks are on the photo itself. For values read from an invoice or form, use documents. Installs two files: the screen, and `lib/photo-check.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+For things an agent finds in a photo, such as damage on a delivery. The marks are on the photo itself. For values read from an invoice or form, use `document-check`. Installs two files: the screen, and `lib/photo-check.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 const [review, setReview] = useState(emptyReview)
@@ -1117,7 +1130,7 @@ const answers = whatCounts(conflicts, choice)
 
 ## Collision warning
 
-For when two agents are about to change the same thing and neither has done it yet. If someone already changed the value after the agent read it, use `RecordChanges`. Installs two files: the screen, and `lib/agent-collision.ts` with the data types and rules. The rules file has no React in it, so your server can use the same one.
+For when two agents are about to change the same thing and neither has done it yet. If someone already changed the value after the agent read it, use `record-changes`. Installs two files: the screen, and `lib/agent-collision.ts` with the data types and rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <CollisionWarning
@@ -1311,7 +1324,7 @@ const decision = decide(rules.refund, 84) // "allow", "ask" or "never"
 
 ## Autonomy setting
 
-One level for everything, where permissions set one kind of action at a time. Each past action is a mark that moves between “Does it alone”, “Asks first” and “Not allowed” as the level changes. Installs two files, plus `agent-permissions`: the screen, and `lib/autonomy.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+One level for everything, where `agent-permissions` sets one kind of action at a time. Each past action is a mark that moves between “Does it alone”, “Asks first” and “Not allowed” as the level changes. Installs two files, plus `agent-permissions`: the screen, and `lib/autonomy.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <AutonomySetting
@@ -1376,7 +1389,7 @@ const needsPerson = !skipsReview(invoice.sure, line)
 
 ## Access request
 
-For one thing the agent needs once. Lasting rules belong in permissions, and a single action belongs in an approval bar. Installs two files: the screen, and `lib/access-request.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+For one thing the agent needs once. Lasting rules belong in `agent-permissions`, and a single action belongs in an `approval-bar`. Installs two files: the screen, and `lib/access-request.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <AccessRequest
@@ -1445,10 +1458,10 @@ Every agent that is running now. Installs two files: the screen, and `lib/agent-
 - **Send `signals` for real activity only**, such as a tool call or new text. A timer that says “still here” hides a stuck agent.
 - Set `updatedAt` on every message from your server, also when nothing changed. Without news for 30 seconds the board says it is not live, and it stops calling quiet agents stuck.
 - Times are compared with the clock of the person’s computer. If that clock is wrong, the board is too.
-- `onAnswer` only opens something. Ask there with an approval bar or an agent question.
+- `onAnswer` only opens something. Ask there with an `approval-bar` or an `agent-question`.
 - `givenUntil` hides a stuck agent until that time. It does not change what the agent does.
 - Rows stay in place while the pointer moves over them, so nothing jumps away under a click.
-- Take an agent out of the list when it ends, and show it in the run history.
+- Take an agent out of the list when it ends, and show it in `run-history`.
 - Add your own buttons with `renderActions`, and what opens below a working agent with `renderDetails`.
 
 ## Request sorting
@@ -1489,7 +1502,7 @@ For an agent that reads incoming requests and sends each one to an agent or a te
 - Set `stopped` with a sentence when the sorter does not run. A person can still sort by hand.
 - Dragging works with a mouse or a pen. With a keyboard or a finger, open a request and pick a team.
 - Your server must still check that the person may move a request.
-- For work that passes between agents, use the agent map. For what waits for a yes, use the approval inbox.
+- For work that passes between agents, use `agent-map`. For what waits for a yes, use `approval-inbox`.
 
 ## Agent map
 
@@ -1531,7 +1544,7 @@ A map of your agents, with work that moves along the lines when it is handed ove
 - Set `updatedAt` on every message from your server. Without news for 30 seconds the map says so, and judges nothing after the last news.
 - Take finished work out of `work` when nobody needs to see it anymore. The map is made for about 12 agents.
 - When there is not enough width, work flows from top to bottom.
-- For what was in a handover, use the context trail. For the health of each agent, use the agent board.
+- For what was in a handover, use `context-trail`. For the health of each agent, use `agent-board`.
 
 ## Fleet overview
 
@@ -1563,7 +1576,7 @@ For dozens of agents that start helpers of their own. From far away you see how 
 - `onStop` also gets the ids of all helpers that may still be running. Stopping asks first. If one of your functions throws, the overview says that it did not go through.
 - Send all agents of the jobs you want to show, also the finished ones. Take a job out when nobody needs it anymore. It is made for about 60 agents.
 - **Keyboard.** The picture is one tab stop. Arrow keys move, Enter opens and Escape goes back. “Show list” has the same agents as text.
-- For who is stuck, without the helpers, use the agent board. For one job and what was handed over, use the agent team.
+- For who is stuck, without the helpers, use `agent-board`. For one job and what was handed over, use `agent-team`.
 
 ## Live lanes
 
@@ -1601,7 +1614,7 @@ For watching several agents at the same moment: who works, who waits and for who
 - A wait on `"you"` gets a yes and a no if you pass `onAnswer`. If your function throws, the lane says that the answer may not have arrived. End the wait in your data once the agent has the answer.
 - Unchecked steps stay in the count and in the lane’s list after they moved out of the picture. If you remove old steps from `spans`, they are gone from both.
 - The picture can be paused. For people who asked for less motion, it moves on every five seconds. Everything in it is also there as text.
-- This is about right now. For one run from start to end, with times and costs, use the run timeline. For a longer list of agents, use the agent board.
+- This is about right now. For one run from start to end, with times and costs, use `run-timeline`. For a longer list of agents, use `agent-board`.
 
 ## Agent org chart
 
@@ -1674,7 +1687,7 @@ const task = nextToStart(tasks, "Operations")
 
 ## Away recap
 
-For when a person comes back. A short summary that leads into the approval inbox, the run history and the agent board. Installs two files: the screen, and `lib/away-recap.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+For when a person comes back. A short summary that leads into `approval-inbox`, `run-history` and `agent-board`. Installs two files: the screen, and `lib/away-recap.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <AwayRecap
@@ -1778,7 +1791,7 @@ const fingerprint = await fingerprintReceipt(receipt)
 
 ## Incidents
 
-For one serious problem, possibly across several runs. The run history lists every failed run; this explains one. Installs two files: the screen, and `lib/incident.ts` with the data types and rules. The rules file has no React in it, so your server can use the same one.
+For one serious problem, possibly across several runs. `run-history` lists every failed run; this explains one. Installs two files: the screen, and `lib/incident.ts` with the data types and rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <IncidentView
@@ -1860,7 +1873,7 @@ Installs two files: the controls, and `lib/run-controls.ts` with the rules. The 
 ```
 
 - **The component stops nothing itself.** Your server does, and then passes the new `state`. Use `pausing` and `stopping` until the agent has really stopped.
-- **Retrying takes nothing back.** Your server must skip everything in `leaveOut`, or customers get the same email twice. Use checkpoints to put things back.
+- **Retrying takes nothing back.** Your server must skip everything in `leaveOut`, or customers get the same email twice. Use `checkpoints` to put things back.
 - Give everything a step did outside the run an `effect`. The screen can't warn about something it wasn't told about.
 - Without `happened`, a finished step counts as having done it. For a step that failed or was cut off, nobody knows, so the person has to decide before a retry.
 - Set `safeToRepeat` only if doing it twice changes nothing.
@@ -1894,11 +1907,11 @@ One run on a time axis that fills in while the agent works. Installs two files: 
 - "Held it up" needs `after`. It shows after the run has ended, and says so if a missing end makes it uncertain.
 - Use `kind: "person"` for time spent waiting for someone. It takes up time, but doesn't count as work.
 - Times come from your server and the running clock from the browser. If they can differ, pass `now` and update it yourself.
-- Amounts show in US dollars unless you pass `currency`. This only shows costs. To stop a run that gets too expensive, use the spending limit.
+- Amounts show in US dollars unless you pass `currency`. This only shows costs. To stop a run that gets too expensive, use `spending-limit`.
 
 ## Screen replay
 
-For looking back at what an agent did on a screen: where it clicked, what it typed and what the screen showed. For a list of past runs use run history, and for a single tool use tool calls. Installs two files: the player, and `lib/screen-replay.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+For looking back at what an agent did on a screen: where it clicked, what it typed and what the screen showed. For a list of past runs use `run-history`, and for a single tool use `tool-call`. Installs two files: the player, and `lib/screen-replay.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <ScreenReplay
@@ -1930,7 +1943,7 @@ For looking back at what an agent did on a screen: where it clicked, what it typ
 
 ## What it had in view
 
-For finding out why an answer missed something. An AI model can only hold so much at once, so in a long run early things are shortened or dropped. For what an agent remembers between runs use memory review, and for what an answer rests on use sources. Installs two files: the view, and `lib/in-view.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+For finding out why an answer missed something. An AI model can only hold so much at once, so in a long run early things are shortened or dropped. For what an agent remembers between runs use `memory-review`, and for what an answer rests on use `sources`. Installs two files: the view, and `lib/in-view.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <InView
@@ -1966,7 +1979,7 @@ For finding out why an answer missed something. An AI model can only hold so muc
 
 ## Call review
 
-For checking a phone call a voice agent made or took. For clicks and typing use the screen replay. Installs two files: the player, and `lib/call-review.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+For checking a phone call a voice agent made or took. For clicks and typing use `screen-replay`. Installs two files: the player, and `lib/call-review.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <CallReview
@@ -2001,7 +2014,7 @@ For checking a phone call a voice agent made or took. For clicks and typing use 
 
 ## Spending limit
 
-What the AI itself costs during a run. For limits on what an agent may do, such as refunds, use permissions. Installs two files: the screen, and `lib/spending-limit.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+What the AI itself costs during a run. For limits on what an agent may do, such as refunds, use `agent-permissions`. Installs two files: the screen, and `lib/spending-limit.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <SpendingLimit
@@ -2057,7 +2070,7 @@ Installs two files: the note field with the list of notes, and `lib/steer-notes.
 <SteerBar working={working} onSend={(text) => sendNote(runId, text)} />
 ```
 
-- **A note is not a stop.** The step that is running still finishes. To prevent something right now, use the run controls.
+- **A note is not a stop.** The step that is running still finishes. To prevent something right now, use `run-controls`.
 - **"Followed" needs `proof`.** Without it, the point shows as not checked. Take the proof from what really happened, such as the saved order, not from the agent's own summary.
 - Set `read` only when the agent has received the note, not when your server has. `points` is what the agent understood, so a person can see when it got the note wrong.
 - Keep `working` true while the run is paused. Once it is false, notes without a reply are marked.
@@ -2105,18 +2118,18 @@ const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([
 
 ## Undo log
 
-For undoing one action at a time, while there is still time. To take a whole run back to an earlier point, use checkpoints. Installs two files: the screen, and `lib/undo-log.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+For undoing one action at a time, while there is still time. To take a whole run back to an earlier point, use `checkpoints`. Installs two files: the screen, and `lib/undo-log.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <UndoLog
   serverTime={serverTime}
   actions={[
     {
-      id: "refund",
-      label: "Refunded €84.00 to Mira Osei",
+      id: "credit",
+      label: "Gave Mira Osei €20.00 credit",
       at: "2026-12-26T14:00:00Z",
       undo: { can: "yes", until: "2026-12-26T15:00:00Z" },
-      restores: "The refund is canceled.",
+      restores: "The €20.00 are taken off the account again.",
       stays: ["Mira already got an email about it."],
     },
     {
@@ -2129,7 +2142,7 @@ For undoing one action at a time, while there is still time. To take a whole run
   ]}
   onUndo={async (action) => {
     const result = await undoOnServer(action.id)
-    if (result.tooLate) return { refused: "The bank had already paid it out." }
+    if (result.tooLate) return { refused: "The credit was already spent." }
     setActions(result.actions) // with `undone: { at, by }` on this one
   }}
 />
@@ -2296,7 +2309,7 @@ Installs three files: the screen, `sources`, and `lib/agent-memory.ts` with the 
 
 ## Agent profile
 
-One agent on one page. It sums up the permissions and the corrections log, and links to them. Installs two files, plus `agent-permissions`: the screen, and `lib/agent-profile.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+One agent on one page. It sums up `agent-permissions` and `corrections-log`, and links to them. Installs two files, plus `agent-permissions`: the screen, and `lib/agent-profile.ts` with the rules. The rules file has no React in it, so your server can use the same one.
 
 ```tsx
 <AgentProfile

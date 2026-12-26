@@ -1,32 +1,42 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, ArrowRight, Menu, Moon, Search, Sun, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, Menu, Search, X } from "lucide-react"
 
-import { groups, byName, ordered, searchComponents } from "@/docs/catalog"
+import { groups, byName, searchComponents } from "@/docs/catalog"
 import { ComponentPage } from "@/docs/component-page"
 import { AllComponents, Installation, Introduction, Theming, YourPart } from "@/docs/pages"
-import { iconButton, link, ManagerProvider, PageTitle } from "@/docs/parts"
+import { iconButton, ManagerProvider } from "@/docs/command"
+import { link, PageTitle } from "@/docs/parts"
 import { go, PageLink, usePath } from "@/docs/router"
 import { site } from "@/docs/site"
 import { cn } from "@/lib/utils"
+import { Logo } from "@/site/logo"
+import { ThemeButton } from "@/site/theme"
 
-type Page = { path: string; title: string; content: () => React.ReactNode }
+type Page = { path: string; title: string; group?: string; content: () => React.ReactNode }
 
-const guides: Page[] = [
-  { path: "", title: "Introduction", content: () => <Introduction /> },
-  { path: "installation", title: "Installation", content: () => <Installation /> },
-  { path: "theming", title: "Theming", content: () => <Theming /> },
-  { path: "your-part", title: "Your server’s part", content: () => <YourPart /> },
-  { path: "components", title: "All components", content: () => <AllComponents /> },
-]
+const guideContent: Record<string, () => React.ReactNode> = {
+  "": () => <Introduction />,
+  installation: () => <Installation />,
+  theming: () => <Theming />,
+  "your-part": () => <YourPart />,
+  components: () => <AllComponents />,
+}
+
+const guides: Page[] = site.guides.map(({ path, title }) => ({ path, title, content: guideContent[path]! }))
 
 /** Every page in reading order. */
 export const pages: Page[] = [
   ...guides,
-  ...ordered.map((item) => ({ path: `components/${item.name}`, title: item.title, content: () => <ComponentPage item={item} /> })),
+  ...groups.flatMap((group) =>
+    group.names.flatMap((name) => {
+      const item = byName.get(name)
+      return item ? [{ path: `components/${name}`, title: item.title, group: group.label, content: () => <ComponentPage item={item} /> }] : []
+    })
+  ),
 ]
 
 const menuLink =
-  "block rounded-lg border border-transparent px-2.5 py-1.5 text-sm transition-colors hover:bg-foreground/4 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
+  "block rounded-lg border border-transparent px-2.5 py-1 text-sm transition-colors hover:bg-foreground/4 max-md:py-2 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring"
 
 function MenuLink({ path, title, current, onOpen }: { path: string; title: string; current: string; onOpen: () => void }) {
   const active = path === current
@@ -190,28 +200,6 @@ function OnThisPage({ path, scroller }: { path: string; scroller: React.RefObjec
   )
 }
 
-function ThemeButton() {
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  return (
-    <button
-      type="button"
-      className={iconButton}
-      aria-label={dark ? "Use light mode" : "Use dark mode"}
-      onClick={() => {
-        document.documentElement.classList.toggle("dark", !dark)
-        setDark(!dark)
-        try {
-          localStorage.setItem("docs-theme", dark ? "light" : "dark")
-        } catch {
-          // Private windows can refuse this. The choice then lasts until the page closes.
-        }
-      }}
-    >
-      {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
-    </button>
-  )
-}
-
 export function Docs() {
   const path = usePath()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -250,12 +238,10 @@ export function Docs() {
           )}
         >
           <div className="flex items-center gap-2.5 px-2.5 text-sm font-semibold md:mb-5">
-            <PageLink to="" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-              <span aria-hidden className="grid size-5 place-items-center rounded-md bg-foreground">
-                <span className="size-2 rounded-full bg-background" />
-              </span>
+            <a href="/" className="flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <Logo />
               {site.name}
-            </PageLink>
+            </a>
             <button
               type="button"
               aria-expanded={menuOpen}
@@ -273,11 +259,17 @@ export function Docs() {
         </aside>
         <div className="m-2 flex min-w-0 flex-col rounded-2xl border bg-background shadow-xs max-md:mt-0 md:ml-0 md:overflow-hidden">
           <header className="flex h-13 shrink-0 items-center gap-1 border-b pr-3 pl-5.5">
-            <p className="mr-auto truncate text-sm font-semibold">{title}</p>
-            <a href="/" className="flex h-8 items-center rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+            <p className="mr-auto flex min-w-0 items-baseline gap-2 text-sm">
+              <span className="shrink-0 text-muted-foreground max-sm:hidden">{page?.group ?? "Docs"}</span>
+              <span aria-hidden className="text-muted-foreground/60 max-sm:hidden">
+                /
+              </span>
+              <span className="truncate font-semibold">{title}</span>
+            </p>
+            <a href={page?.group ? `/demo/#${path.replace("components/", "")}` : "/demo/"} className="flex h-8 items-center rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
               Demo
             </a>
-            <ThemeButton />
+            <ThemeButton className={iconButton} />
           </header>
           <main ref={main} id="content" tabIndex={-1} className="relative min-h-0 flex-1 px-4 py-8 outline-none md:overflow-auto md:px-8 md:py-10">
             <div className="mx-auto grid max-w-180 gap-x-12 xl:max-w-245 xl:grid-cols-[minmax(0,1fr)_11rem]">

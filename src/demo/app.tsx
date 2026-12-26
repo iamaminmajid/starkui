@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Orbit, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Network, NotebookPen, Orbit, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -20,6 +20,8 @@ import type { HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import { readIncident } from "@/registry/default/lib/incident"
 import type { RecordDecisions } from "@/registry/default/lib/record-changes"
 import { cn } from "@/lib/utils"
+import { components } from "@/docs/site"
+import { ThemeButton } from "@/site/theme"
 import { AccessDemo, accessRun, accessStart } from "@/demo/access"
 import { AssumptionsDemo } from "@/demo/assumptions"
 import { BoardDemo } from "@/demo/board"
@@ -170,6 +172,9 @@ const runComponents: Record<string, string> = {
   [twoPersonRun.id]: "Two-Person Approval",
 }
 
+/** The name in registry.json of what is shown, such as "approval-bar". It is also the part after # in the address. */
+const nameOf = (component?: string) => components.find((item) => item.title.toLowerCase() === component?.toLowerCase())?.name
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const tool =
@@ -239,9 +244,6 @@ export function App() {
   const [rules, setRules] = useState(startRules)
   const [reviewLine, setReviewLine] = useState(startLine)
   const [autonomy, setAutonomy] = useState({ level: startAutonomy, exceptions: startExceptions })
-  // index.html picks the theme before the page shows. Read after rendering, so this also works on a server.
-  const [dark, setDark] = useState(false)
-  useEffect(() => setDark(document.documentElement.classList.contains("dark")), [])
   // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request, the box suppliers, the unanswered question, the Team price, the Oslo quote or the Nordfracht payment are open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
@@ -329,6 +331,22 @@ export function App() {
   }
   const title = page ? pages[page].title : allRuns.find((entry) => entry.id === currentId)?.title
   const component = page ? pages[page].component : runComponents[currentId]
+  const componentName = nameOf(component)
+
+  // A link such as /demo/#agent-vote opens that component. Other components keep the first run, which uses most of the small ones.
+  useEffect(() => {
+    const openFromAddress = () => {
+      const name = location.hash.slice(1)
+      if (!name) return
+      const next = (Object.keys(pages) as Page[]).find((id) => nameOf(pages[id].component) === name)
+      const runId = Object.keys(runComponents).find((id) => nameOf(runComponents[id]) === name)
+      if (next) openPage(next)
+      else if (runId) select(runId)
+    }
+    openFromAddress()
+    addEventListener("hashchange", openFromAddress)
+    return () => removeEventListener("hashchange", openFromAddress)
+  }, [])
 
   return (
     <div className="md:grid md:h-dvh md:grid-cols-[15.5rem_minmax(0,1fr)]">
@@ -377,17 +395,10 @@ export function App() {
           >
             <RotateCcw /> Replay
           </button>
-          <button
-            type="button"
-            className={tool}
-            aria-label={dark ? "Use light mode" : "Use dark mode"}
-            onClick={() => {
-              document.documentElement.classList.toggle("dark", !dark)
-              setDark(!dark)
-            }}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </button>
+          <a href={componentName ? `/docs/components/${componentName}/` : "/docs/"} className={tool}>
+            Docs
+          </a>
+          <ThemeButton className={tool} />
         </header>
         {/* Stays on the page while hidden, so what you marked as checked is still there when you come back. */}
         <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "history" && "hidden")}>

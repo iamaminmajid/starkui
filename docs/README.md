@@ -1,6 +1,6 @@
 # Documentation
 
-`npm run dev`, then open http://localhost:5173/docs/. `npm run build` writes one file per page to `dist/docs`.
+`npm run dev`, then open http://localhost:5173/docs/. `npm run build` writes one file per page to `dist/docs`, with its own title and description for search engines. To put the website online, see [going live](going-live.md).
 
 ## Add a component
 
@@ -16,6 +16,13 @@
 
 `tests/docs.test.tsx` fails if any of this is missing.
 
+## The rest of the website
+
+- **Front page:** `src/site/front-page.tsx`. It shows one live component for each group. Each one loads shortly before it comes into view and pauses when it is far away.
+- **Demo:** `src/demo`. A link such as `/demo/#agent-vote` opens one component there.
+- **Titles and descriptions:** `src/site/site.json` for the guides, `registry.json` for the components. `scripts/docs-plugin.mjs` puts them into every page, together with the icons, the share image, `sitemap.xml` and `robots.txt`.
+- **Share image:** `public/share.png`, a picture of `src/site/share-image.html` at 1200 × 630. Open that page with `npm run dev` and take a new one if the look changes.
+
 ## Rename
 
-The name is in `src/docs/site.ts`. The install address and prefix come from `homepage` and `name` in `registry.json`.
+The name is in `src/site/site.json`, `404.html`, `scripts/docs-plugin.mjs` and the demo's sidebar. The install address and prefix come from `homepage` and `name` in `registry.json`.

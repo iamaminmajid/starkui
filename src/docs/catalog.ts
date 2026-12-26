@@ -1,4 +1,5 @@
-import { readExample } from "@/docs/example-files"
+import groupOf from "virtual:docs-groups"
+
 import { components, type RegistryItem } from "@/docs/site"
 
 export type Group = { id: string; label: string; about: string; names: string[] }
@@ -42,7 +43,7 @@ const labels: Omit<Group, "names">[] = [
   },
 ]
 
-const namesIn = (id: string) => components.filter((item) => readExample(item.name)?.group === id).map((item) => item.name)
+const namesIn = (id: string) => components.filter((item) => groupOf[item.name] === id).map((item) => item.name)
 
 const known = labels.map((group) => ({ ...group, names: namesIn(group.id) }))
 const left = components.filter((item) => !known.some((group) => group.names.includes(item.name))).map((item) => item.name)

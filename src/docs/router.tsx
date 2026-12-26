@@ -18,7 +18,8 @@ const subscribe = (listener: () => void) => {
 /** The page that is open, such as "components/approval-bar". Empty for the first page. */
 export const usePath = () => useSyncExternalStore(subscribe, readPath, () => "")
 
-export const pathTo = (path: string) => (path ? `${base}/${path}` : `${base}/`)
+/** With a slash at the end, because every page is a folder. Any host then finds it without a detour. */
+export const pathTo = (path: string) => (path ? `${base}/${path}/` : `${base}/`)
 
 export function go(path: string) {
   history.pushState(null, "", pathTo(path))

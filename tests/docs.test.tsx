@@ -92,7 +92,7 @@ test("a link opens a component page with its code and command", async () => {
   await open("")
   const menu = within(screen.getByRole("navigation", { name: "Documentation" }))
   await act(async () => void fireEvent.click(menu.getByRole("link", { name: "Approval Bar" })))
-  expect(location.pathname).toBe("/docs/components/approval-bar")
+  expect(location.pathname).toBe("/docs/components/approval-bar/")
   expect(document.title).toContain("Approval Bar")
   expect(screen.getByText(installCommand("npm", "approval-bar"))).toBeTruthy()
   fireEvent.click(screen.getByRole("button", { name: "pnpm" }))

@@ -4,7 +4,8 @@ import reference from "virtual:docs-reference"
 
 import { readExample } from "@/docs/example-files"
 import { findGuide } from "@/docs/guide"
-import { Code, Command, iconButton, link, PageTitle, Section, Text } from "@/docs/parts"
+import { Command, iconButton } from "@/docs/command"
+import { Code, link, PageTitle, Section, Text } from "@/docs/parts"
 import { Functions, Props, Types } from "@/docs/reference"
 import { PageLink } from "@/docs/router"
 import { findItem, type RegistryItem } from "@/docs/site"
@@ -47,11 +48,12 @@ function Preview({ item }: { item: RegistryItem }) {
         )}
       </div>
       {/* Hidden instead of removed, so what you did in the example is still there after a look at the code. */}
-      <div data-preview className={cn("min-h-40 rounded-2xl border bg-background px-3 py-6 sm:p-7", view !== "preview" && "hidden")}>
+      <div data-preview className={cn("min-h-40 rounded-2xl border bg-sidebar/60 px-3 py-6 sm:p-7", view !== "preview" && "hidden")}>
         <Suspense fallback={<p className="text-sm text-muted-foreground">Loading the example</p>}>
           <Example key={replays} />
         </Suspense>
       </div>
+      {view === "preview" && <p className="mt-2.5 text-[0.8125rem]/5 text-muted-foreground">Everything in this example is made up, and nothing is sent.</p>}
       {view === "code" && <Code code={readExample(item.name)?.code ?? ""} className="[&_pre]:max-h-150" />}
     </div>
   )
