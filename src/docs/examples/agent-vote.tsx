@@ -1,4 +1,4 @@
-// docs: deciding | Agent vote
+// docs: together | Agent vote
 import { AgentVote } from "@/registry/default/components/agent-vote"
 
 export default function Example() {

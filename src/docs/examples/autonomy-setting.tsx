@@ -1,4 +1,4 @@
-// docs: trust | Autonomy setting
+// docs: settings | Autonomy setting
 import { useState } from "react"
 
 import { AutonomySetting } from "@/registry/default/components/autonomy-setting"

@@ -1,4 +1,4 @@
-// docs: trust | Corrections log
+// docs: settings | Corrections log
 import { useState } from "react"
 
 import { CorrectionsLog } from "@/registry/default/components/corrections-log"

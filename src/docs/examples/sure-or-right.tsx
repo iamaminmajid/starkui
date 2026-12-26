@@ -1,4 +1,4 @@
-// docs: trust | Sure or right
+// docs: settings | Sure or right
 import { useState } from "react"
 
 import { SureOrRight } from "@/registry/default/components/sure-or-right"

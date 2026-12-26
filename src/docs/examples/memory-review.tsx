@@ -1,4 +1,4 @@
-// docs: trust | Memory review
+// docs: settings | Memory review
 import { useState } from "react"
 
 import { MemoryReview } from "@/registry/default/components/memory-review"

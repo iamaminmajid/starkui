@@ -1,4 +1,4 @@
-// docs: undoing | Call review
+// docs: history | Call review
 import { useState } from "react"
 
 import { CallReview } from "@/registry/default/components/call-review"

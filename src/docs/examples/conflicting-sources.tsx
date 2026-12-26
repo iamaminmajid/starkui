@@ -1,4 +1,4 @@
-// docs: deciding | Conflicting sources
+// docs: answers | Conflicting sources
 import { useState } from "react"
 
 import { ConflictingSources } from "@/registry/default/components/conflicting-sources"

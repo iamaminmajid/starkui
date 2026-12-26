@@ -1,4 +1,4 @@
-// docs: trust | Permissions
+// docs: settings | Permissions
 import { useState } from "react"
 
 import { AgentPermissions, PermissionChanges, type PermissionGroup } from "@/registry/default/components/agent-permissions"

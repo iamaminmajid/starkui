@@ -18,7 +18,7 @@
 
 ## The rest of the website
 
-- **Front page:** `src/site/front-page.tsx`. It shows one live component for each group. Each one loads shortly before it comes into view and pauses when it is far away.
+- **Front page:** `src/site/front-page.tsx`. The tabs at the top are in `src/site/hero.tsx`. Below them, it shows one live component for each group. Each one loads shortly before it comes into view and pauses when it is far away.
 - **Demo:** `src/demo`. A link such as `/demo/#agent-vote` opens one component there.
 - **Titles and descriptions:** `src/site/site.json` for the guides, `registry.json` for the components. `scripts/docs-plugin.mjs` puts them into every page, together with the icons, the share image, `sitemap.xml` and `robots.txt`.
 - **Share image:** `public/share.png`, a picture of `src/site/share-image.html` at 1200 × 630. Open that page with `npm run dev` and take a new one if the look changes.

@@ -1,4 +1,4 @@
-// docs: working | Shared document
+// docs: together | Shared document
 import { useState } from "react"
 
 import { SharedDocument, type DocumentWriter } from "@/registry/default/components/shared-document"

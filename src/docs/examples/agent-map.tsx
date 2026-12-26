@@ -1,4 +1,4 @@
-// docs: overview | Agent map
+// docs: together | Agent map
 import { useEffect, useState } from "react"
 
 import { AgentMap } from "@/registry/default/components/agent-map"

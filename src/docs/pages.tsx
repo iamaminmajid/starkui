@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { ArrowRight, RotateCcw } from "lucide-react"
 
-import ApprovalExample from "@/docs/examples/approval-bar"
+import LanesExample from "@/docs/examples/live-lanes"
 import { groups, byName, ordered } from "@/docs/catalog"
 import { Command, iconButton } from "@/docs/command"
 import { Code, link, PageTitle, Section, Text } from "@/docs/parts"
@@ -14,21 +14,34 @@ export function Introduction() {
     <>
       <PageTitle title="Introduction">{site.tagline}</PageTitle>
       <Text>
-        {`AI products need more than a chat window. Someone has to see what the agent did, what it could not check, and what happens if they say yes. ${site.name} has ${ordered.length} components for those moments, all of them free. You install them with shadcn, and the code is then yours to change.`}
+        {`AI products need more than a chat window. Agents work for minutes or hours, share tasks, ask questions and leave results behind, and all of that needs a screen. ${site.name} has ${ordered.length} free components for it. You install them with shadcn, and the code is then yours to change.`}
       </Text>
       <div className="mt-7 rounded-2xl border bg-sidebar/60 px-3 py-6 sm:p-7">
-        <ApprovalExample />
+        <LanesExample />
       </div>
       <p className="mt-2.5 text-[0.8125rem]/5 text-muted-foreground">
-        Press Refund, then Stop. This is the{" "}
-        <PageLink to="components/approval-bar" className={link}>
-          approval bar
+        Three agents at work, as{" "}
+        <PageLink to="components/live-lanes" className={link}>
+          live lanes
         </PageLink>
-        .
+        . Made-up data.
       </p>
+      <Section id="inside" title="What is in it">
+        <dl className="divide-y overflow-hidden rounded-xl border bg-card text-sm/5.5">
+          {groups.map((group) => (
+            <div key={group.id} className="grid gap-x-5 px-4 py-3 sm:grid-cols-[13rem_minmax(0,1fr)]">
+              <dt className="font-medium">
+                {group.label} <span className="font-normal text-muted-foreground">{group.names.length}</span>
+              </dt>
+              <dd className="text-muted-foreground">{group.about}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
       <Section id="ideas" title="The ideas behind it">
         <Text>
-          {`- **Orange has one meaning.** It marks what needs a person or what nobody checked. Everything else is gray, so you see it at once.
+          {`- **Movement means work.** Things move because an agent does something or something new arrived. Nothing moves as decoration.
+- **Orange has one meaning.** It marks what needs a person or what nobody checked. Everything else is gray, so you see it at once.
 - **What is missing gets shown.** Leave out something you don’t know, and the component says that it isn’t known. It never guesses that all is fine.
 - **An approval is specific.** Buttons name the action, and there is time to stop it. If what the person saw changes, the answer no longer counts.
 - **The rules are not only on the screen.** Most components come with a file without React, so your server can check the same things.`}

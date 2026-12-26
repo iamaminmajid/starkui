@@ -1,8 +1,8 @@
 # StarkUI
 
-65 free React components for AI work that people have to check. Built on shadcn and Tailwind v4.
+65 free React components for AI products: agents at work, agents working together, answers with sources, approvals, inboxes, history and settings. Built on shadcn and Tailwind v4.
 
-The rule behind the design: neutral everywhere, and one orange accent that only means **needs you** or **not checked**.
+They go beyond the chat window and share one calm look: neutral grays, light and dark, and motion that shows the AI working. The one accent, orange, only means **needs you** or **not checked**.
 
 These are screens. They don't run a model or an agent, and they can't protect anything. **Your server has to enforce approvals, access and limits.**
 
@@ -30,14 +30,47 @@ npm run dev
 
 ## Components
 
+### Agents at work
+
+What an agent does right now, and how people steer it.
+
 | Name | Use it for |
 |---|---|
 | `agent-steps` | What the agent is doing now. Folds into one line when it finishes |
 | `tool-call` | One tool the agent used: what it sent, what came back, whether it changed anything |
+| `live-table` | A table the agent researches cell by cell: where each value comes from, what is unsure or not found, and which row or column is weakest |
+| `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
+| `run-timeline` | One run on a time axis: what ran at the same time, what was slow, what failed and what it cost |
+| `spending-limit` | What a run has cost so far, and a pause before the step that could take it over the limit |
+| `steer-run` | Correcting the agent while it works, and seeing whether it followed |
+| `plan-and-reality` | The plan next to what the agent did, live: what it skipped, added, changed or did in another order, and what it never explained |
+
+### Agents working together
+
+Teams, handovers, votes and shared documents.
+
+| Name | Use it for |
+|---|---|
 | `agent-team` | Several agents on one task: what each does now, what it handed over, what nobody checked |
 | `context-trail` | What one agent passed to the next, and what got lost or changed on the way |
-| `streaming-answer` | Markdown that fades in as it arrives, with source tags |
+| `shared-document` | Agents and people writing in one document: where everyone is, who wrote each sentence, what nobody checked, and edits that clash |
+| `agent-vote` | Several agents change their minds, live: who moved, why, and how many sources are really behind each answer |
+| `agents-disagree` | Several agents on one question: where they differ, and what each answer rests on |
+| `compare-attempts` | One task tried several ways at once: the results side by side, and what picking each one gains and gives up |
+| `collision-warning` | Two agents about to change the same thing: where each order ends, and who goes first |
+| `live-lanes` | One moving lane for each agent: what it does now, what it just finished and who waits for whom |
+| `agent-map` | Work moving between agents: who passes what to whom, where it is stuck, and what nobody checked |
+| `fleet-overview` | Dozens of agents and the helpers they started, in one live picture: where trouble is, however deep, and who went quiet |
+| `agent-org-chart` | People and the agents they answer for: who has too much to check, and where nobody can answer |
+
+### Answers and sources
+
+Answers that stream in, with everything they are based on.
+
+| Name | Use it for |
+|---|---|
 | `sources` | Source tags and the list with the exact passages |
+| `streaming-answer` | Markdown that fades in as it arrives, with source tags |
 | `dont-know` | The AI has no answer: what it searched, what is missing and who might know |
 | `assumptions` | What the agent took for granted in an answer: changing one updates the answer and shows what is different |
 | `claim-check` | Every claim in an AI-written text, marked as backed up, contradicted or not checked |
@@ -46,57 +79,75 @@ npm run dev
 | `change-of-mind` | One agent’s view of one question over time: when it changed its mind, what it had read, and which shifts nothing explains |
 | `stale-sources` | An answer that relies on something old, or on something that changed since: what is different and what it affects |
 | `number-trace` | Any number in an answer: the calculation, the rows behind it, and whether it is right |
-| `shared-document` | Agents and people writing in one document: where everyone is, who wrote each sentence, what nobody checked, and edits that clash |
-| `live-table` | A table the agent researches cell by cell: where each value comes from, what is unsure or not found, and which row or column is weakest |
-| `draft-review` | Reading and changing what the agent wants to send, before approving |
-| `document-check` | Checking what the agent read in an invoice or contract, next to where it read it |
-| `photo-check` | Going over what the agent marked on a photo, and the parts it did not look at or could not make out |
-| `record-changes` | Accepting or rejecting each value the agent wants to change in your data |
+| `conflicting-sources` | Two documents that disagree: both passages, what each one leads to, and which one counts |
+
+### Approvals and questions
+
+Where a person decides, edits or takes over.
+
+| Name | Use it for |
+|---|---|
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
 | `approval-inbox` | Everything that waits for a person, by deadline and risk, with safe requests approved together |
 | `two-person-approval` | A risky action that needs two people: the second one sees what the first one checked, and what nobody did |
 | `plan-review` | What the agent intends to do: changing or removing steps before it starts |
-| `plan-and-reality` | The plan next to what the agent did, live: what it skipped, added, changed or did in another order, and what it never explained |
 | `dry-run` | Trying an action on test data: what each step would do, and where the real thing could differ |
 | `affected-list` | Who and what an action touches, with the unusual ones first, before a person approves it |
+| `draft-review` | Reading and changing what the agent wants to send, before approving |
+| `document-check` | Checking what the agent read in an invoice or contract, next to where it read it |
+| `photo-check` | Going over what the agent marked on a photo, and the parts it did not look at or could not make out |
+| `record-changes` | Accepting or rejecting each value the agent wants to change in your data |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
-| `agent-vote` | Several agents change their minds, live: who moved, why, and how many sources are really behind each answer |
-| `agents-disagree` | Several agents on one question: where they differ, and what each answer rests on |
-| `compare-attempts` | One task tried several ways at once: the results side by side, and what picking each one gains and gives up |
-| `conflicting-sources` | Two documents that disagree: both passages, what each one leads to, and which one counts |
-| `collision-warning` | Two agents about to change the same thing: where each order ends, and who goes first |
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
+
+### Inbox and overview
+
+Everything that comes in, runs or waits.
+
+| Name | Use it for |
+|---|---|
+| `run-list` | A sidebar of runs, grouped by what needs a person |
+| `agent-board` | All running agents at once, with the ones that need you or are stuck at the top |
+| `request-sorting` | Mail, chats and tickets come in live and an agent sends each to a team: why, what it held because it wasn’t sure, and what may be in the wrong place |
+| `task-queue` | What runs, what comes next and what is blocked, in an order a person can change |
+| `away-recap` | What happened while you were away: what needs you, what failed, what got done |
+
+### History and replay
+
+Past runs, recordings, and ways to go back.
+
+| Name | Use it for |
+|---|---|
+| `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
+| `decision-receipt` | A record to share: what was approved, by whom, on what evidence, and what nobody had checked |
+| `incident-view` | An agent went wrong: what still goes on, what it affected, what happened and why |
+| `mistake-trace` | A wrong answer followed back to the step it started in, and on to everything else that used it |
+| `screen-replay` | A recording of the agent’s screen: every click and keystroke, the moments worth checking, and where nothing was recorded |
+| `in-view` | Everything the agent had in view at each step, drawn to scale, and what was gone when it answered |
+| `call-review` | A phone call of a voice agent: who spoke when, what it promised or got wrong, where it talked over the person, and what nobody could hear |
+| `checkpoints` | Going back to an earlier point in a run, after seeing what that can’t undo |
+| `undo-log` | What the agent did, which single actions can still be undone, and for how long |
+
+### Settings and quality
+
+What an agent may do, what it remembers, and how well it does.
+
+| Name | Use it for |
+|---|---|
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
 | `autonomy-setting` | One slider for how much an agent does alone, with last week’s actions moving to show the effect before you save |
 | `sure-or-right` | How sure the agent said it was, against how often it was right, with a line to choose what skips review |
 | `access-request` | The agent asks for access to one thing, for a limited time, and a person can take it back |
 | `agent-profile` | One agent: what it may do, what it can reach, how often people had to correct it |
-| `run-list` | A sidebar of runs, grouped by what needs a person |
-| `agent-board` | All running agents at once, with the ones that need you or are stuck at the top |
-| `request-sorting` | Mail, chats and tickets come in live and an agent sends each to a team: why, what it held because it wasn’t sure, and what may be in the wrong place |
-| `agent-map` | Work moving between agents: who passes what to whom, where it is stuck, and what nobody checked |
-| `fleet-overview` | Dozens of agents and the helpers they started, in one live picture: where trouble is, however deep, and who went quiet |
-| `live-lanes` | One moving lane for each agent: what it does now, what it just finished and who waits for whom |
-| `agent-org-chart` | People and the agents they answer for: who has too much to check, and where nobody can answer |
-| `task-queue` | What runs, what comes next and what is blocked, in an order a person can change |
-| `away-recap` | What happened while you were away: what needs you, what failed, what got done |
-| `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
-| `decision-receipt` | A record to share: what was approved, by whom, on what evidence, and what nobody had checked |
-| `incident-view` | An agent went wrong: what still goes on, what it affected, what happened and why |
-| `mistake-trace` | A wrong answer followed back to the step it started in, and on to everything else that used it |
-| `run-timeline` | One run on a time axis: what ran at the same time, what was slow, what failed and what it cost |
-| `screen-replay` | A recording of the agent’s screen: every click and keystroke, the moments worth checking, and where nothing was recorded |
-| `in-view` | Everything the agent had in view at each step, drawn to scale, and what was gone when it answered |
-| `call-review` | A phone call of a voice agent: who spoke when, what it promised or got wrong, where it talked over the person, and what nobody could hear |
-| `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
-| `spending-limit` | What a run has cost so far, and a pause before the step that could take it over the limit |
-| `steer-run` | Correcting the agent while it works, and seeing whether it followed |
-| `checkpoints` | Going back to an earlier point in a run, after seeing what that can’t undo |
-| `undo-log` | What the agent did, which single actions can still be undone, and for how long |
 | `test-results` | Whether a new prompt or model is better, case by case, and what nobody could check |
 | `spot-check` | How much of the AI's work is wrong, from a random sample a person checks, and how sure that is |
 | `corrections-log` | What people fixed in the AI’s work, and which mistakes keep coming back |
 | `memory-review` | What the agent remembers, where it learned it, and fixing or deleting it |
+
+### Styles
+
+| Name | Use it for |
+|---|---|
 | `tokens` | Extra colors, shadow and motion. Installed automatically |
 | `theme` | The full look. Optional: **it replaces your current shadcn colors** |
 

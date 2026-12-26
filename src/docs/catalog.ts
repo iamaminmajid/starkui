@@ -6,41 +6,13 @@ export type Group = { id: string; label: string; about: string; names: string[] 
 
 /** The order of the menu. The first line of each example says which group its component belongs to. */
 const labels: Omit<Group, "names">[] = [
-  {
-    id: "answers",
-    label: "Answers",
-    about: "What the AI says, and what it rests on.",
-  },
-  {
-    id: "working",
-    label: "While it works",
-    about: "What the agent does now, and ways to step in.",
-  },
-  {
-    id: "approving",
-    label: "Before it acts",
-    about: "A person looks first, then decides.",
-  },
-  {
-    id: "deciding",
-    label: "When it can’t decide",
-    about: "Questions, conflicts and handing over.",
-  },
-  {
-    id: "overview",
-    label: "Many runs",
-    about: "Everything that runs, waits or has ended.",
-  },
-  {
-    id: "undoing",
-    label: "When it went wrong",
-    about: "Going back, and finding out what happened.",
-  },
-  {
-    id: "trust",
-    label: "Rules and quality",
-    about: "What an agent may do, and how good its work is.",
-  },
+  { id: "working", label: "Agents at work", about: "What an agent does right now, and how people steer it." },
+  { id: "together", label: "Agents working together", about: "Teams, handovers, votes and shared documents." },
+  { id: "answers", label: "Answers and sources", about: "Answers that stream in, with everything they are based on." },
+  { id: "approving", label: "Approvals and questions", about: "Where a person decides, edits or takes over." },
+  { id: "overview", label: "Inbox and overview", about: "Everything that comes in, runs or waits." },
+  { id: "history", label: "History and replay", about: "Past runs, recordings, and ways to go back." },
+  { id: "settings", label: "Settings and quality", about: "What an agent may do, what it remembers, and how well it does." },
 ]
 
 const namesIn = (id: string) => components.filter((item) => groupOf[item.name] === id).map((item) => item.name)

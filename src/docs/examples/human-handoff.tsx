@@ -1,4 +1,4 @@
-// docs: deciding | Handoff to a person
+// docs: approving | Handoff to a person
 import { HumanHandoff } from "@/registry/default/components/human-handoff"
 
 /** Stands in for a request to your server. */

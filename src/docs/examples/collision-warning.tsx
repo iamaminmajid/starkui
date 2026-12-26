@@ -1,4 +1,4 @@
-// docs: deciding | Collision warning
+// docs: together | Collision warning
 import { useState } from "react"
 
 import { CollisionWarning } from "@/registry/default/components/collision-warning"

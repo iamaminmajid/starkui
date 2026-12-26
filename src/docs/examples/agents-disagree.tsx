@@ -1,4 +1,4 @@
-// docs: deciding | Agents that disagree
+// docs: together | Agents that disagree
 import { useState } from "react"
 
 import { AgentsDisagree } from "@/registry/default/components/agents-disagree"

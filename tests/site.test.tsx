@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { useEffect } from "react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
@@ -40,6 +40,17 @@ test("the front page links to every component and says how many there are", asyn
   await act(async () => void render(<FrontPage />))
   for (const item of ordered) expect(document.querySelector(`a[href="${pathTo(`components/${item.name}`)}"]`), item.name).not.toBeNull()
   expect(document.querySelector("main")!.textContent).toContain(`${ordered.length} free React components`)
+})
+
+test("the tabs at the top open one example at a time, also with the arrow keys", async () => {
+  await act(async () => void render(<FrontPage />))
+  const tab = (name: string) => screen.getByRole("tab", { name })
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1)
+  tab("One agent").focus()
+  await act(async () => void fireEvent.keyDown(tab("One agent"), { key: "ArrowLeft" }))
+  expect(tab("Writing together").getAttribute("aria-selected")).toBe("true")
+  expect(document.activeElement).toBe(tab("Writing together"))
+  expect(screen.getAllByRole("tabpanel").map((panel) => panel.id)).toEqual(["hero-document"])
 })
 
 test("a live example loads when it comes near, and stops when it is far away", async () => {

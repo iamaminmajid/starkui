@@ -1,4 +1,4 @@
-// docs: undoing | Undo log
+// docs: history | Undo log
 import { useState } from "react"
 
 import { UndoLog } from "@/registry/default/components/undo-log"

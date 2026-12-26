@@ -1,4 +1,4 @@
-// docs: working | Agent team
+// docs: together | Agent team
 import { useState } from "react"
 
 import { AgentTeam } from "@/registry/default/components/agent-team"

@@ -1,4 +1,4 @@
-// docs: trust | Access request
+// docs: settings | Access request
 import { useState } from "react"
 
 import { AccessRequest } from "@/registry/default/components/access-request"

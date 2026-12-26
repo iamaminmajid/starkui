@@ -1,4 +1,4 @@
-// docs: deciding | Questions
+// docs: approving | Questions
 import { AgentQuestion } from "@/registry/default/components/agent-question"
 
 /** Stands in for sending the answer to your agent. */

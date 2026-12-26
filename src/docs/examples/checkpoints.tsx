@@ -1,4 +1,4 @@
-// docs: undoing | Checkpoints
+// docs: history | Checkpoints
 import { useState } from "react"
 
 import { Checkpoints } from "@/registry/default/components/checkpoints"

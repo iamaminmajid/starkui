@@ -1,9 +1,9 @@
 {
   "name": "StarkUI",
-  "tagline": "React components for AI work that people have to check.",
-  "summary": "Free React components on shadcn and Tailwind that show what an AI agent did, what it could not check, and what happens if you say yes.",
+  "tagline": "React components for AI products.",
+  "summary": "Free React components for AI products: live agents, teams of agents, answers with sources, approvals, run history and settings. Built on shadcn and Tailwind.",
   "guides": [
-    { "path": "", "title": "Introduction", "description": "What StarkUI is for, the ideas behind it, and what it does not do." },
+    { "path": "", "title": "Introduction", "description": "What StarkUI has for AI products, the ideas behind it, and what it does not do." },
     { "path": "installation", "title": "Installation", "description": "Add StarkUI components to a React project with shadcn, in three steps." },
     { "path": "theming", "title": "Theming", "description": "Colors, dark mode and motion, and how to fit them to your own design." },
     { "path": "your-part", "title": "Your server’s part", "description": "Approvals, access and limits on a screen protect nothing. What your server has to do." },

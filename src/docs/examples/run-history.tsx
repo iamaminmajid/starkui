@@ -1,4 +1,4 @@
-// docs: overview | Run history
+// docs: history | Run history
 import { useState } from "react"
 
 import { RunHistory } from "@/registry/default/components/run-history"

@@ -5,7 +5,7 @@ import { byName, groups, ordered } from "@/docs/catalog"
 import { Command, ManagerProvider } from "@/docs/command"
 import { pathTo } from "@/docs/router"
 import { registryCommand, site } from "@/docs/site"
-import { HeroRun } from "@/site/hero-run"
+import { Hero } from "@/site/hero"
 import { Logo } from "@/site/logo"
 import { Stage } from "@/site/stage"
 import { ThemeButton } from "@/site/theme"
@@ -19,22 +19,22 @@ const Autonomy = lazy(async () => {
     },
   }
 })
-const Evidence = lazy(async () => ({ default: (await import("@/demo/evidence")).EvidenceDemo }))
-const Lanes = lazy(async () => ({ default: (await import("@/demo/lanes")).LanesDemo }))
-const DryRun = lazy(async () => ({ default: (await import("@/demo/dry-run")).DryRunDemo }))
-const Vote = lazy(async () => ({ default: (await import("@/demo/vote")).VoteDemo }))
+const Timeline = lazy(async () => ({ default: (await import("@/demo/timeline")).TimelineDemo }))
+const Trail = lazy(async () => ({ default: (await import("@/demo/search-trail")).SearchTrailDemo }))
+const Draft = lazy(() => import("@/docs/examples/draft-review"))
+const Sorting = lazy(async () => ({ default: (await import("@/demo/sorting")).SortingDemo }))
 const Fleet = lazy(async () => ({ default: (await import("@/demo/fleet")).FleetDemo }))
 const Replay = lazy(async () => ({ default: (await import("@/demo/replay")).ReplayDemo }))
 
 /** The component each group shows live. The height keeps the page steady while it loads. */
 const shown: Record<string, { name: string; content: ReactNode; height: number }> = {
-  answers: { name: "evidence-map", content: <Evidence />, height: 720 },
-  working: { name: "live-lanes", content: <Lanes />, height: 480 },
-  approving: { name: "dry-run", content: <DryRun />, height: 360 },
-  deciding: { name: "agent-vote", content: <Vote />, height: 560 },
-  overview: { name: "fleet-overview", content: <Fleet />, height: 540 },
-  undoing: { name: "screen-replay", content: <Replay />, height: 620 },
-  trust: { name: "autonomy-setting", content: <Autonomy />, height: 620 },
+  working: { name: "run-timeline", content: <Timeline />, height: 520 },
+  together: { name: "fleet-overview", content: <Fleet />, height: 540 },
+  answers: { name: "search-trail", content: <Trail />, height: 440 },
+  approving: { name: "draft-review", content: <Draft />, height: 360 },
+  overview: { name: "request-sorting", content: <Sorting />, height: 620 },
+  history: { name: "screen-replay", content: <Replay />, height: 620 },
+  settings: { name: "autonomy-setting", content: <Autonomy />, height: 620 },
 }
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -74,12 +74,12 @@ export function FrontPage() {
       <main>
         <div className={`${wide} pt-10 pb-9 sm:pt-16 sm:pb-11`}>
           <h1 className="text-4xl/[1.08] font-semibold tracking-[-0.03em] sm:text-5xl/[1.06] lg:text-6xl/[1.04]">
-            <span className="block">The AI did the work.</span> <span className="block">Someone still has to check it.</span>
+            <span className="block">Build AI products</span> <span className="block">people can follow.</span>
           </h1>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-7">
             <p className="max-w-140 text-base/6.5 text-muted-foreground sm:text-lg/7.5">
-              {site.name} is {ordered.length} free React components for that moment. They show what an agent did, what it couldn’t check, and what
-              happens if you say yes.
+  {site.name} is {ordered.length} free React components for what happens around the chat: agents at work, teams of agents, answers with
+              sources, approvals, history and settings.
             </p>
             <div className="flex flex-wrap gap-2.5 text-sm font-medium">
               <a href={pathTo("installation")} className={`flex h-10 items-center rounded-lg bg-primary px-4 text-primary-foreground transition-opacity hover:opacity-90 ${focus}`}>
@@ -93,11 +93,7 @@ export function FrontPage() {
         </div>
 
         <div className="mx-auto max-w-310 px-2 sm:px-6">
-          <HeroRun />
-          <p className="mt-4 max-w-150 px-2 text-sm/5.5 text-muted-foreground sm:px-0">
-            <strong className="font-medium text-attention">Orange</strong> only ever means that something needs you or that nobody checked it.
-            Everything else is gray, so you see it at once.
-          </p>
+          <Hero />
         </div>
 
         {groups.map((group) => {
@@ -164,6 +160,10 @@ export function FrontPage() {
               <p>
                 <span className="font-medium text-foreground">The code is then yours.</span> shadcn copies the files into your project, and you
                 change what you like.
+              </p>
+              <p>
+                <span className="font-medium text-foreground">Orange has one job.</span> It marks what needs a person or what nobody checked.
+                Everything else is gray, in light and dark, so it fits next to your own design.
               </p>
               <p>
                 <span className="font-medium text-foreground">These are screens, not a safety net.</span> They don’t run a model or an agent, and

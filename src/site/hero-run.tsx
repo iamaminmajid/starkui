@@ -1,14 +1,38 @@
 import { useState } from "react"
-import { RotateCcw } from "lucide-react"
+import { BedDouble, CalendarDays, CookingPot, RotateCcw, TrainFront } from "lucide-react"
 
 import { AgentSteps } from "@/registry/default/components/agent-steps"
 import { ApprovalBar } from "@/registry/default/components/approval-bar"
 import { SourceList, SourcesProvider } from "@/registry/default/components/sources"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
-import { runs } from "@/demo/runs"
 import { useDemoRun } from "@/demo/use-demo-run"
 
-const run = runs[0]!
+/** Made up for the front page: an everyday task with everything a run has. */
+const run = {
+  message: "Find a place for our spring offsite. Twelve people, two nights, and not more than three hours by train.",
+  steps: [
+    { id: "1", label: "Read the team calendar", detail: "3 weeks are free", seconds: 6, source: "calendar" },
+    { id: "2", label: "Searched for places", detail: "14 found", seconds: 21 },
+    { id: "3", label: "Compared rooms and prices", detail: "3 fit the budget", seconds: 34, source: "hotel" },
+    { id: "4", label: "Looked up the trains", detail: "from Berlin and Hamburg", seconds: 12, source: "trains" },
+    { id: "5", label: "Read the menu", detail: "2 vegans in the team", seconds: 9, source: "kitchen" },
+  ],
+  answer:
+    "I suggest **Seehaus Wieden** from 21 to 23 April. Everyone is free that week. [[calendar]] It has 12 single rooms and a workshop room for **€3,480** in total. [[hotel]]\n\nThe longest train ride is 2 hours 40 minutes. [[trains]] The kitchen didn’t say yet if it can cook vegan. [[kitchen]]",
+  sources: [
+    { id: "calendar", title: "Team calendar", meta: "April", icon: <CalendarDays />, excerpt: <><strong>21 to 23 April:</strong> no meetings and no holidays for all 12 people.</> },
+    { id: "hotel", title: "Seehaus Wieden", meta: "Offer", icon: <BedDouble />, excerpt: <>12 single rooms and one workshop room, <strong>€3,480 for two nights</strong>.</> },
+    { id: "trains", title: "Train times", meta: "21 April", icon: <TrainFront />, excerpt: <>Hamburg 9:05, arrives 11:45. <strong>One change.</strong></> },
+    { id: "kitchen", title: "Kitchen", icon: <CookingPot />, checked: false, excerpt: <><strong>No reply yet.</strong> The menu online lists no vegan dishes.</> },
+  ],
+  approval: {
+    title: "Hold 12 rooms",
+    description: "21 to 23 April. Free to cancel until 1 April.",
+    approveLabel: "Hold rooms",
+    runningTitle: "Holding 12 rooms",
+    doneTitle: "12 rooms are on hold",
+  },
+}
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function Playing() {
@@ -18,13 +42,12 @@ function Playing() {
   const sources = run.sources.filter((source) => sourceIds.includes(source.id))
 
   return (
-    // Once the answer is there, what the agent could not check opens by itself.
-    <SourcesProvider sources={sources} activeId={picked === undefined ? (ready ? "warehouse" : null) : picked} onActiveIdChange={setPicked}>
+    <SourcesProvider sources={sources} activeId={picked === undefined ? (ready ? "hotel" : null) : picked} onActiveIdChange={setPicked}>
       <div className="grid lg:h-132 lg:grid-cols-[minmax(0,1fr)_19.75rem]">
         <div className="flex min-h-0 flex-col">
           <div className="flex-1 px-4 pt-6 pb-5 max-lg:min-h-120 sm:px-6 lg:overflow-auto">
             <div className="mx-auto max-w-155">
-              <p className="text-xs text-muted-foreground">{run.from}</p>
+              <p className="text-xs text-muted-foreground">Nadia Brenner</p>
               <p className="mt-1 mb-6 text-sm/5.5">{run.message}</p>
               <AgentSteps steps={steps} working={phase === "working"} className="mb-4.5" />
               <StreamingAnswer text={text} streaming={!ready} />
@@ -43,23 +66,21 @@ function Playing() {
   )
 }
 
-/** The first thing a visitor sees: four components working together on one made-up refund. */
+/** One agent on one task: four components working together. */
 export function HeroRun() {
   const [plays, setPlays] = useState(0)
   return (
-    <section aria-label="Live example" className="overflow-hidden rounded-2xl border bg-background shadow-xs">
-      <header className="flex h-13 items-center gap-2 border-b pr-3 pl-4 sm:pl-6">
-        <h2 className="truncate text-sm font-semibold">{run.title}</h2>
-        <span className="mr-auto shrink-0 text-[0.8125rem] text-muted-foreground">Made-up data</span>
-        <button
-          type="button"
-          onClick={() => setPlays(plays + 1)}
-          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <RotateCcw aria-hidden className="size-4 stroke-[1.75]" /> Replay
-        </button>
-      </header>
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setPlays(plays + 1)}
+        aria-label="Play it again"
+        title="Play it again"
+        className="absolute top-3 right-3 z-1 grid size-8 place-items-center rounded-lg bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <RotateCcw aria-hidden className="size-4 stroke-[1.75]" />
+      </button>
       <Playing key={plays} />
-    </section>
+    </div>
   )
 }

@@ -1,4 +1,4 @@
-// docs: undoing | What it had in view
+// docs: history | What it had in view
 import { useState } from "react"
 
 import { InView } from "@/registry/default/components/in-view"
