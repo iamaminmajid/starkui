@@ -27,7 +27,7 @@ export type AgentMapProps = Omit<React.ComponentProps<"section">, "title" | "chi
     /** Ways you expect work to go. They show before anything used them, and keep the map from rearranging later. */
     routes?: MapRoute[]
     /** When you last heard from the server. If that is too long ago, the map says that it may be out of date. */
-    heardUntil?: string | Date
+    updatedAt?: string | Date
     /** Seconds without news before the map says so. */
     newsLimit?: number
     /** A button next to something that is stuck, such as "Review". Return nothing to show no button. */
@@ -47,7 +47,7 @@ const small =
 const pieces = (count: number) => `${count} ${count === 1 ? "piece" : "pieces"} of work`
 
 function formatSeconds(seconds: number) {
-  if (seconds < 120) return `${Math.max(0, Math.round(seconds))} s`
+  if (seconds < 120) return `${Math.max(0, Math.round(seconds))}s`
   const minutes = Math.floor(seconds / 60)
   if (minutes < 60) return `${minutes} min`
   const rest = minutes % 60
@@ -142,7 +142,7 @@ export function AgentMap({
   agents: listed,
   work,
   routes: expected,
-  heardUntil,
+  updatedAt,
   newsLimit = 30,
   arriveLimit,
   circleLimit,
@@ -159,11 +159,11 @@ export function AgentMap({
   // Only handovers that happen while you look are shown as movement.
   const [before] = React.useState(() => new Set(work.flatMap((item) => item.hops.map((_, index) => hopKey(item, index)))))
 
-  const heard = toDate(heardUntil)
+  const heard = toDate(updatedAt)
   const clock = heard && heard < now ? heard : now
   const live = (now.getTime() - clock.getTime()) / 1000 <= newsLimit
 
-  const { agents, gone, places, jams, unchecked } = readMap(listed, work, { now, heardUntil, arriveLimit, circleLimit })
+  const { agents, gone, places, jams, unchecked } = readMap(listed, work, { now, heardUntil: updatedAt, arriveLimit, circleLimit })
   const routes = findRoutes(work, expected)
   const layoutKey = JSON.stringify([agents.map((agent) => agent.id), routes.map(({ from, to }) => [from, to])])
   const layout = React.useMemo(() => {

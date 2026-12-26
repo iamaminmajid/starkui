@@ -26,7 +26,7 @@ const routes: MapRoute[] = [
   { from: YOU, to: "refunds" },
 ]
 
-type State = { minute: number; work: Record<string, MapWork>; stopped: boolean }
+type State = { minute: number; work: Record<string, MapWork> }
 type Tools = {
   /** New work from outside. */
   add: (id: string, title: string, to: string) => void
@@ -43,13 +43,13 @@ const timeAt = (minute: number) => new Date(day.getTime() + minute * 60_000)
 /** What happens, in order. Swap this for events from your own agents. */
 const events: ((tools: Tools) => void)[] = [
   ({ add, start }) => {
-    add("osei", "Cracked lid, Mira Osei", "inbox")
-    start("osei")
+    add("reis", "Cracked lamp, Otto Reis", "inbox")
+    start("reis")
     add("lind", "Wrong color, Café Lindgren", "inbox")
   },
   ({ pass, start }) => {
-    pass("osei", "photos")
-    start("osei")
+    pass("reis", "photos")
+    start("reis")
     start("lind")
   },
   ({ pass, start, add }) => {
@@ -59,34 +59,34 @@ const events: ((tools: Tools) => void)[] = [
     start("vogt")
   },
   ({ pass, start }) => {
-    pass("osei", "decision")
-    start("osei")
+    pass("reis", "decision")
+    start("reis")
     pass("vogt", "photos")
     start("vogt")
   },
   ({ pass, start, add }) => {
-    pass("osei", "refunds")
-    start("osei")
+    pass("reis", "refunds")
+    start("reis")
     pass("lind", "decision")
     start("lind")
     add("brandt", "Dented box, Jan Brandt", "inbox")
     start("brandt")
   },
   ({ pass, start, add }) => {
-    pass("osei", YOU)
+    pass("reis", YOU)
     pass("lind", "parcels")
     start("lind")
     pass("brandt", "photos")
-    add("weber", "Missing screws, Lea Weber", "inbox")
-    start("weber")
+    add("lorenz", "Missing screws, Eva Lorenz", "inbox")
+    start("lorenz")
   },
   ({ doubt, pass, start, add }) => {
     doubt("vogt", "if the photo shows this shelf or an older one")
     pass("vogt", "decision")
     start("vogt")
     start("brandt")
-    pass("weber", "orders")
-    start("weber")
+    pass("lorenz", "orders")
+    start("lorenz")
     add("sommer", "Scratched table, Ida Sommer", "inbox")
     start("sommer")
   },
@@ -100,16 +100,16 @@ const events: ((tools: Tools) => void)[] = [
   },
   ({ pass, start }) => {
     pass("vogt", YOU)
-    pass("weber", "decision")
-    start("weber")
+    pass("lorenz", "decision")
+    start("lorenz")
     pass("kaya", "photos")
   },
-  ({ pass }) => pass("weber", "parcels", true),
+  ({ pass }) => pass("lorenz", "parcels", true),
   () => {},
   () => {},
 ]
 
-const empty: State = { minute: 0, work: {}, stopped: false }
+const empty: State = { minute: 0, work: {} }
 
 function apply(state: State, event: (tools: Tools) => void): State {
   const minute = state.minute + 1
@@ -129,7 +129,7 @@ function apply(state: State, event: (tools: Tools) => void): State {
     finish: (id) => void (work[id] = { ...work[id]!, finishedAt: time }),
     doubt: (id, text) => void (work[id] = { ...work[id]!, unchecked: [...(work[id]!.unchecked ?? []), text] }),
   })
-  return { ...state, minute, work }
+  return { minute, work }
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -161,7 +161,7 @@ export function MapDemo({ className }: { className?: string }) {
   const forYou = Object.values(state.work).filter((item) => item.hops.at(-1)!.to === YOU)
   const doubts = forYou.flatMap((item) => item.unchecked ?? [])
 
-  // The two refunds go back to the agent that asked, and it finishes them.
+  // Your answer goes back to the agent that asked, and it finishes the orders with it.
   const giveBack = async (ids: string[]) => {
     setReviewing(false)
     setState((now) => apply(now, ({ pass, start }) => ids.forEach((id) => (pass(id, "refunds"), start(id)))))
@@ -184,10 +184,10 @@ export function MapDemo({ className }: { className?: string }) {
           key={forYou.length}
           title={forYou.length === 1 ? "Refund 1 order" : `Refund ${forYou.length} orders`}
           description={forYou.map((item) => item.title.split(", ")[1]).join(", ")}
-          warning={doubts.length > 0 ? `Nobody checked ${doubts.join("; ")}.` : undefined}
+          warning={doubts.length > 0 ? <><b className="font-semibold">Not checked:</b> {doubts.join("; ")}.</> : undefined}
           approveLabel="Refund"
           onApprove={() => wait(900).then(() => void giveBack(forYou.map((item) => item.id)))}
-          onReject={() => setReviewing(false)}
+          onReject={() => void giveBack(forYou.map((item) => item.id))}
           className="mt-4"
         />
       )}

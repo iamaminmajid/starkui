@@ -474,6 +474,19 @@
       ]
     },
     {
+      "name": "agent-map",
+      "type": "registry:component",
+      "title": "Agent Map",
+      "description": "A live map of agents and the work that moves between them: who passes what to whom, where it is stuck, and what nobody checked.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/agent-map.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/agent-map.ts", "type": "registry:lib" },
+        { "path": "registry/default/lib/agent-map-layout.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "task-queue",
       "type": "registry:component",
       "title": "Task Queue",

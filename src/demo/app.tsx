@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -36,6 +36,7 @@ import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
 import { InboxDemo } from "@/demo/inbox"
 import { IncidentDemo, incidentRun, startIncident } from "@/demo/incident"
+import { MapDemo } from "@/demo/map"
 import { MemoryDemo } from "@/demo/memory"
 import { NumbersDemo, numbersRun } from "@/demo/numbers"
 import { OldAnswerDemo, quoteRun, startOldAnswer } from "@/demo/old-answer"
@@ -78,6 +79,7 @@ const pages = {
   recap: { label: "Away recap", title: "While you were away", component: "Away Recap", icon: CalendarClock },
   inbox: { label: "Approvals", title: "Waiting for your approval", component: "Approval Inbox", icon: Inbox },
   board: { label: "Agent board", title: "Agents running now", component: "Agent Board", icon: Activity },
+  map: { label: "Agent map", title: "Damaged orders", component: "Agent Map", icon: MapPinned },
   queue: { label: "Task queue", title: "What agents do next", component: "Task Queue", icon: ListOrdered },
   history: { label: "Run history", title: "Run history", component: "Run History", icon: History },
   receipt: { label: "Decision receipt", title: "Decision receipt", component: "Decision Receipt", icon: ReceiptText },
@@ -102,7 +104,7 @@ const pages = {
 type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
-  { label: "Right now", ids: ["recap", "inbox", "board", "queue", "timeline", "controls", "steer"] },
+  { label: "Right now", ids: ["recap", "inbox", "board", "map", "queue", "timeline", "controls", "steer"] },
   { label: "Check the work", ids: ["vote", "disagree", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "receipt", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["profile", "permissions", "memory", "corrections"] },
@@ -170,6 +172,7 @@ export function App() {
   const [steerOpened, setSteerOpened] = useState(false)
   const [recapOpened, setRecapOpened] = useState(false)
   const [boardOpened, setBoardOpened] = useState(false)
+  const [mapOpened, setMapOpened] = useState(false)
   const [queueOpened, setQueueOpened] = useState(false)
   const [dryRunOpened, setDryRunOpened] = useState(false)
   const [voteOpened, setVoteOpened] = useState(false)
@@ -201,6 +204,7 @@ export function App() {
     if (next === "steer") setSteerOpened(true)
     if (next === "recap") setRecapOpened(true)
     if (next === "board") setBoardOpened(true)
+    if (next === "map") setMapOpened(true)
     if (next === "queue") setQueueOpened(true)
     if (next === "dryRun") setDryRunOpened(true)
     if (next === "vote") setVoteOpened(true)
@@ -343,6 +347,11 @@ export function App() {
             <BoardDemo openRuns={open.map((entry) => entry.id)} onOpenRun={select} className="mx-auto max-w-240" />
           </main>
         )}
+        {mapOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "map" && "hidden")}>
+            <MapDemo className="mx-auto max-w-240" />
+          </main>
+        )}
         {queueOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "queue" && "hidden")}>
             <QueueDemo className="mx-auto max-w-180" />
@@ -388,7 +397,7 @@ export function App() {
             <TimelineDemo className="mx-auto max-w-200" />
           </main>
         )}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "assumptions" || page === "trail" || page === "undo" || page === "timeline" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "assumptions" || page === "trail" || page === "undo" || page === "timeline" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

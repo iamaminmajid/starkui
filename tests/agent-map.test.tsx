@@ -180,9 +180,9 @@ test("moves work to its new place when it is handed over", () => {
 
 test("says when there is no news, and keeps the clock running without a fixed time", () => {
   vi.useFakeTimers({ now })
-  render(<AgentMap agents={agents} work={[]} heardUntil={now} />)
+  render(<AgentMap agents={agents} work={[]} updatedAt={now} />)
   expect(screen.queryByText(/No news/)).toBeNull()
   act(() => void vi.advanceTimersByTime(45_000))
-  expect(screen.getByText(/No news for 45 s/)).toBeTruthy()
+  expect(screen.getByText(/No news for 45s/)).toBeTruthy()
   expect(screen.getByText("Nothing was stuck.")).toBeTruthy()
 })
