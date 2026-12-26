@@ -72,7 +72,7 @@ export type HeardWord = {
 
 export type HeardLine = Omit<CallLine, "words"> & {
   words: HeardWord[]
-  /** True if it falls into a gap, so only a log says that it was said. */
+  /** True if almost all of it falls into a gap, so only a log says that it was said. */
   logged: boolean
 }
 
@@ -94,6 +94,10 @@ const leadIn = 3
 
 const byStart = <Item extends { from: number; to: number }>(items: Item[]) =>
   items.filter((item) => Number.isFinite(item.from) && Number.isFinite(item.to) && item.to > item.from).sort((a, b) => a.from - b.from)
+
+/** How many seconds two things have in common. */
+const shared = (one: { from: number; to: number }, other: { from: number; to: number }) =>
+  Math.max(0, Math.min(one.to, other.to) - Math.max(one.from, other.from))
 
 function hear(word: CallWord, unclearBelow: number): HeardWord {
   const could = [...new Set((word.could ?? []).map((item) => item.trim()).filter(Boolean))]
@@ -126,12 +130,12 @@ export function readCall({ lines: given, notes = [], gaps: givenGaps = [], durat
   }
 
   const lines = sorted.map((line): HeardLine => {
-    const middle = (line.from + line.to) / 2
+    const lost = gaps.reduce((sum, gap) => sum + shared(line, gap), 0)
     const words =
       typeof line.words === "string"
         ? line.words.split(/\s+/).filter(Boolean).map((text) => hear({ text }, unclearBelow))
         : line.words.map((word) => hear(word, unclearBelow))
-    return { ...line, words, logged: gaps.some((gap) => middle >= gap.from && middle < gap.to) }
+    return { ...line, words, logged: lost >= (line.to - line.from) * 0.8 }
   })
   const rated = given.some(
     ({ words }) => typeof words !== "string" && words.some((word) => word.confidence !== undefined || word.could !== undefined || !word.text?.trim())
@@ -202,7 +206,7 @@ export function pointsToCheck(call: Call): CallPoint[] {
     at: gap.from,
     until: gap.to,
     start: Math.max(0, gap.from - 1),
-    lines: lines.filter((line) => line.logged && line.from < gap.to && line.to > gap.from),
+    lines: lines.filter((line) => shared(line, gap) > 0.3),
     reason: gap.reason,
     doubts: [],
   }))
@@ -253,8 +257,7 @@ export function pointsToCheck(call: Call): CallPoint[] {
     const over = lines
       .filter((other) => {
         if (other.speaker !== "person" || other.logged) return false
-        const shared = Math.min(line.to, other.to) - Math.max(line.from, other.from)
-        return shared >= (line.from > other.from ? cutIn : keptTalking)
+        return shared(line, other) >= (line.from > other.from ? cutIn : keptTalking)
       })
       .at(-1)
     if (!over) continue
