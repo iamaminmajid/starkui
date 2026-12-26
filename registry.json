@@ -252,6 +252,18 @@
       ]
     },
     {
+      "name": "dry-run",
+      "type": "registry:component",
+      "title": "Dry Run",
+      "description": "Tries an agent's action on test data: what each step would do, what would be left behind if it stops, and where the real thing could differ.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/dry-run.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/dry-run.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-question",
       "type": "registry:component",
       "title": "Agent Question",

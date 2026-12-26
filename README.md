@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, number traces, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, plan reviews, dry runs, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -38,6 +38,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
 | `approval-inbox` | Everything that waits for a person, by deadline and risk, with safe requests approved together |
 | `plan-review` | What the agent intends to do: changing or removing steps before it starts |
+| `dry-run` | Trying an action on test data: what each step would do, and where the real thing could differ |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
 | `agents-disagree` | Several agents on one question: where they differ, and what each answer rests on |
 | `conflicting-sources` | Two documents that disagree: both passages, what each one leads to, and which one counts |
@@ -410,6 +411,55 @@ const [edits, setEdits] = useState(noEdits)
 - A rewritten step shows as not checked, and `finalPlan()` drops what the agent said about it. To have the agent check it, let it write a new plan and start again with `noEdits`.
 - `asksFirst` is only a label. Really stop there and ask, for example with an approval bar. A person can add it to a step, but can't take away the agent's own.
 - Steps can't be added or reordered yet.
+
+## Dry run
+
+For when a person wants to try an action before it is real. Installs two files: the screen, and `lib/dry-run.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<DryRun
+  title="Close 14 inactive accounts"
+  description="For real: 14 customers. Here: 3 made-up ones."
+  version={action.version}
+  cases={[
+    {
+      id: "expired",
+      label: "Expired card",
+      run: {
+        id: "run-1",
+        version: action.version,
+        steps: [
+          {
+            id: "refund",
+            label: "Refund the unused days",
+            status: "worked",
+            standIn: "Test mode of the payment provider",
+            effects: [{ type: "change", label: "Refund", before: null, after: "€4.80", permanent: true }],
+            differences: ["Test mode makes up the bank’s answer. A real bank can still refuse."],
+          },
+        ],
+      },
+    },
+  ]}
+  checks={checks}
+  onRun={(caseId) => startDryRun(caseId)} // then pass the case back with a new run as each step ends
+  onCheckedChange={(gap, checked) => saveCheck(gap.key, action.version, checked)}
+/>
+```
+
+```ts
+// On the server, before the real action.
+const { clear, notTried, outdated, stopped, openGaps } = reviewDryRun(cases, checks, action.version)
+```
+
+- **The component doesn't protect your real data.** Your own code has to run the steps against copies, test modes or caught messages. Say in `standIn` which one it was.
+- **Write `differences` yourself**, once for each stand-in. Don't let the agent judge how real its own test was.
+- **Leave out what you don't know.** Without `standIn`, the step says it may have changed real data. Without `effects`, it says that what it changed was not recorded.
+- Use `status: "not-tried"` with a `reason` for a step that has no test mode. Never skip it silently.
+- Change `version` whenever the action changes. Older runs and checks then stop counting.
+- When a step fails, the screen lists what would already be done by then. Add awkward cases, because that is where this shows up.
+- Keep the same step `id` in every case. A difference with the same words then needs only one check.
+- Doing well on test data is not an approval. Still ask with an approval bar.
 
 ## Questions
 

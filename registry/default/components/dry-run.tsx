@@ -328,7 +328,7 @@ export function DryRun({
       data-slot="dry-run"
       data-status={status}
       className={cn(
-        "@container animate-agent-in overflow-hidden rounded-2xl border bg-card text-[0.8125rem]/5 text-card-foreground shadow-xs motion-reduce:animate-none",
+        "@container relative animate-agent-in overflow-hidden rounded-2xl border bg-card text-[0.8125rem]/5 text-card-foreground shadow-xs motion-reduce:animate-none",
         className
       )}
       {...props}

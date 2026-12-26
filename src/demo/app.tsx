@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -28,6 +28,7 @@ import { CollisionDemo, collisionRun } from "@/demo/collision"
 import { CorrectionsDemo, startLog } from "@/demo/corrections"
 import { CustomerUpdate, customerUpdate } from "@/demo/customer-update"
 import { DontKnowDemo, dontKnowRun, startDontKnow, useDontKnow } from "@/demo/dont-know"
+import { DryRunDemo } from "@/demo/dry-run"
 import { DocumentDemo, documentRun } from "@/demo/document"
 import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
@@ -74,6 +75,7 @@ const pages = {
   history: { label: "Run history", title: "Run history", icon: History },
   receipt: { label: "Decision receipt", title: "Decision receipt", icon: ReceiptText },
   tools: { label: "Tool calls", title: "What the agent did for Mira Osei", icon: Wrench },
+  dryRun: { label: "Dry run", title: "Try it on test data first", icon: TestTubeDiagonal },
   controls: { label: "Run controls", title: "Move deliveries to 29 December", icon: Pause },
   steer: { label: "Steering", title: "Order storage sets", icon: NotebookPen },
   disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", icon: Split },
@@ -125,6 +127,7 @@ export function App() {
   const [recapOpened, setRecapOpened] = useState(false)
   const [boardOpened, setBoardOpened] = useState(false)
   const [queueOpened, setQueueOpened] = useState(false)
+  const [dryRunOpened, setDryRunOpened] = useState(false)
   const [disagreeOpened, setDisagreeOpened] = useState(false)
   const [trailOpened, setTrailOpened] = useState(false)
   const [undoOpened, setUndoOpened] = useState(false)
@@ -151,6 +154,7 @@ export function App() {
     if (next === "recap") setRecapOpened(true)
     if (next === "board") setBoardOpened(true)
     if (next === "queue") setQueueOpened(true)
+    if (next === "dryRun") setDryRunOpened(true)
     if (next === "disagree") setDisagreeOpened(true)
     if (next === "trail") setTrailOpened(true)
     if (next === "undo") setUndoOpened(true)
@@ -306,6 +310,11 @@ export function App() {
             <QueueDemo className="mx-auto max-w-180" />
           </main>
         )}
+        {dryRunOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "dryRun" && "hidden")}>
+            <DryRunDemo className="mx-auto max-w-200" />
+          </main>
+        )}
         {disagreeOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "disagree" && "hidden")}>
             <SecondOpinionDemo className="mx-auto max-w-170" />
@@ -326,7 +335,7 @@ export function App() {
             <UndoDemo className="mx-auto max-w-180" />
           </main>
         )}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "disagree" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "dryRun" || page === "disagree" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>
