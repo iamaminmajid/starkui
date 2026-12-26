@@ -11,29 +11,28 @@ const after = { name: "Prompt 12" }
 const formatCost = (cost: number) => `€${cost.toFixed(4)}`
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** Kept by the demo, so it is still there when you come back to this screen. */
+export type TestRunState = { finished: boolean; grades: Grades; switched: boolean }
+
 export type TestRunProps = {
-  /** Skips the run and shows the finished results. */
-  instant?: boolean
-  /** Tells the demo that the results have been shown once. */
-  onFinished?: () => void
+  state: TestRunState
+  onStateChange: (change: Partial<TestRunState>) => void
 }
 
 /** A test of a new support prompt: runs case by case, then asks whether to switch. */
-export function TestRun({ instant = false, onFinished }: TestRunProps) {
-  const [done, setDone] = useState(instant ? testCases.length : 0)
-  const [grades, setGrades] = useState<Grades>({})
+export function TestRun({ state, onStateChange }: TestRunProps) {
+  const [done, setDone] = useState(state.finished ? testCases.length : 0)
+  const { grades } = state
   const running = done < testCases.length
 
   useEffect(() => {
     if (!running) return
-    const timer = setTimeout(() => setDone((count) => count + 1), 120)
+    const timer = setTimeout(() => {
+      setDone(done + 1)
+      if (done + 1 === testCases.length) onStateChange({ finished: true })
+    }, 120)
     return () => clearTimeout(timer)
-  }, [done, running])
-
-  useEffect(() => {
-    if (!running) onFinished?.()
-    // Only when the run ends, not when the demo passes a new function.
-  }, [running])
+  }, [done, running, onStateChange])
 
   const cases = testCases.map((item, index): TestCase => (index < done ? item : { ...item, before: {}, after: {} }))
   const { counts } = compareVersions(cases, grades)
@@ -50,7 +49,7 @@ export function TestRun({ instant = false, onFinished }: TestRunProps) {
           after={after}
           cases={cases}
           grades={grades}
-          onGradesChange={setGrades}
+          onGradesChange={(next) => onStateChange({ grades: next })}
           formatCost={formatCost}
           className="mx-auto max-w-200"
         />
@@ -64,7 +63,9 @@ export function TestRun({ instant = false, onFinished }: TestRunProps) {
             approveLabel="Switch"
             runningTitle="Switching to Prompt 12"
             doneTitle="Prompt 12 is live"
+            defaultStatus={state.switched ? "done" : "waiting"}
             onApprove={() => wait(1000)}
+            onStatusChange={(status) => status === "done" && onStateChange({ switched: true })}
             className="mx-auto max-w-206"
           />
         </div>

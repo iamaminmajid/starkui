@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react"
-import { History, Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
+import { useCallback, useMemo, useState } from "react"
+import { FlaskConical, History, Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -19,6 +19,7 @@ import { HistoryDemo } from "@/demo/history"
 import { groups, startRules } from "@/demo/permissions"
 import { questionRun, QuestionView } from "@/demo/question"
 import { runs, type DemoRun } from "@/demo/runs"
+import { TestRun, type TestRunState } from "@/demo/test-run"
 import { useDemoRun } from "@/demo/use-demo-run"
 
 type Outcome = "done" | "rejected"
@@ -33,6 +34,7 @@ const allRuns = [...runs, questionRun, handoffRun]
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
   history: { label: "Run history", title: "Run history", icon: History },
+  tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
   permissions: { label: "Permissions", title: "What agents may do", icon: ShieldCheck },
 }
 type Page = keyof typeof pages
@@ -50,6 +52,8 @@ export function App() {
   const [answer, setAnswer] = useState<AgentAnswer>()
   const [handoffStatus, setHandoffStatus] = useState<HandoffStatus>()
   const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
+  const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
+  const changeTests = useCallback((change: Partial<TestRunState>) => setTests((all) => ({ ...all, ...change })), [])
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -163,7 +167,9 @@ export function App() {
         <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "history" && "hidden")}>
           <HistoryDemo className="mx-auto max-w-200" />
         </main>
-        {page === "history" ? null : page === "permissions" ? (
+        {page === "history" ? null : page === "tests" ? (
+          <TestRun state={tests} onStateChange={changeTests} />
+        ) : page === "permissions" ? (
           <main className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 overflow-auto px-4 py-7 md:px-6">
               <AgentPermissions groups={groups} rules={rules} onRulesChange={setRules} className="mx-auto max-w-180" />

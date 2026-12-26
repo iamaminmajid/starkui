@@ -220,6 +220,18 @@
         { "path": "registry/default/components/run-history.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/run-history.ts", "type": "registry:lib" }
       ]
+    },
+    {
+      "name": "test-results",
+      "type": "registry:component",
+      "title": "Test Results",
+      "description": "Compares two versions of a prompt or model case by case: what got better, what got worse and what could not be checked.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/test-results.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/test-results.ts", "type": "registry:lib" }
+      ]
     }
   ]
 }

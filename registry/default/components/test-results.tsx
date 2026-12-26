@@ -7,6 +7,7 @@ import {
   averageOf,
   compareVersions,
   outcomeOf,
+  verdictOf,
   type Comparison,
   type Grades,
   type Outcome,
@@ -245,15 +246,17 @@ type CaseRowProps = Pick<TestResultsProps, "before" | "after" | "grades" | "onGr
 }
 
 /** The note that explains the outcome best. */
-function reason(item: TestCase, outcome: Outcome) {
+function reason(item: TestCase, outcome: Outcome, grades: Grades) {
   if (outcome !== "unchecked") return item.after.note
-  return item.after.verdict === null ? item.after.note : item.before.note
+  const open = verdictOf(item, "after", grades) === null ? item.after : item.before
+  return open.note
 }
 
 function CaseRow({ item, outcome, listedAs, open, onToggle, before, after, grades = {}, onGradesChange, formatCost }: CaseRowProps) {
   const id = React.useId()
   const { icon, color, label } = outcomes[outcome]
-  const note = reason(item, outcome)
+  // The automatic note no longer explains the outcome once a person has decided.
+  const note = grades[item.id] && outcome !== "unchecked" ? "Checked by you" : reason(item, outcome, grades)
 
   const grade = (side: "before" | "after") => (verdict: Verdict | undefined) => {
     const { [item.id]: own, ...others } = grades

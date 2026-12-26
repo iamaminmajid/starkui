@@ -112,7 +112,11 @@ test("a decision can be taken back, and leaves nothing behind", () => {
   expect(stored()).toEqual({ a: { after: "right" } })
   expect(mine.getAttribute("aria-pressed")).toBe("true")
   screen.getByText("Rule said wrong.")
-  fireEvent.click(mine)
+  fireEvent.click(screen.getByRole("button", { name: /Case a/ }))
+  fireEvent.click(screen.getByRole("button", { name: "Show all: Still right" }))
+  screen.getByText("Checked by you")
+  fireEvent.click(screen.getByRole("button", { name: /Case a/ }))
+  fireEvent.click(within(screen.getByRole("group", { name: "Your check of Prompt 12" })).getByRole("button", { name: "Right" }))
   expect(stored()).toEqual({})
 })
 
@@ -139,4 +143,13 @@ test("is read-only without onGradesChange, and folds what stayed right", () => {
   fireEvent.click(screen.getByRole("button", { name: /Case right-right-0/ }))
   screen.getByText("New right-right-0")
   expect(screen.queryByRole("group")).toBeNull()
+})
+
+test("still says why a case is not checked after a person marked only one side", () => {
+  const item = make("a", null, null)
+  item.before.note = "Old reason"
+  item.after.note = "New reason"
+  render(<TestResults {...versions} cases={[item]} grades={{ a: { after: "right" } }} />)
+  screen.getByRole("button", { name: /Case a.*Old reason/ })
+  expect(screen.queryByText("Checked by you")).toBeNull()
 })
