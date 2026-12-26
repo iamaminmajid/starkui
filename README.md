@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, test results, spot checks, corrections, claim checks, number traces and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, the undo log, test results, spot checks, corrections, claim checks, number traces and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -53,6 +53,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
 | `steer-run` | Correcting the agent while it works, and seeing whether it followed |
 | `checkpoints` | Going back to an earlier point in a run, after seeing what that can’t undo |
+| `undo-log` | What the agent did, which single actions can still be undone, and for how long |
 | `test-results` | Whether a new prompt or model is better, case by case, and what nobody could check |
 | `spot-check` | How much of the AI's work is wrong, from a random sample a person checks, and how sure that is |
 | `corrections-log` | What people fixed in the AI’s work, and which mistakes keep coming back |
@@ -954,6 +955,46 @@ const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([
 - After rewinding, tell your agent about `rewound.stays` and `rewound.unconfirmed`. Otherwise it may send the same email twice.
 - If the agent does more during the countdown, the rewind is cancelled and the person has to look again.
 - Effect ids must be unique across the whole run.
+
+## Undo log
+
+For undoing one action at a time, while there is still time. To take a whole run back to an earlier point, use checkpoints. Installs two files: the screen, and `lib/undo-log.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<UndoLog
+  serverTime={serverTime}
+  actions={[
+    {
+      id: "refund",
+      label: "Refunded €84.00 to Mira Osei",
+      at: "2026-12-26T14:00:00Z",
+      undo: { can: "yes", until: "2026-12-26T15:00:00Z" },
+      restores: "The refund is cancelled.",
+      stays: ["Mira already got an email about it."],
+    },
+    {
+      id: "email",
+      label: "Emailed 212 customers",
+      at: "2026-12-26T13:40:00Z",
+      undo: { can: "no", reason: "They already have it." },
+      instead: "You can send a correction.",
+    },
+  ]}
+  onUndo={async (action) => {
+    const result = await undoOnServer(action.id)
+    if (result.tooLate) return { refused: "The bank had already paid it out." }
+    setActions(result.actions) // with `undone: { at, by }` on this one
+  }}
+/>
+```
+
+- **The time on the screen is only a hint.** Check `canUndo()` on your server with its own clock before you undo anything, and ignore a second request for the same action.
+- Return `refused` only when you are certain that nothing was undone. If `onUndo` fails, the log says that nobody knows. Store that as `undone: { at, confirmed: false }`, or it is gone after a reload.
+- **Leave out `stays` if you don't know what else the action changed.** The log then says so. An empty list means nothing stays.
+- If something other than the clock ends it, use `limit`, such as "Until the parcel is packed". Without `until`, the log says that the exact time is not known. Without both, it says there is no time limit.
+- Use `can: "unknown"` when you aren't sure. It gets no Undo button.
+- `doubt` is what the agent could not check before it acted. It helps a person decide what to undo first.
+- It doesn't know if a later action builds on an earlier one. Say so in `stays`, or refuse the undo.
 
 ## Test results
 

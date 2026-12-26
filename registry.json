@@ -462,6 +462,18 @@
       ]
     },
     {
+      "name": "undo-log",
+      "type": "registry:component",
+      "title": "Undo Log",
+      "description": "What an agent did, which single actions a person can still undo, and how long that is possible.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/undo-log.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/undo-log.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "test-results",
       "type": "registry:component",
       "title": "Test Results",

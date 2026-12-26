@@ -7,7 +7,7 @@ const minute = 60_000
 const hour = 60 * minute
 
 /** Made-up actions. Times count from when the screen is first opened, so the limits run while you look. */
-export function startActions(now = Date.now()): LoggedAction[] {
+function startActions(now = Date.now()): LoggedAction[] {
   return [
     {
       id: "reply",
@@ -92,19 +92,15 @@ export function startActions(now = Date.now()): LoggedAction[] {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-type UndoDemoProps = {
-  actions: LoggedAction[]
-  onActionsChange: (change: (actions: LoggedAction[]) => LoggedAction[]) => void
-  className?: string
-}
+export function UndoDemo({ className }: { className?: string }) {
+  const [actions, setActions] = useState(() => startActions())
 
-export function UndoDemo({ actions, onActionsChange, className }: UndoDemoProps) {
   return (
     <UndoLog
       actions={actions}
       onUndo={async ({ id }) => {
         const change = (extra: Partial<LoggedAction>) =>
-          onActionsChange((all) => all.map((action) => (action.id === id ? { ...action, ...extra } : action)))
+          setActions((all) => all.map((action) => (action.id === id ? { ...action, ...extra } : action)))
         await wait(1100)
         // Two of them go wrong on purpose, to show what the log says then.
         if (id === "address") {
@@ -121,10 +117,4 @@ export function UndoDemo({ actions, onActionsChange, className }: UndoDemoProps)
       className={className}
     />
   )
-}
-
-/** The screen on its own, with its own state. */
-export function UndoView({ className }: { className?: string }) {
-  const [actions, setActions] = useState(() => startActions())
-  return <UndoDemo actions={actions} onActionsChange={setActions} className={className} />
 }

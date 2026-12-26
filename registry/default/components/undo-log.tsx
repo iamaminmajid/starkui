@@ -356,7 +356,7 @@ export function UndoLog({ actions, onUndo, serverTime, timeZone, className, ...p
   }
 
   return (
-    <div ref={root} data-slot="undo-log" className={cn("@container text-sm", className)} {...props}>
+    <div ref={root} data-slot="undo-log" className={cn("@container relative text-sm", className)} {...props}>
       {actions.length === 0 ? (
         <p className="border-y px-3 py-10 text-muted-foreground">The agent has not changed anything yet.</p>
       ) : (

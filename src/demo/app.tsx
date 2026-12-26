@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Activity, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, Undo2, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -48,6 +48,7 @@ import { SpotCheckDemo, startSpotCheck, type SpotCheckState } from "@/demo/spot-
 import { TestRun, type TestRunState } from "@/demo/test-run"
 import { startCalls, ToolCallsDemo } from "@/demo/tool-calls"
 import { TrailDemo } from "@/demo/trail"
+import { UndoDemo } from "@/demo/undo"
 import { useDemoRun } from "@/demo/use-demo-run"
 
 type Outcome = "done" | "rejected"
@@ -72,6 +73,7 @@ const pages = {
   disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", icon: Split },
   trail: { label: "Context trail", title: "Move a delivery for Café Lindgren", icon: Waypoints },
   checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", icon: Undo2 },
+  undo: { label: "Undo log", title: "What can still be undone", icon: Timer },
   profile: { label: "Agent profile", title: "Agent profile", icon: Bot },
   corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
   tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
@@ -116,6 +118,7 @@ export function App() {
   const [queueOpened, setQueueOpened] = useState(false)
   const [disagreeOpened, setDisagreeOpened] = useState(false)
   const [trailOpened, setTrailOpened] = useState(false)
+  const [undoOpened, setUndoOpened] = useState(false)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -140,6 +143,7 @@ export function App() {
     if (next === "queue") setQueueOpened(true)
     if (next === "disagree") setDisagreeOpened(true)
     if (next === "trail") setTrailOpened(true)
+    if (next === "undo") setUndoOpened(true)
   }
 
   const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
@@ -281,7 +285,12 @@ export function App() {
             <TrailDemo />
           </div>
         )}
-        {page === "history" || page === "corrections" || page === "steer" || page === "board" || page === "queue" || page === "disagree" || page === "trail" ? null : page === "inbox" ? (
+        {undoOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "undo" && "hidden")}>
+            <UndoDemo className="mx-auto max-w-180" />
+          </main>
+        )}
+        {page === "history" || page === "corrections" || page === "steer" || page === "board" || page === "queue" || page === "disagree" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>
