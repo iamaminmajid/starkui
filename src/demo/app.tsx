@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -38,6 +38,7 @@ import { HistoryDemo } from "@/demo/history"
 import { InboxDemo } from "@/demo/inbox"
 import { IncidentDemo, incidentRun, startIncident } from "@/demo/incident"
 import { LiveTableDemo } from "@/demo/live-table"
+import { LanesDemo } from "@/demo/lanes"
 import { MapDemo } from "@/demo/map"
 import { OrgDemo } from "@/demo/org"
 import { MemoryDemo } from "@/demo/memory"
@@ -93,6 +94,7 @@ const pages = {
   board: { label: "Agent board", title: "Agents running now", component: "Agent Board", icon: Activity },
   shared: { label: "Shared document", title: "Letter to our 48 shops", component: "Shared Document", icon: FilePenLine },
   sorting: { label: "Request sorting", title: "Customer requests", component: "Request Sorting", icon: Mails },
+  lanes: { label: "Live lanes", title: "Filling the web shop", component: "Live Lanes", icon: AudioLines },
   map: { label: "Agent map", title: "Damaged orders", component: "Agent Map", icon: MapPinned },
   queue: { label: "Task queue", title: "What agents do next", component: "Task Queue", icon: ListOrdered },
   history: { label: "Run history", title: "Run history", component: "Run History", icon: History },
@@ -128,7 +130,7 @@ const pages = {
 type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
-  { label: "Right now", ids: ["recap", "inbox", "board", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
+  { label: "Right now", ids: ["recap", "inbox", "board", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "replay", "receipt", "mistake", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["org", "profile", "permissions", "autonomy", "memory", "corrections"] },
@@ -198,6 +200,7 @@ export function App() {
   const [boardOpened, setBoardOpened] = useState(false)
   const [sharedOpened, setSharedOpened] = useState(false)
   const [sortingOpened, setSortingOpened] = useState(false)
+  const [lanesOpened, setLanesOpened] = useState(false)
   const [mapOpened, setMapOpened] = useState(false)
   const [orgOpened, setOrgOpened] = useState(false)
   const [queueOpened, setQueueOpened] = useState(false)
@@ -242,6 +245,7 @@ export function App() {
     if (next === "board") setBoardOpened(true)
     if (next === "shared") setSharedOpened(true)
     if (next === "sorting") setSortingOpened(true)
+    if (next === "lanes") setLanesOpened(true)
     if (next === "map") setMapOpened(true)
     if (next === "org") setOrgOpened(true)
     if (next === "queue") setQueueOpened(true)
@@ -409,6 +413,11 @@ export function App() {
             <SortingDemo className="mx-auto max-w-240" />
           </main>
         )}
+        {lanesOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "lanes" && "hidden")}>
+            <LanesDemo className="mx-auto max-w-240" />
+          </main>
+        )}
         {mapOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "map" && "hidden")}>
             <MapDemo className="mx-auto max-w-240" />
@@ -496,7 +505,7 @@ export function App() {
           </main>
         )}
         {photoOpened && <PhotoDemo className={cn(page !== "photo" && "hidden")} />}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "table" || page === "photo" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "table" || page === "photo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

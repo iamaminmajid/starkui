@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, photo checks, record changes, permissions, the autonomy setting, access requests, the agent profile, the agent board, request sorting, the agent map, the agent org chart, the task queue, the away recap, run history, run timelines, screen replays, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, live tables, shared documents, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, photo checks, record changes, permissions, the autonomy setting, access requests, the agent profile, the agent board, request sorting, the agent map, live lanes, the agent org chart, the task queue, the away recap, run history, run timelines, screen replays, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, live tables, shared documents, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -66,6 +66,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `agent-board` | All running agents at once, with the ones that need you or are stuck at the top |
 | `request-sorting` | Mail, chats and tickets come in live and an agent sends each to a team: why, what it held because it wasn’t sure, and what may be in the wrong place |
 | `agent-map` | Work moving between agents: who passes what to whom, where it is stuck, and what nobody checked |
+| `live-lanes` | One moving lane for each agent: what it does now, what it just finished and who waits for whom |
 | `agent-org-chart` | People and the agents they answer for: who has too much to check, and where nobody can answer |
 | `task-queue` | What runs, what comes next and what is blocked, in an order a person can change |
 | `away-recap` | What happened while you were away: what needs you, what failed, what got done |
@@ -1466,6 +1467,44 @@ A map of your agents, with work that moves along the lines when it is handed ove
 - Take finished work out of `work` when nobody needs to see it anymore. The map is made for about 12 agents.
 - When there is not enough width, work flows from top to bottom.
 - For what was in a handover, use the context trail. For the health of each agent, use the agent board.
+
+## Live lanes
+
+For watching several agents at the same moment: who works, who waits and for whom, and who has gone quiet. Installs two files: the lanes, and `lib/live-lanes.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<LiveLanes
+  title="Filling the web shop"
+  lanes={[
+    {
+      id: "photos",
+      name: "Photos",
+      signals: ["2026-12-26T14:00:52Z", "2026-12-26T14:00:55Z"],
+      spans: [
+        { type: "step", id: "p1", label: "Crop the mug photos", startedAt: "2026-12-26T14:00:00Z", endedAt: "2026-12-26T14:00:30Z", check: { by: "Lea Brandt" } },
+        { type: "step", id: "p2", label: "Crop the bowl photos", startedAt: "2026-12-26T14:00:31Z" },
+      ],
+    },
+    {
+      id: "writer",
+      name: "Writer",
+      spans: [{ type: "wait", id: "w1", on: { agent: "photos" }, reason: "Needs the bowl photos", startedAt: "2026-12-26T14:00:40Z" }],
+    },
+  ]}
+  handoffs={[{ id: "h1", from: "photos", to: "writer", label: "8 mug photos", at: "2026-12-26T14:00:30Z", step: "p1" }]}
+  updatedAt={lastMessageAt}
+  onAnswer={(lane, wait, yes) => sendAnswer(lane.id, wait.id, yes)}
+/>
+```
+
+- **Send a signal whenever an agent does anything.** Quiet is worked out from the last one. An agent that sends none looks quiet after 120 seconds. Set `quietLimit` for steps that are slow to report.
+- Quiet does not mean broken. It only means that nobody knows, and the lane says it that way.
+- Send `updatedAt` with every message, also when no agent did anything. If your server stops sending, the lanes then say so instead of calling the agents quiet.
+- A step without `check` counts as not checked, and so does one that an agent checked itself. Use `"not-needed"` for steps with nothing to check. A handover needs the `step` that made it, or it counts as not checked.
+- A wait on `"you"` gets a yes and a no if you pass `onAnswer`. If your function throws, the lane says that the answer may not have arrived. End the wait in your data once the agent has the answer.
+- Unchecked steps stay in the count and in the lane’s list after they moved out of the picture. If you remove old steps from `spans`, they are gone from both.
+- The picture can be paused. For people who asked for less motion, it moves on every five seconds. Everything in it is also there as text.
+- This is about right now. For one run from start to end, with times and costs, use the run timeline. For a longer list of agents, use the agent board.
 
 ## Agent org chart
 

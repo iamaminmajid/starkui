@@ -585,6 +585,18 @@
       ]
     },
     {
+      "name": "live-lanes",
+      "type": "registry:component",
+      "title": "Live Lanes",
+      "description": "One moving lane for each agent: what it does now, what it just finished, who waits for whom, and what nobody checked.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/live-lanes.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/live-lanes.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "request-sorting",
       "type": "registry:component",
       "title": "Request Sorting",
