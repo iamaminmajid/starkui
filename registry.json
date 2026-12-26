@@ -153,6 +153,18 @@
       ]
     },
     {
+      "name": "context-trail",
+      "type": "registry:component",
+      "title": "Context Trail",
+      "description": "Follows each fact from agent to agent, and shows where one was lost, changed or passed on without its doubt.",
+      "dependencies": ["diff", "lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/context-trail.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/context-trail.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "sources",
       "type": "registry:component",
       "title": "Sources",
