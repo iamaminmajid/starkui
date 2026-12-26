@@ -1,5 +1,4 @@
 import { useState, type Dispatch, type SetStateAction } from "react"
-import { RotateCcw } from "lucide-react"
 
 import { TwoPersonApproval, type TwoPersonAnswer, type TwoPersonApprovalProps } from "@/registry/default/components/two-person-approval"
 import { requestVersion, type Person, type PersonDecision, type TwoPersonRequest } from "@/registry/default/lib/two-person-approval"
@@ -43,6 +42,8 @@ const request: TwoPersonRequest = {
   approvers: [lea, jonas],
 }
 
+export const twoPersonRun = { id: "two-person", title: "Pay Nordfracht", detail: "Finance, 1 hr ago" }
+
 export type TwoPersonState = {
   me: string
   request: TwoPersonRequest
@@ -83,11 +84,16 @@ export function TwoPersonDemo({ state, onStateChange: setState, className }: Two
     setBusy(true)
     await wait(answer.place === "first" ? 500 : 1400)
     setBusy(false)
-    setState((now) => ({
-      ...now,
-      approvals: [...now.approvals, decide(answer)],
-      result: answer.place === "second" ? { status: "done", text: "The bank confirmed the payment." } : undefined,
-    }))
+    setState((now) =>
+      // Started over in the meantime, so this approval belongs to nothing.
+      now.approvals !== state.approvals
+        ? now
+        : {
+            ...now,
+            approvals: [...now.approvals, decide(answer)],
+            result: answer.place === "second" ? { status: "done", text: "The bank confirmed the payment." } : undefined,
+          }
+    )
   }
 
   const changed = state.request !== request
@@ -126,46 +132,41 @@ export function TwoPersonDemo({ state, onStateChange: setState, className }: Two
         onApprove={approve}
         onReject={async (answer) => {
           await wait(400)
-          setState((now) => ({ ...now, rejection: decide(answer) }))
+          setState((now) => (now.approvals !== state.approvals ? now : { ...now, rejection: decide(answer) }))
         }}
         onWithdraw={async () => {
           await wait(400)
           setState((now) => ({ ...now, approvals: now.approvals.filter(({ person }) => person.id !== me.id) }))
         }}
       />
-      <div className="mt-4 flex flex-wrap gap-1">
-        {open && !changed && (
-          <button
-            type="button"
-            disabled={busy}
-            className={tool}
-            onClick={() =>
-              setState((now) => ({
-                ...now,
-                request: {
-                  ...request,
-                  title: "Pay €19,200.00 to Nordfracht",
-                  details: request.details.map((detail) => (detail.label === "Amount" ? { ...detail, value: "€19,200.00" } : detail)),
-                  points: request.points.map((point) =>
-                    point.id === "amount"
-                      ? {
-                          ...point,
-                          text: "The amount matches the 48 deliveries in December.",
-                          source: { title: "Orders", meta: "1 to 24 December", excerpt: "48 deliveries at €400.00 each. Total €19,200.00." },
-                        }
-                      : point
-                  ),
-                },
-              }))
-            }
-          >
-            Let the agent change the amount
-          </button>
-        )}
-        <button type="button" disabled={busy} className={tool} onClick={() => setState(startTwoPerson())}>
-          <RotateCcw aria-hidden className="size-3.5" /> Start the demo over
+      {open && !changed && (
+        <button
+          type="button"
+          disabled={busy}
+          className={cn(tool, "mt-4")}
+          onClick={() =>
+            setState((now) => ({
+              ...now,
+              request: {
+                ...request,
+                title: "Pay €19,200.00 to Nordfracht",
+                details: request.details.map((detail) => (detail.label === "Amount" ? { ...detail, value: "€19,200.00" } : detail)),
+                points: request.points.map((point) =>
+                  point.id === "amount"
+                    ? {
+                        ...point,
+                        text: "The amount matches the 48 deliveries in December.",
+                        source: { title: "Orders", meta: "1 to 24 December", excerpt: "48 deliveries at €400.00 each. Total €19,200.00." },
+                      }
+                    : point
+                ),
+              },
+            }))
+          }
+        >
+          Let the agent change the amount
         </button>
-      </div>
+      )}
     </div>
   )
 }

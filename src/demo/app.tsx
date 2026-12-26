@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Activity, Bookmark, Bot, CalendarClock, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
@@ -57,6 +57,7 @@ import { SpotCheckDemo, startSpotCheck, type SpotCheckState } from "@/demo/spot-
 import { TestRun, type TestRunState } from "@/demo/test-run"
 import { startCalls, ToolCallsDemo } from "@/demo/tool-calls"
 import { TrailDemo } from "@/demo/trail"
+import { startTwoPerson, TwoPersonDemo, twoPersonRun } from "@/demo/two-person"
 import { UndoDemo } from "@/demo/undo"
 import { useDemoRun } from "@/demo/use-demo-run"
 
@@ -67,7 +68,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun, accessRun, spendingRun, dontKnowRun, priceRun, quoteRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun, accessRun, spendingRun, dontKnowRun, priceRun, quoteRun, twoPersonRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -109,6 +110,7 @@ export function App() {
   const [recordDecisions, setRecordDecisions] = useState<RecordDecisions>({})
   const [affectedDecisions, setAffectedDecisions] = useState<AffectedDecisions>({})
   const [oldAnswer, setOldAnswer] = useState(startOldAnswer)
+  const [twoPerson, setTwoPerson] = useState(startTwoPerson)
   const [handoffStatus, setHandoffStatus] = useState<HandoffStatus>()
   const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
   const [collisionDecision, setCollisionDecision] = useState<CollisionDecision>()
@@ -141,7 +143,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request, the box suppliers, the unanswered question, the Team price or the Oslo quote are open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request, the box suppliers, the unanswered question, the Team price, the Oslo quote or the Nordfracht payment are open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -167,6 +169,12 @@ export function App() {
 
   const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
   const setOutcome = (outcome: Outcome) => setOutcomeOf(currentId, outcome)
+
+  // The second approval can still finish after you open another run.
+  const twoPersonOutcome = twoPerson.rejection ? "rejected" : twoPerson.result?.status === "done" ? "done" : undefined
+  useEffect(() => {
+    if (twoPersonOutcome) setOutcomeOf(twoPersonRun.id, twoPersonOutcome)
+  }, [twoPersonOutcome])
   const dontKnow = useDontKnow()
   const spending = useSpendingRun((outcome) => setOutcomeOf(spendingRun.id, outcome))
 
@@ -252,6 +260,7 @@ export function App() {
                 if (currentId === customerUpdate.id) setRecordDecisions({})
                 if (currentId === priceRun.id) setAffectedDecisions({})
                 if (currentId === quoteRun.id) setOldAnswer(startOldAnswer)
+                if (currentId === twoPersonRun.id) setTwoPerson(startTwoPerson)
                 if (currentId === teamRun.id) setTeamChecks([])
                 if (currentId === collisionRun.id) setCollisionDecision(undefined)
                 if (currentId === returnRun.id) setDocumentChoice(noChoice)
@@ -512,6 +521,10 @@ export function App() {
             outcome={outcomes[quoteRun.id]}
             onOutcome={setOutcome}
           />
+        ) : currentId === twoPersonRun.id ? (
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
+            <TwoPersonDemo key={replays} state={twoPerson} onStateChange={setTwoPerson} className="mx-auto max-w-155" />
+          </main>
         ) : currentId === customerUpdate.id ? (
           <CustomerUpdate
             key={replays}

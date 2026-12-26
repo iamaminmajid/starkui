@@ -252,6 +252,18 @@
       ]
     },
     {
+      "name": "two-person-approval",
+      "type": "registry:component",
+      "title": "Two-Person Approval",
+      "description": "A risky action needs two different people. The second one sees what the first one checked, and what nobody did.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/approval-bar"],
+      "files": [
+        { "path": "registry/default/components/two-person-approval.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/two-person-approval.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "plan-review",
       "type": "registry:component",
       "title": "Plan Review",
