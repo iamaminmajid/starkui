@@ -127,7 +127,7 @@ export function AssumptionsDemo() {
         <div className="min-h-0 flex-1 md:max-lg:overflow-auto lg:grid lg:grid-cols-[minmax(0,1fr)_19.75rem]">
           <main className="min-h-0 overflow-auto px-4 pt-7 pb-7 md:px-6">
             <div className="mx-auto max-w-155">
-              <div className="mb-1.5 text-xs text-muted-foreground">You, finance</div>
+              <div className="mb-1.5 text-xs text-muted-foreground">You</div>
               <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
                 Can we hire two people for the warehouse in March?
               </p>

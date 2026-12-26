@@ -68,7 +68,7 @@ const figures: Figure[] = [
       { id: "3", label: "Order #20699", detail: "Wrong color", value: 129 },
       { id: "4", label: "Order #20731", detail: "Changed their mind", value: 118 },
       { id: "5", label: "Order #20760", detail: "Cracked lid", value: 96.5 },
-      { id: "6", label: "Order #20871", detail: "Cracked lid", value: 84 },
+      { id: "6", label: "Order #20846", detail: "Cracked lid", value: 84 },
       { id: "7", label: "Order #20802", detail: "Changed their mind", value: 84 },
       { id: "8", label: "Order #20714", detail: "Cracked lid", value: 62.5 },
       { id: "9", label: "Order #20779", detail: "Part missing", value: 39 },
@@ -140,6 +140,7 @@ export function NumbersDemo({ instant, text: corrected, onTextChange, outcome, o
                 description="14 people can read it."
                 warning={warnings.length > 0 ? warnings.join(" ") : undefined}
                 approveLabel="Send"
+                shortcut
                 runningTitle="Sending to the team channel"
                 doneTitle="Sent to the team channel"
                 defaultStatus={outcome}

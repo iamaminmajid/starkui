@@ -29,7 +29,7 @@ export type PersonToAsk = {
   contact?: string
   /** The question to start from. The person can change it. Left out: written by `draftQuestion`. */
   message?: string
-  /** When this person was asked, such as "today at 9:14". */
+  /** When this person was asked, such as "today at 09:14". */
   asked?: string
   reply?: {
     text: string

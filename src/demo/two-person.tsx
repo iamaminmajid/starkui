@@ -5,7 +5,7 @@ import { requestVersion, type Person, type PersonDecision, type TwoPersonRequest
 import { cn } from "@/lib/utils"
 
 // Made-up people and a made-up payment.
-const jonas: Person = { id: "jonas", name: "Jonas Keller" }
+const jonas: Person = { id: "jonas", name: "Jonas Adeyemi" }
 const lea: Person = { id: "lea", name: "Lea Brandt" }
 const priya: Person = { id: "priya", name: "Priya Nair" }
 const people = [jonas, lea, priya]

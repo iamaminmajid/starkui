@@ -102,7 +102,7 @@ test("sums up the time away", () => {
   expect(screen.getByText("1 of them not fully checked")).toBeTruthy()
   expect(screen.getByText("Deadline passed 06:00")).toBeTruthy()
   expect(within(screen.getByRole("region", { name: "Needs you" })).getByText(/Nobody knows if this worked/)).toBeTruthy()
-  expect(screen.getByText("Not checked: the price")).toBeTruthy()
+  expect(screen.getByText("Not checked:").parentElement?.textContent).toBe("Not checked: the price")
   // Finished work stays folded, so the recap stays short.
   expect(screen.queryByText("Task good")).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "1 more done, with nothing left to check" }))

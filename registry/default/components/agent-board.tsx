@@ -293,7 +293,7 @@ function Row({ entry, now, heardUntil, live, extraMinutes, onAnswer, onGiveTime,
               <p className="text-muted-foreground">{agent.step ?? "Current step not known"}</p>
             )}
             {agent.unchecked && agent.unchecked.length > 0 && (
-              <p className="text-attention">Not checked: {agent.unchecked.join("; ")}</p>
+              <p className="text-attention"><span className="font-medium">Not checked:</span> {agent.unchecked.join("; ")}</p>
             )}
           </div>
         )}

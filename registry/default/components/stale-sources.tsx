@@ -300,10 +300,11 @@ function Passage({ source }: { source: DatedSource }) {
                   {text}
                 </del>
               ) : (
-                <ins key={index} className="rounded-sm bg-foreground/10 box-decoration-clone px-0.5 py-0.5 font-medium no-underline">
+                // The label stays outside the mark. Inside it, a line break after the label would leave an empty gray box.
+                <React.Fragment key={index}>
                   <span className="sr-only">Now: </span>
-                  {text}
-                </ins>
+                  <ins className="rounded-sm bg-foreground/10 box-decoration-clone px-0.5 py-0.5 font-medium no-underline">{text}</ins>
+                </React.Fragment>
               )
             )}
       </blockquote>

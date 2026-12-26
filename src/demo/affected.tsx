@@ -152,7 +152,7 @@ export function AffectedDemo({ instant = false, outcome, onOutcome, decisions, o
                 description={
                   count.open > 0
                     ? `${count.open} still to decide.`
-                    : `${count.leftOut > 0 ? `${plural(count.leftOut, "customer")} left out. ` : ""}The emails can’t be taken back.`
+                    : `${count.leftOut > 0 ? `${plural(count.leftOut, "customer")} left out. ` : ""}The emails can’t be undone.`
                 }
                 warning={
                   count.open === 0 &&

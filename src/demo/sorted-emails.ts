@@ -5,7 +5,7 @@ const folders = {
   Delivery: "Delivery is for parcels that are late, lost or on the way.",
   Refund: "Refund is for people who want their money back, whatever the reason.",
   Damaged: "Damaged is for things that arrived broken or with parts missing.",
-  Order: "Order is for changing or cancelling something before it ships.",
+  Order: "Order is for changing or canceling something before it ships.",
   Product: "Product is for questions before buying or about using something.",
 }
 

@@ -113,7 +113,7 @@ const cases: TestCase[] = [
     after: wrong("Yes, you can add a second card at checkout.", 1.8, "There is no such option"),
   },
   ...[
-    ["hours", "Opening hours", "When are you open?", "We answer Monday to Friday, 9:00 to 17:00."],
+    ["hours", "Opening hours", "When are you open?", "We answer Monday to Friday, 09:00 to 17:00."],
     ["return-label", "Lost return label", "I lost my return label.", "No problem, I’ve sent you a new one by email."],
     ["address", "Change the address before shipping", "Can I change my address?", "Yes, your order hasn’t shipped yet. What is the new address?"],
     ["assembly", "Assembly instructions", "I can’t find the instructions.", "Here they are as a PDF. Step 4 is the tricky one, so take your time there."],

@@ -196,7 +196,7 @@ function Person({ person, draft, writing, onWritingChange, onAsk }: PersonProps)
             {person.role && <span className="text-xs text-muted-foreground">{person.role}</span>}
           </div>
           <div className={small}>{person.because}</div>
-          {person.unchecked && !person.reply && <Warning>Not checked: {person.unchecked}</Warning>}
+          {person.unchecked && !person.reply && <Warning><span className="font-medium">Not checked:</span> {person.unchecked}</Warning>}
         </div>
         {asked ? (
           <span className="shrink-0 text-xs/5 text-muted-foreground">
@@ -215,7 +215,7 @@ function Person({ person, draft, writing, onWritingChange, onAsk }: PersonProps)
       {person.reply && (
         <div className="mt-2 animate-agent-in rounded-lg bg-muted px-3 py-2 motion-reduce:animate-none">
           <p className="wrap-anywhere whitespace-pre-wrap">{person.reply.text}</p>
-          {person.reply.checked !== true && <Warning className="mt-1">Not checked: only {person.name} says so.</Warning>}
+          {person.reply.checked !== true && <Warning className="mt-1"><span className="font-medium">Not checked:</span> only {person.name} says so.</Warning>}
         </div>
       )}
 

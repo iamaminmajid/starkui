@@ -47,7 +47,7 @@ const found: TrailFact[] = [
 ]
 
 const effects: Record<string, string> = {
-  door: "The van is planned for 8:00, two hours before anyone can open.",
+  door: "The van is planned for 08:00, two hours before anyone can open.",
   pallets: "3 pallets are on the loading list.",
   lift: "The driver comes alone, with no one to help carry.",
 }
@@ -75,7 +75,7 @@ const firstTime: Record<string, Start> = {
   },
   writing: {
     message:
-      "Tell Café Lindgren: The delivery moves to Thursday, 7 January. Van at 8:00 with 3 pallets. They can take at least 2 pallets. The lift works again. Ring Ines Lindgren half an hour before.",
+      "Tell Café Lindgren: The delivery moves to Thursday, 7 January. Van at 08:00 with 3 pallets. They can take at least 2 pallets. The lift works again. Ring Ines Lindgren half an hour before.",
     facts: { day: same("day"), door: null, pallets: { text: "They can take at least 2 pallets." }, lift: same("lift"), call },
   },
 }
@@ -164,7 +164,7 @@ export function TrailDemo({ instant = false }: { instant?: boolean }) {
     const got = trail.facts.find((fact) => fact.id === factId)?.received.booking
     return got && "text" in got && got.text === texts[factId as keyof typeof texts] ? got : null
   }
-  const van = `Thursday at ${knew("door") ? "10:15" : "8:00"}, ${knew("pallets") ? 2 : 3} pallets`
+  const van = `Thursday at ${knew("door") ? "10:15" : "08:00"}, ${knew("pallets") ? 2 : 3} pallets`
   const waiting = status === "waiting" || status === "failed"
 
   return (

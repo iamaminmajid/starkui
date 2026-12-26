@@ -113,10 +113,13 @@ function Change({ change, marked, onUndo }: ChangeProps) {
         </del>
       )}
       {words && (
-        <ins className="rounded-sm bg-foreground/9 box-decoration-clone px-0.5 py-0.5 no-underline">
+        <>
+          {/* Outside the mark, so a line break after it can't leave an empty gray box. */}
           <span className="sr-only select-none">Added: </span>
-          <Text text={words} start={start} marked={marked} />
-        </ins>
+          <ins className="rounded-sm bg-foreground/9 box-decoration-clone px-0.5 py-0.5 no-underline">
+            <Text text={words} start={start} marked={marked} />
+          </ins>
+        </>
       )}
       {lineBreakOnly && (
         <span className="text-muted-foreground select-none">

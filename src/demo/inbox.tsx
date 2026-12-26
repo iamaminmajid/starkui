@@ -36,7 +36,7 @@ export const demoRequests: DemoRequest[] = [
   {
     id: "address",
     title: "Move a delivery to 30 December",
-    detail: "Support, for Lena Fischer",
+    detail: "Support, for Ruth Fischer",
     risk: "low",
     undoable: true,
     unchecked: [],

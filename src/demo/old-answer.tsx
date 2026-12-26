@@ -159,6 +159,7 @@ export function OldAnswerDemo({ state, onStateChange, outcome, onOutcome }: OldA
                 description="Goes to Fjell Interiør in Oslo."
                 warning={next ? "The sources are still being checked." : open > 0 ? `${open} ${open === 1 ? "source needs" : "sources need"} you first.` : undefined}
                 approveLabel="Send"
+                shortcut
                 disabled={open > 0}
                 defaultStatus={outcome}
                 onReject={() => onOutcome("rejected")}

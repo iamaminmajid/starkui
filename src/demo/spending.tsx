@@ -75,7 +75,7 @@ export function useSpendingRun(onEnd: (outcome: "done" | "rejected") => void) {
     if (run.state !== "running") onEnd(run.state === "done" ? "done" : "rejected")
   }, [run.state])
 
-  return { run, setRun, working: run.started && run.state === "running" && !paused }
+  return { run, setRun, working: run.started && run.state === "running" && !paused, paused: run.started && paused }
 }
 
 type SpendingDemoProps = {
@@ -112,7 +112,7 @@ export function SpendingDemo({ run, onRunChange }: SpendingDemoProps) {
         <main className="flex min-h-0 flex-col">
           <div className="flex-1 overflow-auto px-4 pt-7 pb-5 md:px-6">
             <div className="mx-auto max-w-155">
-              <div className="mb-1.5 text-xs text-muted-foreground">Jonas in purchasing</div>
+              <div className="mb-1.5 text-xs text-muted-foreground">Amara in purchasing</div>
               <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
                 Are we paying too much for boxes? We need 4,000 a month. Please compare a few suppliers.
               </p>
@@ -135,6 +135,7 @@ export function SpendingDemo({ run, onRunChange }: SpendingDemoProps) {
             <SpendingLimit
               limit={run.limit}
               maxLimit={10}
+              currency="EUR"
               costs={costs}
               state={run.state}
               onLimitChange={async (limit) => {

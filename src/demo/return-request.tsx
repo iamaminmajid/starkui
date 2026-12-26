@@ -25,7 +25,7 @@ const play: Pick<DemoRun, "steps" | "sources" | "answer"> = {
     { id: "4", label: "Read the terms", detail: "9 of 10 pages", seconds: 21, failed: true },
   ],
   sources: [],
-  answer: "The help page and the terms give Jonas **different answers**, so I have not replied yet.",
+  answer: "The help page and the terms give Karl **different answers**, so I have not replied yet.",
 }
 
 const documents: [ConflictingDocument, ConflictingDocument] = [
@@ -60,14 +60,14 @@ const conflicts: DocumentConflict[] = [
         says: "30 days",
         text: "You have 30 days to change your mind.",
         after: "The time starts when your parcel arrives.",
-        leadsTo: "Jonas has 9 days left.",
+        leadsTo: "Karl has 9 days left.",
       },
       terms: {
         place: "Section 7.1",
         before: "The customer may withdraw from the purchase without giving a reason.",
         says: "14 days",
         text: "The withdrawal period is 14 days from delivery.",
-        leadsTo: "Jonas is 7 days late.",
+        leadsTo: "Karl is 7 days late.",
       },
     },
   },
@@ -106,7 +106,7 @@ const conflicts: DocumentConflict[] = [
         place: "Section 7.3",
         says: "The customer bears the cost",
         text: "The customer bears the cost of returning the goods.",
-        leadsTo: "Jonas pays €14.90.",
+        leadsTo: "Karl pays €14.90.",
       },
     },
   },
@@ -117,12 +117,12 @@ function replyFor(choice: DocumentChoice) {
   const all = whatCounts(conflicts, choice)
   const [days, built, shipping] = all
   if (all.some((item) => item.documentId === null))
-    return `I’ll answer Jonas with what you decided:\n\n${all.map((item) => `- **${item.question}** ${item.text}`).join("\n")}`
+    return `I’ll answer Karl with what you decided:\n\n${all.map((item) => `- **${item.question}** ${item.text}`).join("\n")}`
   if (days!.documentId === "terms")
-    return "I’ll tell Jonas that he **can’t send the chair back**. It came 21 days ago, and he had 14."
+    return "I’ll tell Karl that he **can’t send the chair back**. It came 21 days ago, and he had 14."
   if (built!.documentId === "terms")
-    return "I’ll tell Jonas that he **can’t send the chair back**, because he has already built it. He is still within the 30 days."
-  return `I’ll tell Jonas that he **can send the chair back** until 4 January, already built. ${
+    return "I’ll tell Karl that he **can’t send the chair back**, because he has already built it. He is still within the 30 days."
+  return `I’ll tell Karl that he **can send the chair back** until 4 January, already built. ${
     shipping!.documentId === "help" ? "We pay for it, so I’ll add a label." : "Sending it costs him €14.90."
   }`
 }
@@ -155,7 +155,7 @@ export function ReturnRequestDemo({ instant = false, choice: startChoice = noCho
   return (
     <main className="min-h-0 flex-1 px-4 pt-7 pb-5 md:overflow-auto md:px-6">
       <div className="mx-auto max-w-200">
-        <div className="mb-1.5 text-xs text-muted-foreground">Jonas Pohl by email</div>
+        <div className="mb-1.5 text-xs text-muted-foreground">Karl Pohl by email</div>
         <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
           The desk chair came on the 5th, but it’s too wide for my desk. I’ve already built it. Can I still send it back?
         </p>
@@ -163,7 +163,7 @@ export function ReturnRequestDemo({ instant = false, choice: startChoice = noCho
         <StreamingAnswer text={text} streaming={phase !== "ready"} />
         {phase === "ready" && (
           <ConflictingSources
-            title="Which document counts for Jonas?"
+            title="Which document counts for Karl?"
             reason="The help page is newer, but I can’t tell if anyone approved it or if it was meant to replace the terms."
             documents={documents}
             conflicts={conflicts.slice(0, found)}
@@ -182,13 +182,14 @@ export function ReturnRequestDemo({ instant = false, choice: startChoice = noCho
           <>
             <StreamingAnswer key={replyFor(choice)} text={replyFor(choice)} className="mt-6" />
             <ApprovalBar
-              title="Reply to Jonas"
+              title="Reply to Karl"
               description="By email, based on what you decided."
               warning="Page 10 of the terms was not read."
               approveLabel="Send"
+              shortcut
               runningTitle="Sending the reply"
               doneTitle="Reply sent"
-              rejectedText="Jonas did not get a reply."
+              rejectedText="Karl did not get a reply."
               defaultStatus={outcome}
               onApprove={() => wait(1000)}
               onReject={() => onOutcome?.("rejected")}

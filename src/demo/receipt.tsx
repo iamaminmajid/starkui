@@ -27,7 +27,7 @@ const ago = (days: number, time: string) => {
 const evidence: ReceiptEvidence[] = [
   {
     id: "email",
-    text: "The big lid arrived cracked, and Mira wrote one day after delivery.",
+    text: "The big lid arrived cracked, and Ida wrote one day after delivery.",
     source: { title: "Email", meta: "with 1 photo", excerpt: "“The box looked fine but the big lid is cracked right through.”" },
   },
   {
@@ -44,13 +44,13 @@ const evidence: ReceiptEvidence[] = [
 
 const details = [
   { label: "Amount", value: "€84.00" },
-  { label: "To", value: "Mira Osei, card ending 2207" },
-  { label: "Order", value: "#20871" },
+  { label: "To", value: "Ida Holm, card ending 2207" },
+  { label: "Order", value: "#20846" },
 ]
 
 const refund: Receipt = {
   id: "R-2041",
-  title: "Refund Mira Osei",
+  title: "Refund Ida Holm",
   agent: "Support",
   approval: { type: "person", name: "Lea Brandt", at: ago(2, "10:15") },
   reason: "€84 is over the limit of €50.",
@@ -69,13 +69,13 @@ const refundLater: LaterCheck[] = [
 const discount = receiptFromRun(
   {
     id: "discount",
-    title: "Give Priya Nair 10% off",
+    title: "Give Sana Malik 10% off",
     agent: "Support",
     startedAt: ago(2, "10:15"),
     outcome: "done",
     result: "The discount is on the account and ends in 30 days.",
   },
-  { id: "R-2038", details: [{ label: "Discount", value: "10% for 30 days" }, { label: "Customer", value: "Priya Nair" }] }
+  { id: "R-2038", details: [{ label: "Discount", value: "10% for 30 days" }, { label: "Customer", value: "Sana Malik" }] }
 )
 
 const invoice: Receipt = {
@@ -178,7 +178,7 @@ function MakeOne() {
       sources={evidence.map(({ id, source }) => ({ id, ...source!, excerpt: source!.excerpt, icon: icons[id] }))}
     >
       <p className="mb-5 max-w-prose text-sm/5.5 text-pretty">
-        Mira’s lid arrived cracked, and the agent wants to refund her. Open what you want to see, then decide. The receipt keeps what you opened.
+        Ida’s lid arrived cracked, and the agent wants to refund her. Open what you want to see, then decide. The receipt keeps what you opened.
       </p>
       <SourceList className="mb-5" />
       <ApprovalBar

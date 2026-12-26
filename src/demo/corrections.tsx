@@ -35,15 +35,15 @@ type Entry = [
 const entries: Entry[] = [
   ["1", 1, "Lena", "Refund Tomas Lind", "Refund amount", "€126.00", "€42.00", "part-refund", { note: "Only one of three boxes was broken." }],
   ["2", 2, "Jonas", "Reply to Ines Calder", "Delivery date", "It will arrive on Friday.", "I will write to you when the carrier confirms a date.", "promise", { sortedBy: "agent" }],
-  ["3", 4, "Lena", "Refund Priya Nair", "Refund amount", "€98.50", "€19.50", "part-refund", { sortedBy: "agent" }],
+  ["3", 4, "Lena", "Refund Sana Malik", "Refund amount", "€98.50", "€19.50", "part-refund", { sortedBy: "agent" }],
   ["4", 5, "Amara", "Invoice for Halden Logistics", "Recipient", "J. Brandt", "Anke Vogt", "contact"],
   ["5", 8, "Jonas", "Reply to Femi Adu", "Delivery date", "You will have it before the weekend.", "The carrier has not given a date yet.", "promise"],
   ["6", 8, "Jonas", "Reply to Femi Adu", "Apology", "", "Sorry about the wait.", null],
   ["7", 12, "Lena", "Refund Oskar Weil", "Refund amount", "€210.00", "€70.00", "part-refund", { workedAt: ago(15) }],
   ["8", 16, "Amara", "Reply to Noor Haddad", "Delivery date", "Your parcel arrives tomorrow.", "Your parcel left our warehouse today.", "promise"],
-  ["9", 20, "Lena", "Refund Mira Osei", "Refund amount", "€84.00", "€28.00", "part-refund"],
+  ["9", 20, "Lena", "Refund Elif Kaya", "Refund amount", "€84.00", "€28.00", "part-refund"],
   ["10", 22, "Jonas", "Reply to Ravi Menon", "Greeting", "Dear Mr. Menon,", "Hi Ravi,", "formal"],
-  ["11", 25, "Amara", "Reply to Sofia Brandt", "Greeting", "Dear Ms. Brandt,", "Hi Sofia,", "formal"],
+  ["11", 25, "Amara", "Reply to Sofia Berg", "Greeting", "Dear Ms. Berg,", "Hi Sofia,", "formal"],
   ["12", 27, "Lena", "Refund Jonah Pike", "Refund amount", "€150.00", "€50.00", "part-refund"],
 ]
 

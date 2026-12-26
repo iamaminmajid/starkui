@@ -8,15 +8,15 @@ import { cn } from "@/lib/utils"
 export const startCalls: ToolCallData[] = [
   {
     id: "order",
-    title: "Find order #20871",
+    title: "Find order #20846",
     tool: "orders.get",
     status: "done",
     seconds: 1,
     effect: { type: "read" },
-    input: { order_id: "20871" },
+    input: { order_id: "20846" },
     output: {
-      order_id: "20871",
-      customer: "Mira Osei",
+      order_id: "20846",
+      customer: "Ida Holm",
       item: "Storage jar with lid, large",
       total: "€84.00",
       delivered: "2026-12-19",
@@ -25,7 +25,7 @@ export const startCalls: ToolCallData[] = [
   },
   {
     id: "emails",
-    title: "Search the emails from Mira Osei",
+    title: "Search the emails from Ida Holm",
     tool: "mail.search",
     status: "done",
     seconds: 3,
@@ -58,7 +58,7 @@ export const startCalls: ToolCallData[] = [
     tool: "warehouse.reserve",
     status: "unanswered",
     seconds: 30,
-    input: { sku: "LID-L-02", quantity: 1, order_id: "20871" },
+    input: { sku: "LID-L-02", quantity: 1, order_id: "20846" },
   },
   {
     id: "phone",
@@ -72,13 +72,13 @@ export const startCalls: ToolCallData[] = [
   },
   {
     id: "send",
-    title: "Email Mira Osei",
+    title: "Email Ida Holm",
     tool: "mail.send",
     status: "running",
     input: {
       to: "mira.osei@example.com",
-      subject: "Your refund for order #20871",
-      body: "Hi Mira,\n\nSorry about the cracked lid. We refunded €84.00 to your card. It can take up to five days to show.\n\nThe support team",
+      subject: "Your refund for order #20846",
+      body: "Hi Ida,\n\nSorry about the cracked lid. We refunded €84.00 to your card. It can take up to five days to show.\n\nThe support team",
     },
   },
 ]

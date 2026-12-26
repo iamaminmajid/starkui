@@ -117,7 +117,7 @@ test("goes through the sample and moves on after Right", () => {
   expect(title()?.textContent).toBe("Email B")
   // Not a button, so a held Enter key can't check the next one.
   expect(document.activeElement).toBe(title())
-  screen.getByText("Nothing. The AI left no evidence for this one.")
+  screen.getByText("Nothing. The agent left no evidence for this one.")
   screen.getByText(/The orange part comes from 2 not checked yet/)
 })
 

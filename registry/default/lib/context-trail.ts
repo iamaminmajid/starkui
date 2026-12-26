@@ -33,7 +33,7 @@ export type TrailFact = {
    * the agent before it gave a reason. Leave the agent out when you don't know.
    */
   received: Record<string, FactReceived | { leftOut: string } | null>
-  /** What the loss led to, such as "The van comes at 8:00." */
+  /** What the loss led to, such as "The van comes at 08:00." */
   effect?: string
   /** Who said a loss is fine, by id of the agent where it happened. */
   accepted?: Record<string, string>

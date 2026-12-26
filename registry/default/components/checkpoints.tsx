@@ -23,7 +23,7 @@ const count = (amount: number, one: string, many = `${one}s`) => `${amount} ${am
 const looks = {
   no: { icon: Lock, tag: "Can’t be undone" },
   unknown: { icon: TriangleAlert, tag: "Not known if it can be undone" },
-  yes: { icon: Undo2, tag: "Can be put back" },
+  yes: { icon: Undo2, tag: "Can be undone" },
 }
 
 type EffectListProps = {
@@ -95,7 +95,7 @@ function Review({ plan, working, onCancel }: { plan: RewindPlan; working: boolea
         {stays.length + unknown.length === 0 && (
           <p className="text-[0.8125rem]/5 text-muted-foreground">
             {undoes.length > 0
-              ? "Everything the agent recorded can be put back."
+              ? "Everything the agent recorded can be undone."
               : "The agent recorded no changes outside this run."}
           </p>
         )}

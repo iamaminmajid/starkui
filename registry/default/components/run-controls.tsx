@@ -41,7 +41,7 @@ const stepStatus: Record<RunControlStep["status"], string> = {
   interrupted: "cut off",
 }
 
-const undoText = { yes: "Can be taken back", no: "Can’t be taken back", unknown: "Not known if it can be taken back" }
+const undoText = { yes: "Can be undone", no: "Can’t be undone", unknown: "Not known if it can be undone" }
 
 function EffectText({ effect }: { effect: KnownEffect }) {
   const unsure = effect.happened === "unknown" && !effect.underway
@@ -202,7 +202,7 @@ export type RunControlsProps = Omit<React.ComponentProps<"div">, "children" | "t
   onRetry?: (request: RetryRequest) => void | Promise<unknown>
 }
 
-/** Pause, resume, stop or retry a run, next to what it has already done and what can't be taken back. */
+/** Pause, resume, stop or retry a run, next to what it has already done and what can't be undone. */
 export function RunControls({ state, steps, onPause, onResume, onStop, onRetry, className, ...props }: RunControlsProps) {
   const root = React.useRef<HTMLDivElement>(null)
   const nextId = React.useRef(0)
@@ -340,7 +340,7 @@ export function RunControls({ state, steps, onPause, onResume, onStop, onRetry, 
                 {count(effects.happened, "thing")} already done
                 {effects.permanent > 0 && (
                   <>
-                    , <span className="font-medium text-foreground">{effects.permanent} can’t be taken back</span>
+                    , <span className="font-medium text-foreground">{effects.permanent} can’t be undone</span>
                   </>
                 )}
                 .{" "}

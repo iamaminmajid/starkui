@@ -27,7 +27,7 @@ export type LoggedAction = {
   /** What the agent could not check before it did this. */
   doubt?: string
   undo: UndoOption
-  /** What undoing puts back, such as "The refund is cancelled." */
+  /** What undoing puts back, such as "The refund is canceled." */
   restores?: string
   /** What stays even after undoing. An empty list means nothing does. Leave it out if you don't know. */
   stays?: string[]

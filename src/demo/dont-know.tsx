@@ -29,12 +29,12 @@ export const startAnswer: DontKnowAnswer = {
   ],
   people: [
     {
-      id: "jonas",
-      name: "Jonas Weber",
+      id: "nils",
+      name: "Nils Weber",
       role: "Account manager",
       because: "Signed the current agreement.",
       unchecked: "may be away until 5 January.",
-      contact: "jonas.weber@example.com",
+      contact: "nils.weber@example.com",
     },
     { id: "lea", name: "Lea Brandt", role: "Head of sales", because: "Has to approve every discount over 5%.", contact: "lea.brandt@example.com" },
   ],
@@ -77,14 +77,14 @@ export function useDontKnow() {
   const waitingFor = people.find((person) => person.asked && !person.reply)?.name
   const replied = people.find((person) => person.reply)?.name
 
-  // Jonas replies a few seconds after he was asked. Lea doesn't.
-  const jonasAsked = people.some((person) => person.id === "jonas" && person.asked && !person.reply)
+  // Nils replies a few seconds after he was asked. Lea doesn't.
+  const nilsAsked = people.some((person) => person.id === "nils" && person.asked && !person.reply)
   useEffect(() => {
-    if (!jonasAsked) return
+    if (!nilsAsked) return
     const reply = { text: "Yes, until the end of March. We agreed on the phone, the paper is still with them." }
-    const timer = setTimeout(() => setState((all) => changePerson(all, "jonas", { reply })), 5000)
+    const timer = setTimeout(() => setState((all) => changePerson(all, "nils", { reply })), 5000)
     return () => clearTimeout(timer)
-  }, [jonasAsked])
+  }, [nilsAsked])
 
   return { state, setState, waitingFor, replied }
 }
@@ -111,7 +111,7 @@ export function DontKnowDemo({ instant = false, state, onStateChange, onSolved }
       <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_19.75rem]">
         <main className="relative min-h-0 overflow-auto px-4 pt-7 pb-10 md:px-6">
           <div className="mx-auto max-w-155">
-            <div className="mb-1.5 text-xs text-muted-foreground">You asked</div>
+            <div className="mb-1.5 text-xs text-muted-foreground">You</div>
             <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
               I’m writing the January invoice for Halden. Do they still get 8% off?
             </p>

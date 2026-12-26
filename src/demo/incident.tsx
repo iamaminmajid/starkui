@@ -37,7 +37,7 @@ export const startIncident: Incident = {
       count: 23,
       items: [
         { id: "1", label: "Halden Logistics", detail: "€640.00" },
-        { id: "2", label: "Priya Nair", detail: "€84.00" },
+        { id: "2", label: "Ravi Menon", detail: "€84.00" },
         { id: "3", label: "Café Morgenrot", detail: "€312.50" },
         { id: "4", label: "Tomás Rey", detail: "€126.00" },
       ],
@@ -52,7 +52,7 @@ export const startIncident: Incident = {
     {
       id: "transfer",
       label: "Customers who pay by bank transfer",
-      detail: "The bank sends its list tomorrow at 8:00. Until then I can’t see if they paid twice.",
+      detail: "The bank sends its list tomorrow at 08:00. Until then I can’t see if they paid twice.",
       state: "unknown",
     },
     {
@@ -123,7 +123,7 @@ export function IncidentDemo({ incident, onIncidentChange, onClosed }: IncidentD
         }}
         onCheckStop={async (stop) => {
           await wait(1400)
-          setStop(stop, "The provider confirmed it just now. No money was taken.", "The provider confirmed the 4 cancelled charges")
+          setStop(stop, "The provider confirmed it just now. No money was taken.", "The provider confirmed the 4 canceled charges")
         }}
         onEffectChange={async (effect, state) => {
           await wait(500)

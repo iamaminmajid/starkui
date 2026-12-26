@@ -151,7 +151,7 @@ function Row({ item, now, since, timeZone, onOpen, onActive }: RowProps) {
             )}
             {unchecked.map((text) => (
               <span key={text} className="block text-[0.8125rem]/5 text-pretty text-attention">
-                Not checked: {text}
+                <span className="font-medium">Not checked:</span> {text}
               </span>
             ))}
           </span>

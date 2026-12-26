@@ -215,6 +215,7 @@ export function TeamDemo({ instant, checked, onCheckedChange, outcome, onOutcome
                 : undefined
             }
             approveLabel="Book"
+            shortcut
             runningTitle="Booking Nordfracht"
             doneTitle="Nordfracht booked"
             onApprove={() => wait(1200)}

@@ -7,7 +7,6 @@ import type { AgentAnswer } from "@/registry/default/components/agent-question"
 import { ApprovalBar, type ApprovalStatus } from "@/registry/default/components/approval-bar"
 import { DraftReview } from "@/registry/default/components/draft-review"
 import type { HandoffStatus } from "@/registry/default/components/human-handoff"
-import { RunGroup, RunItem, RunList } from "@/registry/default/components/run-list"
 import { SourceList, SourcesProvider } from "@/registry/default/components/sources"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { whyAsked } from "@/registry/default/lib/agent-permissions"
@@ -51,6 +50,7 @@ import { ReceiptDemo } from "@/demo/receipt"
 import { RecapDemo } from "@/demo/recap"
 import { runs, type DemoRun } from "@/demo/runs"
 import { SecondOpinionDemo } from "@/demo/second-opinion"
+import { Sidebar, type SidebarRun } from "@/demo/sidebar"
 import { SteerDemo } from "@/demo/steer"
 import { SpendingDemo, spendingRun, spendingStart, useSpendingRun } from "@/demo/spending"
 import { TeamDemo, teamRun } from "@/demo/team"
@@ -73,29 +73,60 @@ const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, 
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
-  recap: { label: "Away recap", title: "While you were away", icon: CalendarClock },
-  inbox: { label: "Approvals", title: "Waiting for your approval", icon: Inbox },
-  board: { label: "Agent board", title: "Agents running now", icon: Activity },
-  queue: { label: "Task queue", title: "What agents do next", icon: ListOrdered },
-  history: { label: "Run history", title: "Run history", icon: History },
-  receipt: { label: "Decision receipt", title: "Decision receipt", icon: ReceiptText },
-  tools: { label: "Tool calls", title: "What the agent did for Mira Osei", icon: Wrench },
-  dryRun: { label: "Dry run", title: "Try it on test data first", icon: TestTubeDiagonal },
-  controls: { label: "Run controls", title: "Move deliveries to 29 December", icon: Pause },
-  steer: { label: "Steering", title: "Order storage sets", icon: NotebookPen },
-  disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", icon: Split },
-  assumptions: { label: "Assumptions", title: "Two more people for the warehouse", icon: CircleDashed },
-  trail: { label: "Context trail", title: "Move a delivery for Café Lindgren", icon: Waypoints },
-  checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", icon: Undo2 },
-  undo: { label: "Undo log", title: "What can still be undone", icon: Timer },
-  profile: { label: "Agent profile", title: "Agent profile", icon: Bot },
-  corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
-  memory: { label: "Memory", title: "What the agent remembers", icon: Bookmark },
-  tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
-  spot: { label: "Spot check", title: "Emails the agent sorted last week", icon: SearchCheck },
-  permissions: { label: "Permissions", title: "What agents may do", icon: ShieldCheck },
+  recap: { label: "Away recap", title: "While you were away", component: "Away Recap", icon: CalendarClock },
+  inbox: { label: "Approvals", title: "Waiting for your approval", component: "Approval Inbox", icon: Inbox },
+  board: { label: "Agent board", title: "Agents running now", component: "Agent Board", icon: Activity },
+  queue: { label: "Task queue", title: "What agents do next", component: "Task Queue", icon: ListOrdered },
+  history: { label: "Run history", title: "Run history", component: "Run History", icon: History },
+  receipt: { label: "Decision receipt", title: "Decision receipt", component: "Decision Receipt", icon: ReceiptText },
+  tools: { label: "Tool calls", title: "What the agent did for Ida Holm", component: "Tool Call", icon: Wrench },
+  dryRun: { label: "Dry run", title: "Try it on test data first", component: "Dry Run", icon: TestTubeDiagonal },
+  controls: { label: "Run controls", title: "Move deliveries to 29 December", component: "Run Controls", icon: Pause },
+  steer: { label: "Steering", title: "Order storage sets", component: "Steer Run", icon: NotebookPen },
+  disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", component: "Agents Disagree", icon: Split },
+  assumptions: { label: "Assumptions", title: "Two more people for the warehouse", component: "Assumptions", icon: CircleDashed },
+  trail: { label: "Context trail", title: "Move a delivery for Café Lindgren", component: "Context Trail", icon: Waypoints },
+  checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", component: "Checkpoints", icon: Undo2 },
+  undo: { label: "Undo log", title: "What can still be undone", component: "Undo Log", icon: Timer },
+  profile: { label: "Agent profile", title: "Agent profile", component: "Agent Profile", icon: Bot },
+  corrections: { label: "Corrections", title: "What people corrected", component: "Corrections Log", icon: ListChecks },
+  memory: { label: "Memory", title: "What the agent remembers", component: "Memory Review", icon: Bookmark },
+  tests: { label: "Test results", title: "Test a new support prompt", component: "Test Results", icon: FlaskConical },
+  spot: { label: "Spot check", title: "Emails the agent sorted last week", component: "Spot Check", icon: SearchCheck },
+  permissions: { label: "Permissions", title: "What agents may do", component: "Agent Permissions", icon: ShieldCheck },
 }
 type Page = keyof typeof pages
+
+const pageGroups: { label: string; ids: Page[] }[] = [
+  { label: "Right now", ids: ["recap", "inbox", "board", "queue", "controls", "steer"] },
+  { label: "Check the work", ids: ["disagree", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
+  { label: "Look back", ids: ["history", "receipt", "checkpoints", "undo"] },
+  { label: "Your agents", ids: ["profile", "permissions", "memory", "corrections"] },
+]
+
+/** The component each run is there to show, so it can be found by name. */
+const runComponents: Record<string, string> = {
+  refund: "Approval Bar",
+  email: "Draft Review",
+  seats: "Sources",
+  [documentRun.id]: "Document Check",
+  [customerUpdate.id]: "Record Changes",
+  [questionRun.id]: "Agent Question",
+  [handoffRun.id]: "Human Handoff",
+  [teamRun.id]: "Agent Team",
+  [collisionRun.id]: "Collision Warning",
+  [returnRun.id]: "Conflicting Sources",
+  [claimsRun.id]: "Claim Check",
+  [numbersRun.id]: "Number Trace",
+  [incidentRun.id]: "Incident View",
+  [planRun.id]: "Plan Review",
+  [accessRun.id]: "Access Request",
+  [spendingRun.id]: "Spending Limit",
+  [dontKnowRun.id]: "I Don’t Know",
+  [priceRun.id]: "Affected List",
+  [quoteRun.id]: "Stale Sources",
+  [twoPersonRun.id]: "Two-Person Approval",
+}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -145,11 +176,12 @@ export function App() {
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
+  // index.html picks the theme before the page shows. Read after rendering, so this also works on a server.
+  const [dark, setDark] = useState(false)
+  useEffect(() => setDark(document.documentElement.classList.contains("dark")), [])
   // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request, the box suppliers, the unanswered question, the Team price, the Oslo quote or the Nordfracht payment are open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
-  const handled = allRuns.filter((item) => outcomes[item.id])
 
   const select = (id: string) => {
     setSeen((ids) => [...ids, currentId])
@@ -187,70 +219,48 @@ export function App() {
 
   const incidentFacts = readIncident(incident)
 
-  const item = (entry: (typeof allRuns)[number]) => {
+  const sidebarRun = (entry: (typeof allRuns)[number]): SidebarRun => {
     const outcome = outcomes[entry.id]
-    return (
-      <RunItem
-        key={entry.id}
-        title={entry.title}
-        detail={entry.detail}
-        status="attention"
-        {...(outcome && outcomeItems[outcome])}
-        {...(entry.id === handoffRun.id && handoffStatus === "returned" && { detail: "Given back to the agent", status: "working" })}
-        {...(entry.id === collisionRun.id && collisionDecision && !outcome && { detail: "Working in your order", status: "working" })}
-        {...(entry.id === planRun.id && isPlanWorking(plan) && !outcome && { detail: "Working on your plan", status: "working" })}
-        {...(entry.id === accessRun.id && access.grant && !access.grant.ended && { detail: "Has access for now", status: "working" })}
-        {...(entry.id === accessRun.id && outcome && access.grant?.ended && access.grant.ended.reason !== "task" && { detail: "Stopped early", status: "stopped" })}
-        {...(entry.id === dontKnowRun.id && !outcome && dontKnow.replied && { detail: `${dontKnow.replied} replied` })}
-        {...(entry.id === dontKnowRun.id && !outcome && !dontKnow.replied && dontKnow.waitingFor && { detail: `Waiting for ${dontKnow.waitingFor}`, status: "working" })}
-        {...(entry.id === spendingRun.id && spending.working && { detail: "Working", status: "working" })}
-        {...(entry.id === spendingRun.id && spending.run.state === "stopped" && { detail: "Stopped by you" })}
-        {...(entry.id === incidentRun.id && incidentFacts.state === "stopped" && {
-          // Closed is not the same as solved, so it keeps saying what is left.
-          detail: `${outcome ? "Closed" : "Stopped"}${incidentFacts.openCount > 0 ? `, ${incidentFacts.openCount} still open` : ""}`,
-        })}
-        active={!page && entry.id === currentId}
-        onClick={() => (page || entry.id !== currentId) && select(entry.id)}
-      />
-    )
+    return {
+      id: entry.id,
+      title: entry.title,
+      component: runComponents[entry.id] ?? "",
+      handled: outcome !== undefined,
+      detail: entry.detail,
+      status: "attention",
+      ...(outcome && outcomeItems[outcome]),
+      ...(entry.id === handoffRun.id && handoffStatus === "returned" && { detail: "Given back to the agent", status: "working" }),
+      ...(entry.id === collisionRun.id && collisionDecision && !outcome && { detail: "Working in your order", status: "working" }),
+      ...(entry.id === planRun.id && isPlanWorking(plan) && !outcome && { detail: "Working on your plan", status: "working" }),
+      ...(entry.id === accessRun.id && access.grant && !access.grant.ended && { detail: "Has access for now", status: "working" }),
+      ...(entry.id === accessRun.id && outcome && access.grant?.ended && access.grant.ended.reason !== "task" && { detail: "Stopped early", status: "stopped" }),
+      ...(entry.id === dontKnowRun.id && !outcome && dontKnow.replied && { detail: `${dontKnow.replied} replied` }),
+      ...(entry.id === dontKnowRun.id && !outcome && !dontKnow.replied && dontKnow.waitingFor && { detail: `Waiting for ${dontKnow.waitingFor}`, status: "working" }),
+      ...(entry.id === spendingRun.id && spending.working && { detail: "Working", status: "working" }),
+      ...(entry.id === spendingRun.id && spending.paused && { detail: "Paused at the limit" }),
+      ...(entry.id === spendingRun.id && spending.run.state === "stopped" && { detail: "Stopped by you" }),
+      ...(entry.id === incidentRun.id && incidentFacts.state === "stopped" && {
+        // Closed is not the same as solved, so it keeps saying what is left.
+        detail: `${outcome ? "Closed" : "Stopped"}${incidentFacts.openCount > 0 ? `, ${incidentFacts.openCount} still open` : ""}`,
+      }),
+    }
   }
+  const title = page ? pages[page].title : allRuns.find((entry) => entry.id === currentId)?.title
+  const component = page ? pages[page].component : runComponents[currentId]
 
   return (
     <div className="md:grid md:h-dvh md:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <aside className="relative p-2.5 md:overflow-auto md:pt-4.5">
-        <div className="mb-5 flex items-center gap-2.5 px-2.5 text-sm font-semibold max-md:mb-3 max-md:pt-1.5">
-          <span className="grid size-5 place-items-center rounded-md bg-foreground">
-            <span className="size-2 rounded-full bg-background" />
-          </span>
-          Agent UI
-        </div>
-        <RunList>
-          {open.length > 0 && <RunGroup label="Needs you">{open.map(item)}</RunGroup>}
-          {handled.length > 0 && <RunGroup label="Handled">{handled.map(item)}</RunGroup>}
-        </RunList>
-        <nav aria-label="More" className="mt-4">
-          {(Object.keys(pages) as Page[]).map((id) => {
-            const { label, icon: Icon } = pages[id]
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-current={page === id ? "page" : undefined}
-                onClick={() => openPage(id)}
-                className={cn(
-                  "flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2 text-left text-sm font-medium transition-colors hover:bg-foreground/4",
-                  page === id && "border-border bg-background shadow-xs hover:bg-background"
-                )}
-              >
-                <Icon className="size-4 stroke-[1.75] text-muted-foreground" /> {label}
-              </button>
-            )
-          })}
-        </nav>
-      </aside>
+      <Sidebar
+        runs={allRuns.map(sidebarRun)}
+        pageGroups={pageGroups.map(({ label, ids }) => ({ label, pages: ids.map((id) => ({ id, ...pages[id] })) }))}
+        activeId={page ?? currentId}
+        onOpenRun={select}
+        onOpenPage={(id) => openPage(id as Page)}
+      />
       <div className="m-2 flex min-w-0 flex-col overflow-hidden rounded-2xl max-md:overflow-clip border bg-background shadow-xs max-md:mt-0 md:ml-0">
         <header className="flex h-13 shrink-0 items-center gap-1 border-b pr-3 pl-5.5">
-          <h1 className="mr-auto truncate text-sm font-semibold">{page ? pages[page].title : allRuns.find((entry) => entry.id === currentId)?.title}</h1>
+          <h1 className="truncate max-md:mr-auto text-sm font-semibold">{title}</h1>
+          <span className="mr-auto ml-1.5 shrink-0 text-[0.8125rem] text-muted-foreground max-md:hidden">{component?.toLowerCase() !== title?.toLowerCase() && component}</span>
           <button
             type="button"
             className={cn(tool, page && "hidden")}

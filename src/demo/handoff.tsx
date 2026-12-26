@@ -33,7 +33,7 @@ const handoff: Handoff = {
     },
   ],
   changes: [
-    { id: "reply", label: "Told Tomas we are looking into it", detail: "Email, today at 9:14" },
+    { id: "reply", label: "Told Tomas we are looking into it", detail: "Email, today at 09:14" },
     { id: "hold", label: "Paused the reminder for his open invoice", detail: "Until 9 January" },
   ],
   known: [

@@ -12,7 +12,7 @@ const minutesAgo = (minutes: number) => new Date(openedAt - minutes * 60_000)
 const waiting: Record<string, { minutes: number; about?: string }> = {
   hold: { minutes: 95, about: "Tom Reyes moved last week, and the parcel has his old address." },
   email: { minutes: 26, about: "It is about the closed Hamburg depot." },
-  address: { minutes: 50, about: "Lena Fischer is away on the 29th and asked for one day later." },
+  address: { minutes: 50, about: "Ruth Fischer is away on the 29th and asked for one day later." },
   note: { minutes: 40, about: "Ana Duarte asked for the parcel to be left with a neighbor." },
   reminders: { minutes: 70, about: "Norde Studio paid today. The bank needs a few days to show it." },
   refund: { minutes: 4, about: "For Mira Osei." },

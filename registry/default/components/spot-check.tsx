@@ -17,9 +17,9 @@ export type SpotCheckItem = {
   title: string
   /** Such as the time or the sender. */
   meta?: string
-  /** What the AI was given. */
+  /** What the agent was given. */
   input?: React.ReactNode
-  /** What the AI did with it. */
+  /** What the agent did with it. */
   output: React.ReactNode
   /** What a person can compare it with. Use null if there is nothing, and the person is told so. */
   evidence?: React.ReactNode
@@ -229,9 +229,9 @@ function Card({ item, position, check, locked, headingRef, noteRef, onVerdict, o
         </div>
         <dl className="mt-3 space-y-3 text-sm/5.5">
           {item.input && part("What came in", item.input)}
-          {part("What the AI did", item.output, true)}
+          {part("What the agent did", item.output, true)}
           {item.evidence !== undefined &&
-            part("Compare with", item.evidence ?? <span className="text-attention">Nothing. The AI left no evidence for this one.</span>)}
+            part("Compare with", item.evidence ?? <span className="text-attention">Nothing. The agent left no evidence for this one.</span>)}
         </dl>
       </div>
       {(!locked || check) && (
@@ -295,7 +295,7 @@ function Card({ item, position, check, locked, headingRef, noteRef, onVerdict, o
   )
 }
 
-/** A person checks a random sample of what the AI did, and sees what that says about all of it. */
+/** A person checks a random sample of what the agent did, and sees what that says about all of it. */
 export function SpotCheck({
   items,
   total,

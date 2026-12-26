@@ -46,8 +46,8 @@ const startMemories: Memory[] = [
     learnedAt: ago(12),
     sources: [
       { id: "1", title: "Order HL-231", meta: day(40), excerpt: "Delivery note: “Please come early, before 10.”" },
-      { id: "2", title: "Order HL-240", meta: day(26), excerpt: "Delivered at 9:20. No note from the customer." },
-      { id: "3", title: "Order HL-252", meta: day(12), excerpt: "Delivered at 9:45. No note from the customer." },
+      { id: "2", title: "Order HL-240", meta: day(26), excerpt: "Delivered at 09:20. No note from the customer." },
+      { id: "3", title: "Order HL-252", meta: day(12), excerpt: "Delivered at 09:45. No note from the customer." },
     ],
     used: { runs: 3, lastAt: ago(5) },
   },

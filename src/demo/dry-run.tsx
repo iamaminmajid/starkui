@@ -23,26 +23,26 @@ const startDryRun: DryRunState = {
 const copy = "Copy of your customers from 24 December"
 
 // Made-up results. A real app runs the action against its own test systems.
-const plans: Record<string, { email: string; name: string; cancelled: DryRunEffect[]; refund: string; refused?: string }> = {
+const plans: Record<string, { email: string; name: string; canceled: DryRunEffect[]; refund: string; refused?: string }> = {
   card: {
     email: "test-card@example.com",
     name: "Ada",
-    cancelled: [{ type: "change", label: "Starter plan", before: "Active", after: "Cancelled" }],
+    canceled: [{ type: "change", label: "Starter plan", before: "Active", after: "Canceled" }],
     refund: "€4.80",
   },
   expired: {
     email: "test-expired@example.com",
     name: "Ben",
-    cancelled: [{ type: "change", label: "Starter plan", before: "Active", after: "Cancelled" }],
+    canceled: [{ type: "change", label: "Starter plan", before: "Active", after: "Canceled" }],
     refund: "€8.00",
     refused: "The card expired in October, so the refund was refused.",
   },
   two: {
     email: "test-two@example.com",
     name: "Cleo",
-    cancelled: [
-      { type: "change", label: "Starter plan", before: "Active", after: "Cancelled" },
-      { type: "change", label: "Team plan", before: "Active", after: "Cancelled" },
+    canceled: [
+      { type: "change", label: "Starter plan", before: "Active", after: "Canceled" },
+      { type: "change", label: "Team plan", before: "Active", after: "Canceled" },
     ],
     refund: "€31.50",
   },
@@ -50,7 +50,7 @@ const plans: Record<string, { email: string; name: string; cancelled: DryRunEffe
 
 function stepsFor(caseId: string, order: Order): DryRunStep[] {
   const plan = plans[caseId]!
-  const cancel: DryRunStep = { id: "cancel", label: "Cancel the subscription", status: "worked", standIn: copy, effects: plan.cancelled }
+  const cancel: DryRunStep = { id: "cancel", label: "Cancel the subscription", status: "worked", standIn: copy, effects: plan.canceled }
   const refund: DryRunStep = {
     id: "refund",
     label: "Refund the unused days",

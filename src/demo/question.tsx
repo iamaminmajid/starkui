@@ -17,7 +17,7 @@ export const questionRun = {
   detail: "Support, 12 min ago",
 }
 
-const from = "Lena Moser by email"
+const from = "Hanna Moser by email"
 const message =
   "I’m away from the 28th. Please send my order to my sister Ilse in Graz instead. It’s her birthday present, so it should be there by the 31st."
 
@@ -29,7 +29,7 @@ const start: Playable = {
     { id: "4", label: "Asked the depot to hold the parcel", detail: "no answer yet", seconds: 40, failed: true, source: "depot" },
   ],
   answer:
-    "Lena’s parcel left the warehouse this morning, addressed to Vienna. [[order]] It can still get to her sister either on time or for free, but not both. [[carrier]]",
+    "Hanna’s parcel left the warehouse this morning, addressed to Vienna. [[order]] It can still get to her sister either on time or for free, but not both. [[carrier]]",
   sources: [
     { id: "email", title: "Email", meta: "Today", icon: <Mail />, excerpt: <>“It should be there <strong>by the 31st</strong>.”</> },
     { id: "order", title: "Order #20904", meta: "Today", icon: <Package />, excerpt: <><strong>Picked up at 07:40.</strong> One storage set, €129.00, to Vienna.</> },
@@ -46,7 +46,7 @@ const options: AgentQuestionOption[] = [
     steps: [
       { label: "Send a new storage set to Ilse in Graz" },
       { label: "Ask the depot to return the first parcel" },
-      { label: "Tell Lena the new date" },
+      { label: "Tell Hanna the new date" },
     ],
     unchecked: "if the first parcel can still be stopped. If not, both arrive.",
     suggestedBecause: "it is the only way to be there by the 31st.",
@@ -55,15 +55,15 @@ const options: AgentQuestionOption[] = [
     id: "redirect",
     label: "Redirect the parcel",
     outcome: "Arrives 4 January, after the birthday. Free.",
-    steps: [{ label: "Change the address to Graz" }, { label: "Tell Lena it will be late" }],
+    steps: [{ label: "Change the address to Graz" }, { label: "Tell Hanna it will be late" }],
   },
   {
     id: "cancel",
     label: "Cancel the order",
-    outcome: "Lena gets €129.00 back and buys a present somewhere else.",
+    outcome: "Hanna gets €129.00 back and buys a present somewhere else.",
     steps: [
       { label: "Ask the depot to return the parcel" },
-      { label: "Tell Lena the order is canceled" },
+      { label: "Tell Hanna the order is canceled" },
       { label: "Refund €129.00", asksFirst: true },
     ],
   },
@@ -85,7 +85,7 @@ const followUps: Record<string, FollowUp> = {
     steps: [
       { id: "send", label: "Sent a new storage set to Graz", detail: "#20911", seconds: 9, source: "second" },
       stopParcel,
-      { id: "tell", label: "Told Lena the new date", seconds: 6 },
+      { id: "tell", label: "Told Hanna the new date", seconds: 6 },
     ],
     answer:
       "The new parcel reaches Ilse on **30 December**. [[second]]\n\nThe first one may still arrive in Vienna, because the depot has not confirmed the return. [[return]]",
@@ -97,16 +97,16 @@ const followUps: Record<string, FollowUp> = {
   redirect: {
     steps: [
       { id: "change", label: "Changed the address to Graz", seconds: 8, source: "changed" },
-      { id: "tell", label: "Told Lena it will be late", seconds: 6 },
+      { id: "tell", label: "Told Hanna it will be late", seconds: 6 },
     ],
-    answer: "The parcel is on its way to Graz and arrives on **4 January**. Lena knows that it misses the birthday. [[changed]]",
+    answer: "The parcel is on its way to Graz and arrives on **4 January**. Hanna knows that it misses the birthday. [[changed]]",
     sources: [
       { id: "changed", title: "Address change", meta: "Now", icon: <Truck />, excerpt: <>Confirmed by the carrier. <strong>Arrives 4 January.</strong></> },
     ],
   },
   cancel: {
-    steps: [stopParcel, { id: "tell", label: "Told Lena the order is canceled", seconds: 6 }],
-    answer: "Lena knows that the order is canceled. The depot has not confirmed that the parcel is coming back. [[return]]",
+    steps: [stopParcel, { id: "tell", label: "Told Hanna the order is canceled", seconds: 6 }],
+    answer: "Hanna knows that the order is canceled. The depot has not confirmed that the parcel is coming back. [[return]]",
     sources: [stopSource],
     refund: true,
   },
@@ -213,9 +213,10 @@ function FollowUpView({ followUp, instant, outcome, onSources, onOutcome }: Foll
           description="To the original card. Can’t be undone."
           warning="Check that the parcel is coming back."
           approveLabel="Refund"
+          shortcut
           runningTitle="Refunding €129.00"
           doneTitle="€129.00 refunded"
-          rejectedText="The order is still canceled, but Lena did not get her money back."
+          rejectedText="The order is still canceled, but Hanna did not get her money back."
           defaultStatus={outcome}
           onApprove={() => wait(1200)}
           onReject={() => onOutcome("rejected")}

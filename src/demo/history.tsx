@@ -74,7 +74,7 @@ export const recent: PastRun[] = [
   },
   {
     id: "discount",
-    title: "Give Priya Nair 10% off",
+    title: "Give Sana Malik 10% off",
     agent: "Support",
     startedAt: ago(2, "10:15"),
     seconds: 22,

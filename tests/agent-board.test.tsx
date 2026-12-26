@@ -94,7 +94,7 @@ test("finds agents that wait for each other or for one that is gone", () => {
 test("shows what was not checked on every kind of agent", () => {
   const unchecked = ["the stock"]
   render(<AgentBoard agents={[agent("a", { unchecked }), agent("b", { unchecked, asks: asks(5) })]} updatedAt={now} now={now} />)
-  expect(row("a").getByText("Not checked: the stock")).toBeTruthy()
+  expect(row("a").getByText("Not checked:").parentElement?.textContent).toBe("Not checked: the stock")
   expect(row("b").getByText("the stock", { exact: false })).toBeTruthy()
 })
 
