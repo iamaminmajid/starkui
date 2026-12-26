@@ -151,7 +151,7 @@ test("shows why a request went somewhere, and what is not certain", async () => 
   expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Sender 1" }))
   expect(screen.getByText("They want money back.")).toBeTruthy()
   expect(document.querySelector("mark")!.textContent).toBe("charged twice")
-  expect(screen.getByText("Not checked: the date")).toBeTruthy()
+  expect(screen.getByText("Not checked:").parentElement!.textContent).toBe("Not checked: the date")
   expect(screen.getByText(/went by “broken”, but the request doesn’t say that/)).toBeTruthy()
   fireEvent.keyDown(document.activeElement!, { key: "Escape" })
   expect(document.activeElement).toBe(button(/^Sender 1/))

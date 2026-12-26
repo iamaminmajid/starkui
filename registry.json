@@ -585,6 +585,19 @@
       ]
     },
     {
+      "name": "request-sorting",
+      "type": "registry:component",
+      "title": "Request Sorting",
+      "description": "Mail, chats and tickets come in live, and an agent sends each one to the right team: why it went there, what it was not sure about, and what may be in the wrong place.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/request-sorting.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/request-sorting.ts", "type": "registry:lib" },
+        { "path": "registry/default/lib/request-sorting-rails.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-org-chart",
       "type": "registry:component",
       "title": "Agent Org Chart",

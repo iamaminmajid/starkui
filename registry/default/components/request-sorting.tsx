@@ -536,7 +536,11 @@ export function RequestSorting({
               ))}
             </ol>
           )}
-          {doubts.length > 0 && <p className="text-attention">Not checked: {doubts.join("; ")}</p>}
+          {doubts.length > 0 && (
+            <p className="text-attention">
+              <b className="font-semibold">Not checked:</b> {doubts.join("; ")}
+            </p>
+          )}
           {missing.length > 0 && (
             <p className="text-attention">
               {sorter} went by {missing.map((word) => `“${word}”`).join(", ")}, but the request doesn’t say that.
@@ -757,7 +761,7 @@ export function RequestSorting({
                   {reading && chip(reading, READING)}
                 </div>
                 <p className={cn("min-w-0 flex-1 truncate text-right text-xs", stopped ? "font-medium text-attention" : "text-muted-foreground")}>
-                  {stopped ? `${sorter} stopped` : reading ? <span className={shine}>{sorter} is reading</span> : sorter}
+                  {stopped ? `${sorter} stopped` : reading ? <span className={shine}>{wide ? `${sorter} is reading` : "Reading"}</span> : sorter}
                 </p>
               </div>
               <div className="mt-3 min-h-0 flex-1 px-1">

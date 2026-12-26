@@ -1,4 +1,4 @@
-// docs: overview
+// docs: overview | Request sorting
 import { useEffect, useState } from "react"
 
 import { RequestSorting } from "@/registry/default/components/request-sorting"
