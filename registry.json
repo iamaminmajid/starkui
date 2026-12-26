@@ -244,6 +244,18 @@
         { "path": "registry/default/components/test-results.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/test-results.ts", "type": "registry:lib" }
       ]
+    },
+    {
+      "name": "corrections-log",
+      "type": "registry:component",
+      "title": "Corrections Log",
+      "description": "What people fixed in an agent's work, which mistakes keep coming back, and whether a fix helped.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/corrections-log.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/corrections.ts", "type": "registry:lib" }
+      ]
     }
   ]
 }

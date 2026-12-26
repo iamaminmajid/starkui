@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { FlaskConical, History, Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
+import { FlaskConical, History, ListChecks, Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -15,6 +15,7 @@ import { countChanges, isDoubtOpen, type DraftText } from "@/registry/default/li
 import type { DocumentAnswers } from "@/registry/default/lib/document-check"
 import type { HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import { cn } from "@/lib/utils"
+import { CorrectionsDemo } from "@/demo/corrections"
 import { DocumentDemo, documentRun } from "@/demo/document"
 import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
@@ -36,6 +37,7 @@ const allRuns = [...runs, documentRun, questionRun, handoffRun]
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
   history: { label: "Run history", title: "Run history", icon: History },
+  corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
   tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
   permissions: { label: "Permissions", title: "What agents may do", icon: ShieldCheck },
 }
@@ -171,7 +173,10 @@ export function App() {
         <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "history" && "hidden")}>
           <HistoryDemo className="mx-auto max-w-200" />
         </main>
-        {page === "history" ? null : page === "tests" ? (
+        <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "corrections" && "hidden")}>
+          <CorrectionsDemo className="mx-auto max-w-180" />
+        </main>
+        {page === "history" || page === "corrections" ? null : page === "tests" ? (
           <TestRun state={tests} onStateChange={changeTests} />
         ) : page === "permissions" ? (
           <main className="flex min-h-0 flex-1 flex-col">

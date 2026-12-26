@@ -103,7 +103,7 @@ function CorrectionRow({ correction, mistakes, showDay, onSort }: RowProps) {
   const label = mistakes.find((mistake) => mistake.id === mistakeId)?.label ?? "One-off"
 
   return (
-    <li ref={row} data-slot="correction" className="py-3.5">
+    <li ref={row} data-slot="correction" className="relative py-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <span className="font-medium">{field}</span>
         <span className="text-xs/5 text-muted-foreground">
@@ -338,7 +338,7 @@ export function CorrectionsLog({
   }
 
   return (
-    <div data-slot="corrections-log" className={cn("space-y-9 text-sm", className)} {...props}>
+    <div data-slot="corrections-log" className={cn("@container relative space-y-9 text-sm", className)} {...props}>
       <div>
         <p className="text-lg/7 font-semibold tracking-tight text-balance">
           {count(all.length, "correction")}
@@ -395,7 +395,7 @@ export function CorrectionsLog({
                       setFixingId(null)
                       setOpenId(open ? null : mistake.id)
                     }}
-                    className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-lg px-2 py-3.5 text-left transition-colors hover:bg-foreground/3 focus-visible:outline-2 focus-visible:outline-ring sm:grid-cols-[minmax(0,1fr)_15rem_auto]"
+                    className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-lg px-2 py-3.5 text-left transition-colors hover:bg-foreground/3 focus-visible:outline-2 focus-visible:outline-ring @lg:grid-cols-[minmax(0,1fr)_15rem_auto]"
                   >
                     <span className="min-w-0">
                       <span className="block font-medium">{mistake.label}</span>
@@ -408,7 +408,7 @@ export function CorrectionsLog({
                         {describe(summary)}
                       </span>
                     </span>
-                    <span className="max-sm:order-last max-sm:col-span-2">
+                    <span className="@max-lg:order-last @max-lg:col-span-2">
                       <Timeline summary={summary} from={from} to={to} />
                     </span>
                     <ChevronDown
@@ -507,8 +507,8 @@ export function CorrectionsLog({
         </div>
         {all.length === 0 && <p className="py-4 text-muted-foreground">No corrections in this period.</p>}
         {days.map((items) => (
-          <div key={new Date(items[0]!.at).toDateString()} className="border-b last:border-b-0 sm:grid sm:grid-cols-[5.5rem_minmax(0,1fr)]">
-            <h3 className="pt-3.5 text-[0.8125rem]/5 text-muted-foreground max-sm:-mb-1.5">{formatDay(items[0]!.at)}</h3>
+          <div key={new Date(items[0]!.at).toDateString()} className="border-b last:border-b-0 @lg:grid @lg:grid-cols-[5.5rem_minmax(0,1fr)]">
+            <h3 className="pt-3.5 text-[0.8125rem]/5 text-muted-foreground @max-lg:-mb-1.5">{formatDay(items[0]!.at)}</h3>
             <ul className="divide-y">
               {items.map((correction) => (
                 <CorrectionRow key={correction.id} correction={correction} mistakes={mistakes} onSort={sort} />
