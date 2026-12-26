@@ -17,7 +17,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 |---|---|
 | `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
-| `npm run registry` | Rebuilds the installable files in `public/r` |
+| `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
 ## Components
 
@@ -72,15 +72,25 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 ## Install in another project
 
-The project needs React 19, Tailwind v4 and shadcn. Keep the demo running, then add this to its `components.json`:
-
-```json
-"registries": { "@agent-ui": "http://localhost:5173/r/{name}.json" }
-```
+The project needs React 19, Tailwind v4 and shadcn. Keep the demo running, then tell the project where the components are. This is needed once:
 
 ```bash
-npx shadcn add @agent-ui/approval-bar
+npx shadcn@latest registry add "@agent-ui=http://localhost:5173/r/{name}.json"
 ```
+
+Then add any component. What it needs comes with it:
+
+```bash
+npx shadcn@latest add @agent-ui/approval-bar
+```
+
+For the full look, which replaces your current shadcn colors:
+
+```bash
+npx shadcn@latest add @agent-ui/theme
+```
+
+The address is `homepage` in `registry.json` and the prefix is `name`. After changing them, `npm run registry` lists everything that still has the old one.
 
 The demo uses the Onest font. Add `@fontsource-variable/onest` yourself if you want it too.
 
