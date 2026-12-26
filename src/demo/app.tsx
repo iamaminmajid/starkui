@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Activity, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -31,6 +31,7 @@ import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
 import { InboxDemo } from "@/demo/inbox"
 import { IncidentDemo, incidentRun, startIncident } from "@/demo/incident"
+import { MemoryDemo } from "@/demo/memory"
 import { NumbersDemo, numbersRun } from "@/demo/numbers"
 import { groups, startRules } from "@/demo/permissions"
 import { isPlanWorking, PlanDemo, planRun, planStart } from "@/demo/plan"
@@ -76,6 +77,7 @@ const pages = {
   undo: { label: "Undo log", title: "What can still be undone", icon: Timer },
   profile: { label: "Agent profile", title: "Agent profile", icon: Bot },
   corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
+  memory: { label: "Memory", title: "What the agent remembers", icon: Bookmark },
   tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
   spot: { label: "Spot check", title: "Emails the agent sorted last week", icon: SearchCheck },
   permissions: { label: "Permissions", title: "What agents may do", icon: ShieldCheck },
@@ -256,6 +258,9 @@ export function App() {
         <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "history" && "hidden")}>
           <HistoryDemo className="mx-auto max-w-200" />
         </main>
+        <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "memory" && "hidden")}>
+          <MemoryDemo className="mx-auto max-w-180" />
+        </main>
         <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "corrections" && "hidden")}>
           <CorrectionsDemo key={logOpen.count} log={log} onLogChange={setLog} openId={logOpen.id} className="mx-auto max-w-180" />
         </main>
@@ -290,7 +295,7 @@ export function App() {
             <UndoDemo className="mx-auto max-w-180" />
           </main>
         )}
-        {page === "history" || page === "corrections" || page === "steer" || page === "board" || page === "queue" || page === "disagree" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
+        {page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "disagree" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

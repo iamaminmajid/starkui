@@ -508,6 +508,18 @@
         { "path": "registry/default/components/corrections-log.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/corrections.ts", "type": "registry:lib" }
       ]
+    },
+    {
+      "name": "memory-review",
+      "type": "registry:component",
+      "title": "Memory Review",
+      "description": "What an agent remembers, where it learned it and what nobody checked. A person confirms, fixes or deletes each memory.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources"],
+      "files": [
+        { "path": "registry/default/components/memory-review.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/agent-memory.ts", "type": "registry:lib" }
+      ]
     }
   ]
 }
