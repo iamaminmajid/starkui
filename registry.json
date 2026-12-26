@@ -479,6 +479,18 @@
       ]
     },
     {
+      "name": "autonomy-setting",
+      "type": "registry:component",
+      "title": "Autonomy Setting",
+      "description": "One slider for how much an agent does alone. Last week’s actions move with it, so the effect shows before saving.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/agent-permissions"],
+      "files": [
+        { "path": "registry/default/components/autonomy-setting.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/autonomy.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "access-request",
       "type": "registry:component",
       "title": "Access Request",

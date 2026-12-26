@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, Spline, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -62,6 +62,7 @@ import { TeamDemo, teamRun } from "@/demo/team"
 import { SpotCheckDemo, startSpotCheck, type SpotCheckState } from "@/demo/spot-check"
 import { TestRun, type TestRunState } from "@/demo/test-run"
 import { AttemptsDemo } from "@/demo/attempts"
+import { addExceptions, AutonomyDemo, startAutonomy, startExceptions } from "@/demo/autonomy"
 import { startCalls, ToolCallsDemo } from "@/demo/tool-calls"
 import { TimelineDemo } from "@/demo/timeline"
 import { TrailDemo } from "@/demo/trail"
@@ -110,6 +111,7 @@ const pages = {
   tests: { label: "Test results", title: "Test a new support prompt", component: "Test Results", icon: FlaskConical },
   spot: { label: "Spot check", title: "Emails the agent sorted last week", component: "Spot Check", icon: SearchCheck },
   permissions: { label: "Permissions", title: "What agents may do", component: "Agent Permissions", icon: ShieldCheck },
+  autonomy: { label: "Autonomy", title: "How much agents do alone", component: "Autonomy Setting", icon: SlidersHorizontal },
 }
 type Page = keyof typeof pages
 
@@ -117,7 +119,7 @@ const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Right now", ids: ["recap", "inbox", "board", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["vote", "disagree", "attempts", "evidence", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "receipt", "mistake", "checkpoints", "undo"] },
-  { label: "Your agents", ids: ["profile", "permissions", "memory", "corrections"] },
+  { label: "Your agents", ids: ["profile", "permissions", "autonomy", "memory", "corrections"] },
 ]
 
 /** The component each run is there to show, so it can be found by name. */
@@ -200,6 +202,7 @@ export function App() {
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
+  const [autonomy, setAutonomy] = useState({ level: startAutonomy, exceptions: startExceptions })
   // index.html picks the theme before the page shows. Read after rendering, so this also works on a server.
   const [dark, setDark] = useState(false)
   useEffect(() => setDark(document.documentElement.classList.contains("dark")), [])
@@ -479,6 +482,19 @@ export function App() {
           <TestRun state={tests} onStateChange={changeTests} />
         ) : page === "spot" ? (
           <SpotCheckDemo state={spotCheck} onStateChange={(change) => setSpotCheck((all) => ({ ...all, ...change }))} />
+        ) : page === "autonomy" ? (
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
+            <AutonomyDemo
+              saved={autonomy.level}
+              exceptions={autonomy.exceptions}
+              onSaved={(level, next) => {
+                setAutonomy((all) => ({ ...all, level }))
+                setSavedRules(next)
+                setRules(next)
+              }}
+              className="mx-auto max-w-180"
+            />
+          </main>
         ) : page === "permissions" ? (
           <main className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 overflow-auto px-4 py-7 md:px-6">
@@ -491,6 +507,7 @@ export function App() {
                 rules={rules}
                 onSave={async (next) => {
                   await wait(700)
+                  setAutonomy(({ level, exceptions }) => ({ level, exceptions: addExceptions(exceptions, savedRules, next) }))
                   setSavedRules(next)
                 }}
                 onDiscard={() => setRules(savedRules)}
