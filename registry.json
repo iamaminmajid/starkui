@@ -561,6 +561,19 @@
       ]
     },
     {
+      "name": "mistake-trace",
+      "type": "registry:component",
+      "title": "Mistake Trace",
+      "description": "Follows a wrong answer back through the steps to where it started, shows what else that mistake reached, and says when the cause is only suspected.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/mistake-trace.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/mistake-trace.ts", "type": "registry:lib" },
+        { "path": "registry/default/lib/mistake-trace-layout.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "run-controls",
       "type": "registry:component",
       "title": "Run Controls",

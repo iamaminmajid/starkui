@@ -1,4 +1,4 @@
-// docs: undoing | Tracing a mistake
+// docs: undoing | Mistake trace
 import { useState } from "react"
 
 import { MistakeTrace } from "@/registry/default/components/mistake-trace"

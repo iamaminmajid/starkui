@@ -55,17 +55,18 @@ export function layoutTrace(steps: MistakeStep[], startId: string, width: number
     spine.has(from) && spine.has(to) && ![...spine].some((id) => rank.get(id)! > rank.get(from)! && rank.get(id)! < rank.get(to)!)
 
   /** Lines that end in the same box arrive next to each other instead of on top of each other. */
-  const spread = (key: "from" | "to", pair: { from: string; to: string }, place: (id: string) => number) => {
+  const spread = (end: "leaves" | "arrives", pair: { from: string; to: string }, place: (id: string) => number) => {
     if (direct(pair.from, pair.to)) return 0
-    const other = key === "from" ? "to" : "from"
-    const own = pairs.filter((item) => item[key] === pair[key])
+    const here = (item: typeof pair) => (end === "leaves" ? item.from : item.to)
+    const there = (item: typeof pair) => (end === "leaves" ? item.to : item.from)
+    const own = pairs.filter((item) => here(item) === here(pair))
     if (own.length === 1) return 0
     const straight = own.find((item) => direct(item.from, item.to))
-    const middle = straight ? place(straight[other]) : own.reduce((sum, item) => sum + place(item[other]), 0) / own.length
-    const mine = place(pair[other])
-    const sign = mine === middle ? 1 : Math.sign(mine - middle)
-    const same = own.filter((item) => item !== straight && (Math.sign(place(item[other]) - middle) || 1) === sign)
-    same.sort((a, b) => Math.abs(place(a[other]) - middle) - Math.abs(place(b[other]) - middle))
+    const middle = straight ? place(there(straight)) : own.reduce((sum, item) => sum + place(there(item)), 0) / own.length
+    const sideOfMiddle = (item: typeof pair) => Math.sign(place(there(item)) - middle) || 1
+    const distance = (item: typeof pair) => Math.abs(place(there(item)) - middle)
+    const sign = sideOfMiddle(pair)
+    const same = own.filter((item) => item !== straight && sideOfMiddle(item) === sign).sort((a, b) => distance(a) - distance(b))
     return sign * Math.min(BOX / 2 - 12, (same.indexOf(pair) + 1) * 10)
   }
 
@@ -90,8 +91,8 @@ export function layoutTrace(steps: MistakeStep[], startId: string, width: number
       if (direct(pair.from, pair.to)) return { ...pair, d: `M${box / 2} ${a.y + BOX}V${b.y}` }
       const place = (id: string) => boxes.get(id)!.y
       // Leaves from the lower half and arrives in the upper half, so the two never share a point.
-      const y1 = a.y + BOX - 20 + spread("from", pair, place) / 4
-      const y2 = b.y + 24 + spread("to", pair, place) / 4
+      const y1 = a.y + BOX - 20 + spread("leaves", pair, place) / 4
+      const y2 = b.y + 24 + spread("arrives", pair, place) / 4
       // Lines out of the same box share a track. Others get their own.
       const sources = [...new Set(bent.map((item) => item.from))]
       const step = Math.min(TRACK, (gap - 20) / Math.max(1, sources.length - 1))
@@ -137,8 +138,8 @@ export function layoutTrace(steps: MistakeStep[], startId: string, width: number
   const lines = pairs.map((pair) => {
     const [a, b] = [boxes.get(pair.from)!, boxes.get(pair.to)!]
     const place = (id: string) => row.get(id)!
-    const start = [a.x + box, a.y + BOX / 2 + spread("from", pair, place)] as const
-    const end = [b.x, b.y + BOX / 2 + spread("to", pair, place)] as const
+    const start = [a.x + box, a.y + BOX / 2 + spread("leaves", pair, place)] as const
+    const end = [b.x, b.y + BOX / 2 + spread("arrives", pair, place)] as const
     const curve = (x1: number, y1: number, x2: number, y2: number) => {
       const half = (x1 + x2) / 2
       return `C${half} ${y1} ${half} ${y2} ${x2} ${y2}`

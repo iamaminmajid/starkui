@@ -6,10 +6,8 @@ import { traceMistake, type MistakeStep } from "@/registry/default/lib/mistake-t
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export const mistakeRun = { id: "mistake", title: "Wrong price in a quote", detail: "Sales, sent yesterday" }
-
 // Made-up run. The quote was sent, and then the customer asked why it is cheaper than the website.
-export const mistakeSteps: MistakeStep[] = [
+const startSteps: MistakeStep[] = [
   { id: "request", label: "Read the request", value: "120 desks", check: "right", checkedBy: "the customer’s email", from: [] },
   { id: "search", label: "Searched for the price list", value: "Prices_final.xlsx", agentSays: "right", note: "Two files matched. It opened the first one.", from: [] },
   { id: "discount", label: "Looked up the discount", value: "10%", check: "right", checkedBy: "the sales terms, section 2", from: ["request"] },
@@ -31,15 +29,15 @@ export const mistakeSteps: MistakeStep[] = [
   { id: "forecast", label: "Sales forecast for January", value: "€84,300", from: ["deal"], result: true },
 ]
 
-export function MistakeDemo({ onDone }: { onDone?: () => void }) {
-  const [steps, setSteps] = useState(mistakeSteps)
+export function MistakeDemo({ className }: { className?: string }) {
+  const [steps, setSteps] = useState(startSteps)
   const trace = traceMistake(steps, "quote")!
   const cause = trace.causes[0]!
   const sent = trace.reached.length + 1
 
   return (
-    <div className="mx-auto max-w-245">
-      <p className="mb-5 max-w-155 text-muted-foreground">
+    <div className={className}>
+      <p className="mb-5 max-w-155 text-sm/5.5 text-muted-foreground max-md:px-2">
         Halden Logistics asked why their quote is cheaper than the website. It is: the quote is €1,620 too low.
       </p>
       <MistakeTrace steps={steps} wrong="quote" onStepsChange={setSteps} />
@@ -47,12 +45,19 @@ export function MistakeDemo({ onDone }: { onDone?: () => void }) {
         key={cause.step.id}
         title={`Run it again from “${cause.step.label}”`}
         description={`Writes new drafts for ${sent} results. Nothing is sent or saved.`}
-        warning={cause.certain ? undefined : `Check ${cause.unchecked.map((step) => `“${step.label}”`).join(" and ")} first. If that is wrong, the new run repeats the mistake.`}
+        warning={
+          cause.certain ? undefined : (
+            <>
+              <b className="font-semibold">Not checked:</b> {cause.unchecked.map((step) => `“${step.label}”`).join(" and ")}. If that is wrong, the new run repeats the mistake.
+            </>
+          )
+        }
         approveLabel="Run again"
         runningTitle="Running it again"
         doneTitle={`${sent} new drafts are ready`}
         onApprove={() => wait(1400)}
-        onStatusChange={(status) => status === "done" && onDone?.()}
+        onReject={() => {}}
+        rejectedText="The wrong results are still there."
         className="mx-auto mt-5 max-w-161"
       />
     </div>

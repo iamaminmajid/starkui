@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -38,6 +38,7 @@ import { InboxDemo } from "@/demo/inbox"
 import { IncidentDemo, incidentRun, startIncident } from "@/demo/incident"
 import { MapDemo } from "@/demo/map"
 import { MemoryDemo } from "@/demo/memory"
+import { MistakeDemo } from "@/demo/mistake"
 import { NumbersDemo, numbersRun } from "@/demo/numbers"
 import { OldAnswerDemo, quoteRun, startOldAnswer } from "@/demo/old-answer"
 import { groups, startRules } from "@/demo/permissions"
@@ -95,6 +96,7 @@ const pages = {
   assumptions: { label: "Assumptions", title: "Two more people for the warehouse", component: "Assumptions", icon: CircleDashed },
   trail: { label: "Context trail", title: "Move a delivery for Café Lindgren", component: "Context Trail", icon: Waypoints },
   checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", component: "Checkpoints", icon: Undo2 },
+  mistake: { label: "Trace a mistake", title: "Wrong price in a quote", component: "Mistake Trace", icon: Workflow },
   undo: { label: "Undo log", title: "What can still be undone", component: "Undo Log", icon: Timer },
   profile: { label: "Agent profile", title: "Agent profile", component: "Agent Profile", icon: Bot },
   corrections: { label: "Corrections", title: "What people corrected", component: "Corrections Log", icon: ListChecks },
@@ -108,7 +110,7 @@ type Page = keyof typeof pages
 const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Right now", ids: ["recap", "inbox", "board", "map", "queue", "timeline", "controls", "steer"] },
   { label: "Check the work", ids: ["vote", "disagree", "attempts", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
-  { label: "Look back", ids: ["history", "receipt", "checkpoints", "undo"] },
+  { label: "Look back", ids: ["history", "receipt", "mistake", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["profile", "permissions", "memory", "corrections"] },
 ]
 
@@ -182,6 +184,7 @@ export function App() {
   const [assumptionsOpened, setAssumptionsOpened] = useState(false)
   const [trailOpened, setTrailOpened] = useState(false)
   const [undoOpened, setUndoOpened] = useState(false)
+  const [mistakeOpened, setMistakeOpened] = useState(false)
   const [attemptsOpened, setAttemptsOpened] = useState(false)
   const [timelineOpened, setTimelineOpened] = useState(false)
   const [replays, setReplays] = useState(0)
@@ -215,6 +218,7 @@ export function App() {
     if (next === "assumptions") setAssumptionsOpened(true)
     if (next === "trail") setTrailOpened(true)
     if (next === "undo") setUndoOpened(true)
+    if (next === "mistake") setMistakeOpened(true)
     if (next === "attempts") setAttemptsOpened(true)
     if (next === "timeline") setTimelineOpened(true)
   }
@@ -396,6 +400,11 @@ export function App() {
             <UndoDemo className="mx-auto max-w-180" />
           </main>
         )}
+        {mistakeOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "mistake" && "hidden")}>
+            <MistakeDemo className="mx-auto max-w-245" />
+          </main>
+        )}
         {attemptsOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "attempts" && "hidden")}>
             <AttemptsDemo className="mx-auto max-w-190" />
@@ -406,7 +415,7 @@ export function App() {
             <TimelineDemo className="mx-auto max-w-200" />
           </main>
         )}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "assumptions" || page === "trail" || page === "undo" || page === "timeline" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

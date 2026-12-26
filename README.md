@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -63,6 +63,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
 | `decision-receipt` | A record to share: what was approved, by whom, on what evidence, and what nobody had checked |
 | `incident-view` | An agent went wrong: what still goes on, what it affected, what happened and why |
+| `mistake-trace` | A wrong answer followed back to the step it started in, and on to everything else that used it |
 | `run-timeline` | One run on a time axis: what ran at the same time, what was slow, what failed and what it cost |
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
 | `spending-limit` | What a run has cost so far, and a pause before the step that could take it over the limit |
@@ -1338,6 +1339,34 @@ For one serious problem, possibly across several runs. The run history lists eve
 - It can be closed with effects still open or an unknown cause. It keeps saying so, and `onClose` gets both.
 - Mark the moments that matter with `kind`. They give the times at the top and the dark part of each run. Other steps are folded away, except unchecked ones.
 - `incidentToText()` turns it into plain text for a ticket or report. The Copy button uses it too.
+
+## Mistake trace
+
+For finding out where one wrong answer came from. For a serious problem that is still going on, use `incident-view`; for a single number, use `number-trace`. Installs three files: the screen, `lib/mistake-trace.ts` with the rules, and `lib/mistake-trace-layout.ts`, which places the steps. The two lib files have no React in them, so your server can use the same rules.
+
+```tsx
+const [steps, setSteps] = useState<MistakeStep[]>([
+  { id: "file", label: "Found the price list", value: "Prices.xlsx", from: [], agentSays: "right" },
+  { id: "price", label: "Read the price", value: "€150", expected: "€165", check: "wrong", checkedBy: "Price list 2026", from: ["file"] },
+  { id: "quote", label: "Quote for Halden", value: "€18,000", from: ["price"], result: true },
+  { id: "shop", label: "Price in the shop", value: "€150", from: ["price"], result: true },
+])
+
+<MistakeTrace steps={steps} wrong="quote" onStepsChange={setSteps} person={me.name} />
+```
+
+```ts
+traceMistake(steps, "quote") // { causes, path, unchecked, reached, unharmed, mayReach }
+```
+
+- **List the steps in the order they ran**, with the ids of the steps each one used in `from`. Also list what used the results later, such as emails and saved records. Only what you list can be found.
+- **“Started here” needs proof.** It only shows when everything the step was given is known to be right. Until then it says “Probably here”, and names the steps nobody checked.
+- `from: []` means that a step used no earlier step. If you leave `from` out, the screen says that it was not recorded, and the cause stays uncertain.
+- A `check` without `checkedBy` doesn't count. What the agent thinks goes in `agentSays`, which is shown but never counts either.
+- People can check steps that nobody has checked, and take their own check back. Checks from others can't be changed here. Without `onStepsChange`, the screen is read only.
+- There can be more than one cause, when separate mistakes ended up in the same answer.
+- Nothing is repaired by itself. Use `causes[0].step.id` to run the agent again from there.
+- When there is no room for all columns, the steps run from top to bottom.
 
 ## Run controls
 
