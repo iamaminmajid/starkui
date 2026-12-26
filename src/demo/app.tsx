@@ -31,6 +31,7 @@ import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
 import { InboxDemo } from "@/demo/inbox"
 import { IncidentDemo, incidentRun, startIncident } from "@/demo/incident"
+import { NumbersDemo, numbersRun } from "@/demo/numbers"
 import { groups, startRules } from "@/demo/permissions"
 import { ProfileDemo } from "@/demo/profile"
 import { questionRun, QuestionView } from "@/demo/question"
@@ -54,7 +55,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, incidentRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -94,6 +95,7 @@ export function App() {
   const [collisionDecision, setCollisionDecision] = useState<CollisionDecision>()
   const [documentChoice, setDocumentChoice] = useState(noChoice)
   const [checkedText, setCheckedText] = useState<CheckedText>()
+  const [numbersText, setNumbersText] = useState<string>()
   const [incident, setIncident] = useState(startIncident)
   const [teamChecks, setTeamChecks] = useState<string[]>([])
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
@@ -114,7 +116,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page or the incident is open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers or the incident is open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -215,6 +217,7 @@ export function App() {
                 if (currentId === collisionRun.id) setCollisionDecision(undefined)
                 if (currentId === returnRun.id) setDocumentChoice(noChoice)
                 if (currentId === claimsRun.id) setCheckedText(undefined)
+                if (currentId === numbersRun.id) setNumbersText(undefined)
                 if (currentId === incidentRun.id) setIncident(startIncident)
                 if (currentId === handoffRun.id) {
                   setHandoffStatus(undefined)
@@ -372,6 +375,15 @@ export function App() {
             onChange={setCheckedText}
             outcome={outcomes[claimsRun.id]}
             onOutcome={(outcome) => setOutcomeOf(claimsRun.id, outcome)}
+          />
+        ) : currentId === numbersRun.id ? (
+          <NumbersDemo
+            key={replays}
+            instant={seen.includes(numbersRun.id)}
+            text={numbersText}
+            onTextChange={setNumbersText}
+            outcome={outcomes[numbersRun.id]}
+            onOutcome={(outcome) => setOutcomeOf(numbersRun.id, outcome)}
           />
         ) : currentId === incidentRun.id ? (
           <IncidentDemo key={replays} incident={incident} onIncidentChange={setIncident} onClosed={() => setOutcomeOf(incidentRun.id, "done")} />

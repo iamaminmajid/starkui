@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, test results, corrections, claim checks and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, test results, corrections, claim checks, number traces and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -30,6 +30,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `streaming-answer` | Markdown that fades in as it arrives, with source tags |
 | `sources` | Source tags and the list with the exact passages |
 | `claim-check` | Every claim in an AI-written text, marked as backed up, contradicted or not checked |
+| `number-trace` | Any number in an answer: the calculation, the rows behind it, and whether it is right |
 | `draft-review` | Reading and changing what the agent wants to send, before approving |
 | `document-check` | Checking what the agent read in an invoice or contract, next to where it read it |
 | `record-changes` | Accepting or rejecting each value the agent wants to change in your data |
@@ -153,6 +154,58 @@ const [page, setPage] = useState({ text, claims })
 - `onChange` returns the text **and** the claims. Store both, and take the person's name from your server's login.
 - Set `checking` while claims are still coming in. If the check breaks off, set it to `false`: the rest then shows as not checked.
 - Before publishing, check on the server that `readClaims(page, { sources, sourceTexts }).open` is empty.
+
+## Number trace
+
+The person clicks a number in the answer and sees its calculation and the rows behind it. The component calculates the number again, and marks it if the answer says something else. Installs two files: the screen, and `lib/number-trace.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+Your model writes numbers as links, such as `[3.6%](#figure-refund_rate)`. Tell it to link only the number, without the words around it.
+
+```tsx
+const euro = { style: "currency", currency: "EUR" }
+const figures: Figure[] = [
+  {
+    id: "refunds",
+    label: "Refunds in December",
+    format: euro,
+    type: "rows",
+    how: "sum", // or "average", "count", "min", "max"
+    rows: [
+      { id: "20871", label: "Order #20871", value: 84 },
+      { id: "20655", label: "Order #20655", value: 318, leftOut: "Test order" },
+    ],
+    rest: { count: 41, value: 3120 }, // rows you don't send, with their total
+  },
+  { id: "sales", label: "Sales", format: euro, type: "source", value: 89000, source: { title: "Sales report", detail: "page 2" } },
+  { id: "refund_rate", label: "Refund rate", format: { style: "percent" }, type: "formula", formula: "refunds / sales" },
+]
+
+<NumberTraceProvider
+  text={text}
+  figures={figures}
+  streaming={streaming}
+  onCorrect={(mention, corrected) => setText(replaceFigure(text, mention, corrected))}
+>
+  <StreamingAnswer text={text} streaming={streaming} components={figureComponents} />
+  <NumberTrace />
+</NumberTraceProvider>
+```
+
+```ts
+// On the server, before an answer goes out
+const { differs, unchecked } = checkAnswer(text, figures)
+```
+
+- **Take the rows, values and `rest.value` from your database, never from the model.** Otherwise a made-up number matches made-up rows.
+- **A match means the math is right.** It doesn't mean these are the right rows, or that the sentence around the number is true.
+- Use `value: null` when a value is missing, never 0. The number then shows as not checked, and so does everything calculated from it.
+- Use `leftOut` for rows that don't count. The person sees them with the reason. A row that is counted twice is reported.
+- The answer may round: "4%" matches 3.6%, but "€12,000" does not match €12,480. Write "€12k" for that.
+- Percentages are fractions, so 3.6% is `0.036`.
+- "Fell by 12%" matches a result of −12%. The person is told that the words have to say it.
+- Set `locale` to how the model writes numbers. "1.234" is one thousand in German and about one in English.
+- Money and percentages without a link are listed as not checked. **Other numbers without a link are not noticed**, because most are dates or order numbers.
+- After a correction, read the sentence again. "More than last year" may no longer be true.
 
 ## Drafts
 

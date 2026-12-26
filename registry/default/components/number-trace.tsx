@@ -207,7 +207,7 @@ export function NumberTrace({ className, ...props }: NumberTraceProps) {
         showInAnswer(active)
         setActive(null)
       }}
-      className={cn("text-sm", className)}
+      className={cn("relative text-sm", className)}
       {...props}
     >
       {active ? (

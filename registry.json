@@ -195,6 +195,18 @@
       ]
     },
     {
+      "name": "number-trace",
+      "type": "registry:component",
+      "title": "Number Trace",
+      "description": "Recalculates every number in an AI answer, and opens the calculation and the rows behind the one you click.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/streaming-answer"],
+      "files": [
+        { "path": "registry/default/components/number-trace.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/number-trace.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "approval-bar",
       "type": "registry:component",
       "title": "Approval Bar",
