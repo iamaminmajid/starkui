@@ -7,6 +7,23 @@ import { reviewTeam, YOU, type PartCheck, type TeamAgent, type TeamPart } from "
 type Agent = TeamAgent<ReactNode>
 type Team = Record<string, Agent>
 
+export const teamRun = {
+  id: "carrier",
+  title: "Choose a new carrier",
+  detail: "Operations, 40 min ago",
+}
+
+type Outcome = "done" | "rejected"
+
+type TeamDemoProps = {
+  instant: boolean
+  /** Parts the person checked. */
+  checked: string[]
+  onCheckedChange: (partIds: string[]) => void
+  outcome?: Outcome
+  onOutcome: (outcome: Outcome) => void
+}
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
@@ -134,19 +151,19 @@ function apply(team: Team, event: Event): Team {
 }
 
 /** Several agents compare carriers. Plays once, or shows the end right away with `instant`. */
-export function TeamDemo({ instant = false }: { instant?: boolean }) {
-  const [team, setTeam] = useState<Team>(() => (instant ? events.reduce(apply, start) : start))
-  const [status, setStatus] = useState<ApprovalStatus>("waiting")
+export function TeamDemo({ instant, checked, onCheckedChange, outcome, onOutcome }: TeamDemoProps) {
+  const [played, setPlayed] = useState<Team>(() => (instant ? events.reduce(apply, start) : start))
+  const [status, setStatus] = useState<ApprovalStatus>(outcome ?? "waiting")
 
   useEffect(() => {
     if (instant) return
     let stopped = false
     const play = async () => {
-      setTeam(start)
+      setPlayed(start)
       for (const event of events) {
         await wait(1500)
         if (stopped) return
-        setTeam((now) => apply(now, event))
+        setPlayed((now) => apply(now, event))
       }
     }
     void play()
@@ -155,30 +172,17 @@ export function TeamDemo({ instant = false }: { instant?: boolean }) {
     }
   }, [instant])
 
-  const { lead, ...others } = team
-  const review = reviewTeam(Object.values(team))
+  const team = Object.values(played).map((agent) => ({
+    ...agent,
+    parts: agent.parts?.map((part) => (checked.includes(part.id) ? { ...part, checks: [...(part.checks ?? []), { by: YOU }] } : part)),
+  }))
+  const [lead, ...others] = team
+  const review = reviewTeam(team)
   const open = review.unchecked.length + review.problems.length
-
-  const setChecked = (partId: string, checked: boolean) =>
-    setTeam((now) =>
-      Object.fromEntries(
-        Object.entries(now).map(([id, agent]) => [
-          id,
-          {
-            ...agent,
-            parts: agent.parts?.map((part) => {
-              if (part.id !== partId) return part
-              const checks = (part.checks ?? []).filter((check) => check.by !== YOU)
-              return { ...part, checks: checked ? [...checks, { by: YOU }] : checks }
-            }),
-          },
-        ])
-      )
-    )
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-1 overflow-auto px-4 pt-7 pb-5 md:px-6">
+      <div className="relative flex-1 overflow-auto px-4 pt-7 pb-5 md:px-6">
         <div className="mx-auto max-w-155">
           <div className="mb-1.5 text-xs text-muted-foreground">You</div>
           <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
@@ -186,13 +190,17 @@ export function TeamDemo({ instant = false }: { instant?: boolean }) {
           </p>
           <AgentTeam
             lead={lead!}
-            agents={Object.values(others)}
-            onCheckedChange={status === "waiting" ? setChecked : undefined}
+            agents={others}
+            onCheckedChange={
+              status === "waiting"
+                ? (id, isChecked) => onCheckedChange(isChecked ? [...checked, id] : checked.filter((other) => other !== id))
+                : undefined
+            }
           />
         </div>
       </div>
       {review.finished && (
-        <div className="px-2.5 pb-3 max-md:sticky max-md:bottom-0 md:px-6 md:pb-5">
+        <div className="px-2.5 pb-3 md:px-6 md:pb-5">
           <ApprovalBar
             title="Book Nordfracht"
             description="From 5 January, 1 month’s notice"
@@ -210,8 +218,12 @@ export function TeamDemo({ instant = false }: { instant?: boolean }) {
             runningTitle="Booking Nordfracht"
             doneTitle="Nordfracht booked"
             onApprove={() => wait(1200)}
-            onReject={() => {}}
-            onStatusChange={setStatus}
+            defaultStatus={outcome}
+            onReject={() => onOutcome("rejected")}
+            onStatusChange={(next) => {
+              setStatus(next)
+              if (next === "done") onOutcome("done")
+            }}
             className="mx-auto max-w-161"
           />
         </div>

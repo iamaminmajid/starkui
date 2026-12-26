@@ -129,6 +129,18 @@
       "files": [{ "path": "registry/default/components/agent-steps.tsx", "type": "registry:component" }]
     },
     {
+      "name": "agent-team",
+      "type": "registry:component",
+      "title": "Agent Team",
+      "description": "A lead agent and its helpers: what each one does now, what it handed over and what nobody checked.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/agent-steps"],
+      "files": [
+        { "path": "registry/default/components/agent-team.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/agent-team.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "sources",
       "type": "registry:component",
       "title": "Sources",

@@ -26,6 +26,7 @@ import { InboxDemo } from "@/demo/inbox"
 import { groups, startRules } from "@/demo/permissions"
 import { questionRun, QuestionView } from "@/demo/question"
 import { runs, type DemoRun } from "@/demo/runs"
+import { TeamDemo, teamRun } from "@/demo/team"
 import { TestRun, type TestRunState } from "@/demo/test-run"
 import { useDemoRun } from "@/demo/use-demo-run"
 
@@ -36,7 +37,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -64,6 +65,7 @@ export function App() {
   const [recordDecisions, setRecordDecisions] = useState<RecordDecisions>({})
   const [handoffStatus, setHandoffStatus] = useState<HandoffStatus>()
   const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
+  const [teamChecks, setTeamChecks] = useState<string[]>([])
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
   const changeTests = useCallback((change: Partial<TestRunState>) => setTests((all) => ({ ...all, ...change })), [])
   const [checkpoints, setCheckpoints] = useState(startCheckpoints)
@@ -72,7 +74,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question or the handoff is open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff or the team is open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -157,6 +159,7 @@ export function App() {
                 if (currentId === questionRun.id) setAnswer(undefined)
                 if (currentId === documentRun.id) setDocumentAnswers({})
                 if (currentId === customerUpdate.id) setRecordDecisions({})
+                if (currentId === teamRun.id) setTeamChecks([])
                 if (currentId === handoffRun.id) {
                   setHandoffStatus(undefined)
                   setHandoffAnswers(undefined)
@@ -227,6 +230,15 @@ export function App() {
             }}
             answers={handoffAnswers}
             onAnswersChange={setHandoffAnswers}
+          />
+        ) : currentId === teamRun.id ? (
+          <TeamDemo
+            key={replays}
+            instant={seen.includes(teamRun.id)}
+            checked={teamChecks}
+            onCheckedChange={setTeamChecks}
+            outcome={outcomes[teamRun.id]}
+            onOutcome={setOutcome}
           />
         ) : currentId === documentRun.id ? (
           <DocumentDemo

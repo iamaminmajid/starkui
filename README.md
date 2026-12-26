@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, questions, handoffs, drafts, documents, record changes, permissions, run history, checkpoints, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, agent teams, questions, handoffs, drafts, documents, record changes, permissions, run history, checkpoints, test results, corrections and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -24,6 +24,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | Name | Use it for |
 |---|---|
 | `agent-steps` | What the agent is doing now. Folds into one line when it finishes |
+| `agent-team` | Several agents on one task: what each does now, what it handed over, what nobody checked |
 | `streaming-answer` | Markdown that fades in as it arrives, with source tags |
 | `sources` | Source tags and the list with the exact passages |
 | `draft-review` | Reading and changing what the agent wants to send, before approving |
@@ -288,6 +289,46 @@ For when the agent gives up. This is a handoff from an agent to a person, not fr
 - Giving back needs at least one answer, or the agent would get stuck in the same place. Leave out `onGiveBack` to hide the button.
 - Two people can press "Take over" at once. Let your server decide, reject the second one, and pass `takenBy` to show who has it.
 - `handoffToText()` turns it into plain text, for a ticket or the agent's next prompt. The Copy button uses it too.
+
+## Agent team
+
+Installs two files: the screen, and `lib/agent-team.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<AgentTeam
+  lead={{
+    id: "lead",
+    name: "Lead",
+    task: "Recommend one carrier",
+    status: "done",
+    parts: [{ id: "pick", title: "Take Nordfracht", content: "It is the cheapest.", uses: ["cost"] }],
+  }}
+  agents={[
+    {
+      id: "prices",
+      name: "Prices",
+      task: "Work out the cost per parcel",
+      status: "done",
+      steps: [{ id: "1", label: "Read 3 price lists", status: "done", seconds: 21 }],
+      parts: [{ id: "cost", title: "Cost per parcel", content: "€4.10", checks: [{ by: "lead", how: "Worked it out again." }] }],
+    },
+  ]}
+  onCheckedChange={(partId, checked) => saveCheck(partId, checked)} // add or remove a check with by: YOU
+/>
+```
+
+```ts
+// On the server, before acting on the result.
+const { finished, unchecked, problems, missing, needsYou } = reviewTeam([lead, ...agents])
+```
+
+- **An agent that checks its own work doesn't count.** Only a check by another agent or a person does, and the newest one decides.
+- **Remove a part's checks when you change its content.** The component can't see that a check is out of date.
+- Say in `uses` which parts a result was made from. If one of them isn't confirmed, the result says so, also several handovers later.
+- An agent that ends without handing anything over shows as missing, unless it checked the work of others.
+- While the team works, unchecked parts stay gray. They turn orange when everyone has finished.
+- Use `passed: false` for a check that found something wrong, and say what in `how`.
+- Part ids must be unique across the whole team. One level only: agents can't have their own agents yet.
 
 ## Permissions
 

@@ -265,7 +265,7 @@ export function AgentTeam({ title = "Team", lead, agents, onCheckedChange, class
       aria-label={title}
       data-slot="agent-team"
       data-finished={finished}
-      className={cn("rounded-2xl border bg-card text-sm text-card-foreground shadow-xs", className)}
+      className={cn("relative rounded-2xl border bg-card text-sm text-card-foreground shadow-xs", className)}
       {...props}
     >
       <header className="flex min-h-13 flex-wrap items-center gap-x-3 gap-y-1.5 border-b py-2 pr-2.5 pl-4.5">
