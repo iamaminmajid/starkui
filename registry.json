@@ -23,7 +23,8 @@
           "animate-agent-word": "agent-word 0.45s ease-out backwards",
           "animate-agent-shine": "agent-shine 1.5s linear infinite",
           "animate-agent-countdown": "agent-countdown linear forwards",
-          "animate-agent-check": "agent-check 0.45s 0.1s ease-out backwards"
+          "animate-agent-check": "agent-check 0.45s 0.1s ease-out backwards",
+          "animate-agent-fork": "agent-fork 1.2s linear infinite"
         },
         "light": {
           "attention": "#c93a08",
@@ -48,7 +49,8 @@
         "@keyframes agent-word": { "from": { "opacity": "0", "filter": "blur(5px)" } },
         "@keyframes agent-shine": { "from": { "background-position": "120% 0" }, "to": { "background-position": "-40% 0" } },
         "@keyframes agent-countdown": { "from": { "stroke-dashoffset": "100" }, "to": { "stroke-dashoffset": "0" } },
-        "@keyframes agent-check": { "from": { "stroke-dashoffset": "24" } }
+        "@keyframes agent-check": { "from": { "stroke-dashoffset": "24" } },
+        "@keyframes agent-fork": { "to": { "stroke-dashoffset": "-40" } }
       }
     },
     {
@@ -342,6 +344,18 @@
       "files": [
         { "path": "registry/default/components/agents-disagree.tsx", "type": "registry:component" },
         { "path": "registry/default/lib/agent-answers.ts", "type": "registry:lib" }
+      ]
+    },
+    {
+      "name": "compare-attempts",
+      "type": "registry:component",
+      "title": "Compare Attempts",
+      "description": "One task tried several ways at once. Shows the results side by side while they take shape, what each one gains and gives up, and what nobody checked.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/compare-attempts.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/attempts.ts", "type": "registry:lib" }
       ]
     },
     {

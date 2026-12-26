@@ -12,6 +12,7 @@
   --animate-agent-shine: agent-shine 1.5s linear infinite;
   --animate-agent-countdown: agent-countdown linear forwards;
   --animate-agent-check: agent-check 0.45s 0.1s ease-out backwards;
+  --animate-agent-fork: agent-fork 1.2s linear infinite;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -122,5 +123,10 @@
 @keyframes agent-check {
   from {
     stroke-dashoffset: 24;
+  }
+}
+@keyframes agent-fork {
+  to {
+    stroke-dashoffset: -40;
   }
 }

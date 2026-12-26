@@ -236,7 +236,7 @@ function Verdict({ attempt, attempts, measures, picked, locked, onPick }: Verdic
           <p className="flex gap-1.5 text-attention">
             <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
             <span className="min-w-0">
-              <span className="font-medium">Nobody checked:</span> {unchecked.join(". ")}
+              <span className="font-medium">Not checked:</span> {unchecked.join(". ")}
             </span>
           </p>
         )}
@@ -333,7 +333,7 @@ export function CompareAttempts({
       </header>
 
       <div className="relative overflow-x-auto px-2 pt-1.5 @xl:px-3">
-        <div className="relative" style={{ minWidth: `${columns * 6.25}rem` }}>
+        <div className="relative" style={{ minWidth: `${columns * 5.5}rem` }}>
           {/* Slides to the attempt that is being looked at. */}
           <div
             aria-hidden
@@ -445,7 +445,7 @@ export function CompareAttempts({
               <tbody>
                 <tr>
                   <th scope="rowgroup" colSpan={columns} className="px-2 pt-3.5 text-xs/5 font-medium @xl:px-3">
-                    Nobody checked
+                    Not checked
                   </th>
                 </tr>
                 <tr>

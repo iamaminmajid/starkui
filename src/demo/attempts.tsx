@@ -121,7 +121,7 @@ const ways = [
 /** One turn longer than the frames, because the last one is checked before it counts as finished. */
 const turns = ways.map((way) => way.frames.length + 1)
 
-const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(Math.floor(minutes % 60)).padStart(2, "0")}`
+const clock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(Math.floor(minutes % 60)).padStart(2, "0")}`
 const measures: Measure[] = [
   { id: "late", label: "Late deliveries", better: "less", format: (value) => String(value) },
   { id: "km", label: "Driving", better: "less", format: (value) => `${value} km` },
@@ -130,7 +130,7 @@ const measures: Measure[] = [
     label: "Longest shift",
     better: "less",
     limit: 8 * 60,
-    format: (value) => [value >= 60 && `${Math.floor(value / 60)} h`, (value % 60 > 0 || value === 0) && `${value % 60} min`].filter(Boolean).join(" "),
+    format: (value) => [value >= 60 && `${Math.floor(value / 60)} hr`, (value % 60 > 0 || value === 0) && `${value % 60} min`].filter(Boolean).join(" "),
   },
   { id: "cost", label: "Cost", better: "less", format: (value) => `€${value}` },
 ]
@@ -186,7 +186,7 @@ function StopList({ result }: { result: Drive }) {
             .filter((arrival) => arrival.van === van)
             .map(({ stop, at }) => (
               <li key={stop.name} className="flex gap-3 border-b py-1.5 last:border-b-0">
-                <span className="w-9 shrink-0 text-right">{clock(at)}</span>
+                <span className="w-9 shrink-0">{clock(at)}</span>
                 <span className="min-w-0 flex-1 font-medium">{stop.name}</span>
                 <span className={at > stop.before ? "font-medium" : "text-muted-foreground"}>
                   {at > stop.before ? `Late, promised by ${clock(stop.before)}` : `By ${clock(stop.before)}`}

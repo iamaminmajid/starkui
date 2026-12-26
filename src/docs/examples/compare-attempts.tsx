@@ -19,7 +19,7 @@ const started: ComparedAttempt[] = [
     status: "done",
     values: { words: { value: 64 }, answered: { value: 5 } },
     unchecked: ["Whether returns are free outside the EU"],
-    preview: preview("Send it back within 30 days."),
+    preview: preview("Send it back within 30 days. We refund you as soon as it arrives. Print the label from your account."),
   },
   {
     id: "questions",
@@ -27,7 +27,7 @@ const started: ComparedAttempt[] = [
     approach: "One answer for each question from the inbox.",
     status: "done",
     values: { words: { value: 138 }, answered: { value: 9 } },
-    preview: preview("Can I return a sale item? Yes."),
+    preview: preview("Can I return a sale item? Yes, within 30 days. Who pays for the parcel? We do. When do I get my money?"),
   },
   {
     id: "table",
@@ -37,7 +37,7 @@ const started: ComparedAttempt[] = [
     now: "Writing row 4",
     // An estimate never counts as the best.
     values: { words: { value: 71 }, answered: { value: 6, checked: false } },
-    preview: preview("Damaged: full refund"),
+    preview: preview("Damaged: full refund. Wrong size: free exchange. Changed your mind: refund within 30 days."),
   },
 ]
 

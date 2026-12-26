@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -48,6 +48,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
 | `agent-vote` | Several agents change their minds, live: who moved, why, and how many sources are really behind each answer |
 | `agents-disagree` | Several agents on one question: where they differ, and what each answer rests on |
+| `compare-attempts` | One task tried several ways at once: the results side by side, and what picking each one gains and gives up |
 | `conflicting-sources` | Two documents that disagree: both passages, what each one leads to, and which one counts |
 | `collision-warning` | Two agents about to change the same thing: where each order ends, and who goes first |
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
@@ -766,6 +767,57 @@ finalAnswers(points, settlements, sources) // text is null while a difference is
 - Set `status: "working"` while an agent is still busy. Nothing can be settled until all have finished or failed.
 - A person’s own answer has `hasSource: false` in `finalAnswers`. The screen doesn’t mark it, because they wrote it themselves.
 - Set `locked` once something was done with the answers.
+
+## Compare attempts
+
+For trying one task several ways and letting a person pick a result. If the agents answered a question and only some points differ, use `agents-disagree` instead. Installs two files: the screen, and `lib/attempts.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+const [pickedId, setPickedId] = useState<string | null>(null)
+
+<CompareAttempts
+  task="Plan Monday’s route"
+  measures={[
+    { id: "km", label: "Driving", better: "less", format: (value) => `${value} km` },
+    { id: "cost", label: "Cost", better: "less", limit: 500, format: (value) => `€${value}` },
+  ]}
+  attempts={[
+    {
+      id: "one",
+      name: "One van",
+      status: "done",
+      values: { km: { value: 238 }, cost: { value: 372 } },
+      preview: <RouteMap id="one" />,
+    },
+    {
+      id: "two",
+      name: "Two vans",
+      status: "working",
+      now: "Placing stop 8 of 10",
+      values: { km: { value: 230 }, cost: { value: 457, checked: false } },
+      unchecked: ["Whether a second van is free"],
+      preview: <RouteMap id="two" />,
+    },
+  ]}
+  pickedId={pickedId}
+  onPick={setPickedId}
+  onStop={(id) => stopAgent(id)}
+/>
+```
+
+```ts
+tradeOffs(attempt, attempts, measures) // { gains, losses } next to the strongest other attempt
+```
+
+- **There is no overall winner.** “Best” is only said for one measure at a time, and a person weighs them.
+- **Picking doesn’t stop the others by itself.** The button says that it does, so stop the agents that still work in `onPick`.
+- `onPick` gets `null` when the person undoes the pick. Set `locked` once the result was used.
+- A value with `checked: false` is an estimate. It is never the best, and it is listed as not checked.
+- A value past its `limit` is never the best either. The person can still pick that attempt, after a warning.
+- “Nothing reported” means that the attempt named nothing in `unchecked`. It doesn’t mean that everything was checked.
+- `format` is also used for the difference between two values, so it has to work for small numbers.
+- Send new `values` and a new `preview` while an attempt works. The bars move with them.
+- Use two to four attempts. On a phone, a fourth one scrolls sideways.
 
 ## Conflicting sources
 
