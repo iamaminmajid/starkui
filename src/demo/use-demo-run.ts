@@ -8,7 +8,7 @@ type State = { steps: AgentStep[]; sourceIds: string[]; text: string; phase: "wo
 const empty: State = { steps: [], sourceIds: [], text: "", phase: "working" }
 
 /** Plays a run back as if a real agent were sending it. Swap this for your own event stream. */
-export function useDemoRun(run: DemoRun, instant: boolean) {
+export function useDemoRun(run: Pick<DemoRun, "steps" | "sources" | "answer">, instant: boolean) {
   const [state, setState] = useState<State>(() =>
     instant
       ? {
