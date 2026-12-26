@@ -21,6 +21,8 @@ export type AgentStepsProps = Omit<React.ComponentProps<"div">, "children"> & {
   workingLabel?: string
   /** Text for the folded line. Defaults to "Worked for 80 seconds", from the step times. */
   doneLabel?: string
+  /** Keeps the list folded or open until the person changes it. Left out: open while working. */
+  defaultOpen?: boolean
 }
 
 function summary(steps: AgentStep[]) {
@@ -41,6 +43,7 @@ export function AgentSteps({
   working,
   workingLabel = "Working",
   doneLabel,
+  defaultOpen,
   className,
   ...props
 }: AgentStepsProps) {
@@ -52,7 +55,7 @@ export function AgentSteps({
     setWasWorking(working)
     setChoice(null)
   }
-  const open = choice ?? working
+  const open = choice ?? defaultOpen ?? working
   const failed = steps.filter((step) => step.status === "failed").length
 
   return (
