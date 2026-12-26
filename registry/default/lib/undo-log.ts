@@ -31,7 +31,7 @@ export type LoggedAction = {
   restores?: string
   /** What stays even after undoing. An empty list means nothing does. Leave it out if you don't know. */
   stays?: string[]
-  /** What a person can do when it can't be undone, such as "Send a correction." */
+  /** What a person can do when it can't be undone, or when nobody knows, such as "Send a correction." */
   instead?: string
   /** Set this once someone undid it. Use `confirmed: false` if nothing proves that it worked. */
   undone?: { at: DateValue; by?: string; confirmed?: boolean }

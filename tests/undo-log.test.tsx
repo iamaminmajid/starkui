@@ -158,6 +158,7 @@ test("a refusal is certain, an error is not", async () => {
   await pass(0)
   expect(within(row("a")).getByText("Not undone. The parcel was packed.")).toBeTruthy()
   expect(within(row("a")).queryByRole("button", { name: "Try again" })).toBeNull()
+  expect(within(row("a")).queryByText("The old value comes back.")).toBeNull()
   press("Close")
   expect(group("Can’t be undone")!.contains(row("a"))).toBe(true)
 

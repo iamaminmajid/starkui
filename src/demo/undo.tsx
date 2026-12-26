@@ -61,6 +61,7 @@ export function startActions(now = Date.now()): LoggedAction[] {
       at: now - 52 * minute,
       run: { title: "Hamburg parcels are late" },
       undo: { can: "unknown", reason: "The carrier doesn’t say if a hold can be lifted." },
+      instead: "Call them if you need the parcels to move.",
     },
     {
       id: "email",

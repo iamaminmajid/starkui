@@ -131,7 +131,7 @@ function Outcome({ action, state, now, timeZone }: { action: LoggedAction; state
     return <p className="text-attention">Not confirmed. It may or may not have been undone. Look it up before you try again.</p>
   }
   if (state === "unknown") {
-    return <p className="text-attention">Not known if it can be undone. {reason}</p>
+    return <p className="text-attention">Not known if it can be undone. {reason} {instead}</p>
   }
   if (state === "ended") {
     return (
@@ -188,23 +188,26 @@ function Panel({ action, attempt, possible, onConfirm, onClose, ref }: PanelProp
       }}
       className="mt-3 animate-agent-in rounded-xl border bg-card p-3.5 text-[0.8125rem]/5 text-card-foreground shadow-lift outline-none motion-reduce:animate-none"
     >
-      <dl className="space-y-2">
-        <Fact label="Goes back">{restores ?? <span className="text-attention">Not recorded. Check afterwards.</span>}</Fact>
-        <Fact label="Stays">
-          {!stays ? (
-            <span className="text-attention">Not known. The agent did not record what else this changed.</span>
-          ) : stays.length === 0 ? (
-            "Nothing else was changed."
-          ) : (
-            <ul className="space-y-1">
-              {stays.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          )}
-        </Fact>
-      </dl>
-      <div className="mt-3 flex min-h-8 flex-wrap items-center justify-end gap-2 border-t pt-3">
+      {/* Once it can't happen any more, this would read as if it did. */}
+      {!over && (
+        <dl className="space-y-2">
+          <Fact label="Goes back">{restores ?? <span className="text-attention">Not recorded. Check afterwards.</span>}</Fact>
+          <Fact label="Stays">
+            {!stays ? (
+              <span className="text-attention">Not known. The agent did not record what else this changed.</span>
+            ) : stays.length === 0 ? (
+              "Nothing else was changed."
+            ) : (
+              <ul className="space-y-1">
+                {stays.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </Fact>
+        </dl>
+      )}
+      <div className={cn("flex min-h-8 flex-wrap items-center justify-end gap-2", !over && "mt-3 border-t pt-3")}>
         <div className="mr-auto flex min-w-0 items-center gap-2">
           {running && <LoaderCircle aria-hidden className="size-4 shrink-0 animate-spin text-muted-foreground" />}
           {done && (
@@ -228,6 +231,7 @@ function Panel({ action, attempt, possible, onConfirm, onClose, ref }: PanelProp
                   : status === "failed"
                     ? "Not confirmed. It may have worked, so check before you try again."
                     : !possible && "The time ran out. Nothing was undone."}
+            {over && action.instead && <span className="block font-normal text-muted-foreground">{action.instead}</span>}
           </span>
         </div>
         {!running && !done && (
@@ -430,9 +434,11 @@ export function UndoLog({ actions, onUndo, serverTime, timeZone, className, ...p
                         </div>
                         {(state === "open" || running || (possible && onUndo)) && (
                           <div className="flex min-w-0 flex-1 items-center justify-between gap-4 pl-7 @xl:flex-none @xl:pl-0">
-                            <div className="w-48 min-w-0">
-                              {state === "open" && <TimeLeft action={action} now={now} timeZone={timeZone} />}
-                            </div>
+                            {state === "open" && (
+                              <div className="w-48 min-w-0">
+                                <TimeLeft action={action} now={now} timeZone={timeZone} />
+                              </div>
+                            )}
                             {onUndo && (
                               <button
                                 type="button"
