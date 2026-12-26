@@ -5,6 +5,7 @@ import { FileText, RotateCcw, TriangleAlert } from "lucide-react"
 
 import type { Source } from "@/registry/default/components/sources"
 import {
+  answerIsBacked,
   isUnbacked,
   isUnexplained,
   originalOf,
@@ -27,7 +28,7 @@ export type ChangeOfMindProps = Omit<React.ComponentProps<"section">, "children"
   /** Its view over time, oldest first. Add a moment and the line moves on. */
   moments: MindMoment[]
   sources: ChangeOfMindSource[]
-  /** True while the AI may still change its view. */
+  /** True while the agent may still change its view. */
   working?: boolean
   /** Below everything, for example a button that sends it back to the evidence. */
   footer?: React.ReactNode
@@ -316,7 +317,7 @@ export function ChangeOfMind({ question, answers, moments, sources, working = fa
             </ol>
           </div>
           <p className="mt-3 pb-4 text-xs/5 text-pretty text-muted-foreground">
-            How sure it is comes from the AI itself. Nobody measured it.
+            How sure it is comes from the agent itself. Nobody measured it.
           </p>
         </div>
 
@@ -327,7 +328,11 @@ export function ChangeOfMind({ question, answers, moments, sources, working = fa
               {isUnbacked(now) && (
                 <li>
                   <span className="font-medium">
-                    {now.standing === "guess" ? "Its answer is still a first guess." : "Nothing new and checked led to the answer it has now."}
+                    {now.standing === "guess"
+                      ? "Its answer is still a first guess."
+                      : answerIsBacked(visible)
+                        ? "Nothing new and checked explains how sure it is now."
+                        : "Nothing new and checked led to the answer it has now."}
                   </span>
                   {against.length > 0 && ` What it read also speaks for ${listNames.format(against.map(([id]) => textOf(id)))}.`}
                 </li>

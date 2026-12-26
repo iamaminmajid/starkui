@@ -111,7 +111,7 @@ test("never shows how sure it is as a number, and says where it comes from", () 
   const { container } = setup([at("a", "sure", "photo>a"), at("a", undefined, "record>b")])
   expect(container.textContent).not.toMatch(/%|\d\/\d/)
   expect(rows()[1]!.textContent).toContain("Didn’t say how sure: Road")
-  expect(screen.getByText(/comes from the AI itself. Nobody measured it./)).toBeTruthy()
+  expect(screen.getByText(/comes from the agent itself. Nobody measured it./)).toBeTruthy()
 })
 
 test("points out a shift that only followed a person", () => {
@@ -136,6 +136,14 @@ test("keeps pointing out earlier shifts without evidence, and an answer that is 
   expect(unverified(container)!.textContent).toBe("1 shift has no new, checked evidence behind it.")
   unmount()
   expect(unverified(setup([at("a", "leaning")]).container)!.textContent).toBe("Its answer is still a first guess.")
+})
+
+test("tells an answer without evidence from one that only got surer", () => {
+  const { container, unmount } = setup([at("b", "fairly", "record>b"), at("b", "sure")])
+  expect(unverified(container)!.textContent).toBe("Nothing new and checked explains how sure it is now.")
+  unmount()
+  const again = setup([at("b", "fairly", "record>b"), at("a", "fairly"), at("b", "fairly")])
+  expect(unverified(again.container)!.textContent).toContain("Nothing new and checked led to the answer it has now.")
 })
 
 test("stays quiet when everything has evidence", () => {

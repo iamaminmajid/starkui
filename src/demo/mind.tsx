@@ -24,8 +24,8 @@ const sources: ChangeOfMindSource[] = [
 
 const story: MindMoment[] = [
   { id: "1", at: "at the start", answerId: "road", sureness: "leaning", reason: "glass usually breaks on the road." },
-  { id: "2", at: "after 20 s", answerId: "road", sureness: "sure", evidence: [{ sourceId: "photos", pointsTo: "road" }], reason: "something hit the box." },
-  { id: "3", at: "after 45 s", answerId: "road", sureness: "leaning", evidence: [{ sourceId: "scan", pointsTo: "packing" }], reason: "the driver would have noted a damaged box." },
+  { id: "2", at: "after 20s", answerId: "road", sureness: "sure", evidence: [{ sourceId: "photos", pointsTo: "road" }], reason: "something hit the box." },
+  { id: "3", at: "after 45s", answerId: "road", sureness: "leaning", evidence: [{ sourceId: "scan", pointsTo: "packing" }], reason: "the driver would have noted a damaged box." },
   { id: "4", at: "after 1 min", answerId: "packing", sureness: "fairly", evidence: [{ sourceId: "bench", pointsTo: "packing" }], reason: "without padding, a small knock is enough." },
   { id: "5", at: "after 2 min", answerId: "packing", sureness: "fairly", evidence: [{ sourceId: "video" }] },
   { id: "6", at: "after 6 min", answerId: "road", sureness: "fairly", said: "Are you sure? It’s always the carrier.", reason: "you know this carrier better." },
@@ -41,7 +41,7 @@ const back: MindMoment = {
   reason: "the packing record still explains it best.",
 }
 
-/** One AI looks for the cause of a broken delivery. Plays once, or shows the end right away with `instant`. */
+/** One agent looks for the cause of a broken delivery. Plays once, or shows the end right away with `instant`. */
 export function MindDemo({ instant }: { instant: boolean }) {
   const [count, setCount] = useState(instant ? story.length : 0)
   const [asked, setAsked] = useState<"no" | "waiting" | "done">("no")

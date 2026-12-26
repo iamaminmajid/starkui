@@ -1,5 +1,5 @@
-// The rules for following one AI's view of one question. No React in here, so your server can use the same file.
-// How sure an AI says it is comes from the AI itself. It is kept as a word, never as a number, because nobody measured it.
+// The rules for following one agent's view of one question. No React in here, so your server can use the same file.
+// How sure an agent says it is comes from the agent itself. It is kept as a word, never as a number, because nobody measured it.
 
 export type MindAnswer = {
   id: string
@@ -7,7 +7,7 @@ export type MindAnswer = {
   text: string
 }
 
-/** What the AI said about itself. */
+/** What the agent said about itself. */
 export type Sureness = "leaning" | "fairly" | "sure"
 
 export type MindEvidence = {
@@ -16,18 +16,18 @@ export type MindEvidence = {
   pointsTo?: string
 }
 
-/** The AI's view after it read something, or after somebody said something. */
+/** The agent's view after it read something, or after somebody said something. */
 export type MindMoment = {
   id: string
-  /** When, such as "After 40 s". */
+  /** When, such as "After 40s". */
   at?: string
   /** Null when it has no answer. */
   answerId: string | null
-  /** Leave it out if the AI didn't say. */
+  /** Leave it out if the agent didn't say. */
   sureness?: Sureness
   /** What it read right before this. Leave it empty if there was nothing. Don't fill it in with a guess. */
   evidence?: MindEvidence[]
-  /** The AI's own explanation. */
+  /** The agent's own explanation. */
   reason?: string
   /** What a person wrote right before this, if anything. */
   said?: string
@@ -36,7 +36,7 @@ export type MindMoment = {
 /** What the rules need to know about a source. */
 export type MindSource = {
   id: string
-  /** Set to false when the AI could not check it. */
+  /** Set to false when the agent could not check it. */
   checked?: boolean
   /** Id of the source this one only repeats, such as an email that quotes a report. */
   basedOn?: string
@@ -105,7 +105,7 @@ function shiftOf(before: MindStep | undefined, answer: MindAnswer | undefined, l
   return level === before.level ? "same" : level > before.level ? "surer" : "less-sure"
 }
 
-/** Works out what every moment did to the view, and whether anything the AI read explains it. */
+/** Works out what every moment did to the view, and whether anything the agent read explains it. */
 export function readMind(moments: MindMoment[], answers: MindAnswer[], sources: MindSource[]): MindStep[] {
   const steps: MindStep[] = []
   const seen = new Set<string>()
@@ -159,6 +159,14 @@ export const isUnexplained = (step: MindStep) =>
 /** The answer it has at this moment has nothing checked behind it. A first guess that never moved counts too. */
 export const isUnbacked = (step: MindStep) => step.answer !== undefined && step.standing !== "checked"
 
+/** True when something checked led to the current answer, even if a later step made it surer for no reason. */
+export function answerIsBacked(steps: MindStep[]) {
+  const now = steps.at(-1)?.answer?.id
+  if (now === undefined) return false
+  const since = steps.findLastIndex((step) => step.answer?.id !== now) + 1
+  return steps.slice(since).some((step) => step.support === "checked")
+}
+
 export type MindSummary = {
   changes: number
   unexplained: MindStep[]
@@ -170,7 +178,7 @@ export type MindSummary = {
   unchecked: string[]
 }
 
-/** Sums up the steps so far. Counts sources, not how sure the AI says it is. */
+/** Sums up the steps so far. Counts sources, not how sure the agent says it is. */
 export function summarizeMind(steps: MindStep[], sources: MindSource[]): MindSummary {
   const now = steps.at(-1)?.answer?.id
   const pointing = new Map<string, Set<string>>()
