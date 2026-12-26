@@ -2,17 +2,19 @@ import { fileURLToPath } from "node:url"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { configDefaults, defineConfig } from "vitest/config"
+import { docs } from "./scripts/docs-plugin.mjs"
 
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), docs()],
   resolve: {
     alias: [
       { find: "@/registry", replacement: path("./registry") },
       { find: "@", replacement: path("./src") },
     ],
   },
+  build: { rollupOptions: { input: [path("./index.html"), path("./docs/index.html")] } },
   // Other branches can be checked out in .claude/worktrees. They have their own tests and dev server.
   // Only the folder below this root is ignored, so a server started inside a worktree still sees its own edits.
   server: { watch: { ignored: [path("./.claude/**")] } },
