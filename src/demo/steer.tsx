@@ -241,7 +241,7 @@ function SteeredRun({ onRestart }: { onRestart: () => void }) {
     <SourcesProvider sources={sourceIds.map((id) => all[id]!)} activeId={picked} onActiveIdChange={setPicked}>
       <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_19.75rem]">
         <main className="flex min-h-0 flex-col">
-          <div className="flex-1 overflow-auto px-4 pt-7 pb-5 md:px-6">
+          <div className="relative flex-1 overflow-auto px-4 pt-7 pb-5 md:px-6">
             <div className="mx-auto max-w-155">
               <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
                 Your task

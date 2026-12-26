@@ -294,6 +294,18 @@
       ]
     },
     {
+      "name": "steer-run",
+      "type": "registry:component",
+      "title": "Steer Run",
+      "description": "Lets a person add a note or correct the agent while it works, and shows whether the agent followed it and what proves that.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/steer-run.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/steer-notes.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "checkpoints",
       "type": "registry:component",
       "title": "Checkpoints",

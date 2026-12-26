@@ -137,7 +137,7 @@ function NoteCard({ note, working, onTakeBack, onSettle }: NoteCardProps) {
       tabIndex={-1}
       data-slot="steer-note"
       data-state={state}
-      className="animate-agent-in rounded-2xl border bg-card px-4.5 py-3.5 text-card-foreground shadow-xs outline-none motion-reduce:animate-none"
+      className="relative animate-agent-in rounded-2xl border bg-card px-4.5 py-3.5 text-card-foreground shadow-xs outline-none motion-reduce:animate-none"
     >
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-xs/5 text-muted-foreground">
         <span>

@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, questions, handoffs, drafts, documents, record changes, permissions, run history, run controls, checkpoints, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, questions, handoffs, drafts, documents, record changes, permissions, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -39,6 +39,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `run-list` | A sidebar of runs, grouped by what needs a person |
 | `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
+| `steer-run` | Correcting the agent while it works, and seeing whether it followed |
 | `checkpoints` | Going back to an earlier point in a run, after seeing what that can’t undo |
 | `test-results` | Whether a new prompt or model is better, case by case, and what nobody could check |
 | `corrections-log` | What people fixed in the AI’s work, and which mistakes keep coming back |
@@ -447,6 +448,39 @@ Installs two files: the controls, and `lib/run-controls.ts` with the rules. The 
 - `applyRetry()` gives you the steps for the new try and keeps what was already done. If a step does something again, give that a new effect `id`.
 - Return a promise from each callback and reject it if the request failed. The person then sees that the agent may still be working.
 - Leave out a callback to hide its button. Check on the server too that the person may do it.
+
+## Steering a run
+
+Installs two files: the note field with the list of notes, and `lib/steer-notes.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<SteerNotes
+  working={working}
+  notes={[
+    {
+      id: "n1",
+      text: "Order 40, not 60. And don’t contact Nordbox.",
+      when: "sent during step 4",
+      read: true,
+      points: [
+        { id: "amount", text: "Order 40 sets", status: "followed", proof: "The order says 40 sets." },
+        { id: "nordbox", text: "Don’t contact Nordbox", status: "not-followed", detail: "the email had already gone out." },
+      ],
+    },
+  ]}
+  onTakeBack={(note) => takeBack(note.id)}
+  onSettle={(note, point) => settle(note.id, point?.id)}
+/>
+<SteerBar working={working} onSend={(text) => sendNote(runId, text)} />
+```
+
+- **A note is not a stop.** The step that is running still finishes. To prevent something right now, use the run controls.
+- **"Followed" needs `proof`.** Without it, the point shows as not checked. Take the proof from what really happened, such as the saved order, not from the agent's own summary.
+- Set `read` only when the agent has received the note, not when your server has. `points` is what the agent understood, so a person can see when it got the note wrong.
+- Keep `working` true while the run is paused. Once it is false, notes without a reply are marked.
+- `onTakeBack` must fail if the agent already has the note. The screen then says so.
+- In `onSettle`, store who it was and pass the notes back with `settledBy`. Without a point, it is about the whole note.
+- `countUnsettled(notes, working)` tells you how much is still open. Use it to warn before an approval.
 
 ## Checkpoints
 
