@@ -6,12 +6,6 @@ import { AgentsDisagree } from "@/registry/default/components/agents-disagree"
 import type { AnsweringAgent, Settlements } from "@/registry/default/lib/agent-answers"
 import { toComparedPoint, type VoteAnswer, type VoteRound } from "@/registry/default/lib/agent-vote"
 
-export const voteRun = {
-  id: "vote",
-  title: "Container arrival date",
-  detail: "Operations, 12 min ago",
-}
-
 const agents: AnsweringAgent[] = [
   { id: "tracking", name: "Tracking", detail: "Follows the container online" },
   { id: "emails", name: "Emails", detail: "Reads what the carrier wrote" },
@@ -68,16 +62,11 @@ const rounds: VoteRound[] = [
   { id: "5", moves: [{ agentId: "second", answerId: "tue", sourceIds: ["page"], reason: "The carrier should know best when its own ship arrives." }] },
 ]
 
-type VoteDemoProps = {
-  instant: boolean
-  settlements: Settlements
-  onSettlementsChange: (settlements: Settlements) => void
-}
-
-/** Six agents argue about a date. Plays once, or shows the end right away with `instant`. */
-export function VoteDemo({ instant, settlements, onSettlementsChange }: VoteDemoProps) {
-  const [count, setCount] = useState(instant ? rounds.length + 1 : 0)
-  const [settling, setSettling] = useState(Object.keys(settlements).length > 0)
+/** Six agents look for a date and change their minds. Swap the timer for your own event stream. */
+export function VoteDemo({ className }: { className?: string }) {
+  const [count, setCount] = useState(0)
+  const [settling, setSettling] = useState(false)
+  const [settlements, setSettlements] = useState<Settlements>({})
   const done = count > rounds.length
 
   useEffect(() => {
@@ -90,49 +79,41 @@ export function VoteDemo({ instant, settlements, onSettlementsChange }: VoteDemo
   const played = rounds.slice(0, count)
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
-      <div className="relative flex-1 overflow-auto px-4 pt-7 pb-8 md:px-6">
-        <div className="mx-auto max-w-170">
-          <div className="mb-1.5 text-xs text-muted-foreground">You</div>
-          <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
-            The container with our 1,400 lamps is on its way to Hamburg. Which day can I promise the shops?
-          </p>
-          <AgentVote
-            question="When does the container arrive?"
-            agents={current}
-            answers={answers}
-            rounds={played}
-            sources={sources}
-            expectedRounds={rounds.length}
-            footer={
-              done && !settling ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="mr-auto text-[0.8125rem]/5 text-muted-foreground">More votes don’t make an answer right.</span>
-                  <button
-                    type="button"
-                    onClick={() => setSettling(true)}
-                    className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[0.8125rem] font-medium text-primary-foreground transition-[transform,opacity] hover:opacity-90 active:scale-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    Pick the date yourself
-                  </button>
-                </div>
-              ) : undefined
-            }
-          />
-          {settling && (
-            <AgentsDisagree
-              className="mt-4 animate-agent-rise motion-reduce:animate-none"
-              question="Which day do we promise?"
-              agents={agents}
-              points={[toComparedPoint({ id: "day", label: "Arrival in Hamburg", possibleReason: "the tracking page was last updated before the port notice came out." }, answers, rounds, agents)]}
-              sources={sources}
-              settlements={settlements}
-              onSettlementsChange={onSettlementsChange}
-              allowOwnAnswer
-            />
-          )}
-        </div>
-      </div>
-    </main>
+    <div className={className}>
+      <AgentVote
+        question="When does the container arrive?"
+        agents={current}
+        answers={answers}
+        rounds={played}
+        sources={sources}
+        expectedRounds={rounds.length}
+        footer={
+          done && !settling ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="mr-auto text-[0.8125rem]/5 text-muted-foreground">More votes don’t make an answer right.</span>
+              <button
+                type="button"
+                onClick={() => setSettling(true)}
+                className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[0.8125rem] font-medium text-primary-foreground transition-[transform,opacity] hover:opacity-90 active:scale-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Pick the date yourself
+              </button>
+            </div>
+          ) : undefined
+        }
+      />
+      {settling && (
+        <AgentsDisagree
+          className="mt-4 animate-agent-rise motion-reduce:animate-none"
+          question="Which day do we promise?"
+          agents={agents}
+          points={[toComparedPoint({ id: "day", label: "Arrival in Hamburg", possibleReason: "the tracking page was last updated before the port notice came out." }, answers, rounds, agents)]}
+          sources={sources}
+          settlements={settlements}
+          onSettlementsChange={setSettlements}
+          allowOwnAnswer
+        />
+      )}
+    </div>
   )
 }

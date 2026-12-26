@@ -651,13 +651,13 @@ export function AgentVote({
           <ul className="min-w-0 space-y-1">
             {unproven.length > 0 && (
               <li>
-                <span className="font-medium">{listNames.format(unproven.map(nameOf))} had no checked source.</span> Nobody knows if{" "}
-                {unproven.length === 1 ? "this answer is" : "these answers are"} right.
+                <span className="font-medium">Not checked:</span> the {unproven.length === 1 ? "answer" : "answers"} from{" "}
+                {listNames.format(unproven.map(nameOf))}. Nobody knows if {unproven.length === 1 ? "it is" : "they are"} right.
               </li>
             )}
             {silent.map((position) => (
               <li key={position.agentId}>
-                <span className="font-medium">{nameOf(position.agentId)} gave no answer.</span> {position.reason}
+                <span className="font-medium">No answer:</span> {nameOf(position.agentId)}. {position.reason}
               </li>
             ))}
           </ul>

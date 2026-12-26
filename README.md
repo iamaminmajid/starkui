@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, run timelines, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, run timelines, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -46,6 +46,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `dry-run` | Trying an action on test data: what each step would do, and where the real thing could differ |
 | `affected-list` | Who and what an action touches, with the unusual ones first, before a person approves it |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
+| `agent-vote` | Several agents change their minds, live: who moved, why, and how many sources are really behind each answer |
 | `agents-disagree` | Several agents on one question: where they differ, and what each answer rests on |
 | `conflicting-sources` | Two documents that disagree: both passages, what each one leads to, and which one counts |
 | `collision-warning` | Two agents about to change the same thing: where each order ends, and who goes first |
@@ -671,6 +672,54 @@ For when the agent can't decide alone. Every answer shows its result and its dou
 - With an own answer, `optionId` is `null` and `text` holds the person's words. Turn this off with `allowOwnAnswer={false}`.
 - If `onAnswer` fails, the answer may still have arrived, so your server should ignore a second answer to the same question.
 - `steps` is what the agent plans, not a promise. Show what it really did afterwards, for example with `AgentSteps`.
+
+## Agent vote
+
+For watching several agents settle on an answer. To let a person decide between the answers, use `agents-disagree` after it. Installs two files: the screen, and `lib/agent-vote.ts` with the rules. It brings `agents-disagree` along, because both read answers the same way. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<AgentVote
+  question="When does the container arrive?"
+  agents={[
+    { id: "tracking", name: "Tracking" },
+    { id: "emails", name: "Emails" },
+    { id: "port", name: "Port", status: "working" },
+  ]}
+  answers={[
+    { id: "tue", text: "Tuesday" },
+    { id: "thu", text: "Thursday" },
+  ]}
+  sources={[
+    { id: "page", title: "Tracking page", excerpt: "Expected on Tuesday." },
+    { id: "email", title: "Email", excerpt: "See our tracking page.", basedOn: "page" },
+    { id: "notice", title: "Port notice", excerpt: "Closed until Wednesday." },
+  ]}
+  rounds={[
+    {
+      id: "1",
+      moves: [
+        { agentId: "tracking", answerId: "tue", sourceIds: ["page"] },
+        { agentId: "emails", answerId: "tue", sourceIds: ["email"] },
+      ],
+    },
+    { id: "2", moves: [{ agentId: "port", answerId: "thu", sourceIds: ["notice"], reason: "The port is closed." }] },
+  ]}
+/>
+```
+
+```ts
+toComparedPoint({ id: "day", label: "Arrival" }, answers, rounds, agents) // a point for AgentsDisagree
+```
+
+- **It never picks a winner.** It says how many agents lead, and how many sources they rest on.
+- **Add a round for each change.** The lines move when `rounds` gets longer. Don’t add moves to a round that is already shown, because its lines then jump.
+- Give one source one id. Agents that share a source run on one line and count as one voice.
+- Set `basedOn` when a source only repeats another one. Nothing finds that out by itself, so without it both count.
+- “It brought no new source” means that an agent changed its answer, but someone had already used everything it relies on. It may have followed the others.
+- A source with `checked: false`, or an id that isn’t in `sources`, is no evidence. The same goes for a source that repeats one nobody checked.
+- An agent without an answer is named at the end. Pass a move with `answerId: null` and a `reason` to say why.
+- The vote is open while one agent has `status: "working"`. What nobody checked is listed once it is over.
+- Set `expectedRounds` to leave room on the right. With more rounds than fit, the oldest move out on the left.
 
 ## Agents that disagree
 

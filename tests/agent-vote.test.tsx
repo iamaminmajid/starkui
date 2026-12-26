@@ -149,13 +149,13 @@ test("following one agent shows its whole way and the passages", () => {
 test("names what nobody could verify once the vote is over", () => {
   const more = [...rounds, { id: "4", moves: [move("dan", "thu", "storm")] }]
   const { rerender } = setup({ rounds: more })
-  expect(screen.getByText("Dan had no checked source.").parentElement!.textContent).toContain("Nobody knows if this answer is right.")
-  expect(screen.getByText("Eve gave no answer.").parentElement!.textContent).toContain("The file was locked.")
+  expect(screen.getByText("Not checked:").parentElement!.textContent).toBe("Not checked: the answer from Dan. Nobody knows if it is right.")
+  expect(screen.getByText("No answer:").parentElement!.textContent).toBe("No answer: Eve. The file was locked.")
   expect(lane("Thursday").textContent).toContain("1 agent, not checked")
 
   const working = agents.map((agent) => ({ ...agent, status: "working" as const }))
   rerender(<AgentVote question="When?" agents={working} answers={answers} rounds={more} sources={sources} />)
-  expect(screen.queryByText("Eve gave no answer.")).toBeNull()
+  expect(screen.queryByText("No answer:")).toBeNull()
   expect(screen.getByText("5 agents still working")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Replay" })).toBeNull()
 })

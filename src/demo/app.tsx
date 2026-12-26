@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -62,6 +62,7 @@ import { TrailDemo } from "@/demo/trail"
 import { startTwoPerson, TwoPersonDemo, twoPersonRun } from "@/demo/two-person"
 import { UndoDemo } from "@/demo/undo"
 import { useDemoRun } from "@/demo/use-demo-run"
+import { VoteDemo } from "@/demo/vote"
 
 type Outcome = "done" | "rejected"
 
@@ -85,6 +86,7 @@ const pages = {
   timeline: { label: "Run timeline", title: "Plan the fair stand", component: "Run Timeline", icon: ChartGantt },
   controls: { label: "Run controls", title: "Move deliveries to 29 December", component: "Run Controls", icon: Pause },
   steer: { label: "Steering", title: "Order storage sets", component: "Steer Run", icon: NotebookPen },
+  vote: { label: "Agent vote", title: "When the lamps arrive", component: "Agent Vote", icon: Vote },
   disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", component: "Agents Disagree", icon: Split },
   assumptions: { label: "Assumptions", title: "Two more people for the warehouse", component: "Assumptions", icon: CircleDashed },
   trail: { label: "Context trail", title: "Move a delivery for Café Lindgren", component: "Context Trail", icon: Waypoints },
@@ -101,7 +103,7 @@ type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Right now", ids: ["recap", "inbox", "board", "queue", "timeline", "controls", "steer"] },
-  { label: "Check the work", ids: ["disagree", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
+  { label: "Check the work", ids: ["vote", "disagree", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "receipt", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["profile", "permissions", "memory", "corrections"] },
 ]
@@ -170,6 +172,7 @@ export function App() {
   const [boardOpened, setBoardOpened] = useState(false)
   const [queueOpened, setQueueOpened] = useState(false)
   const [dryRunOpened, setDryRunOpened] = useState(false)
+  const [voteOpened, setVoteOpened] = useState(false)
   const [disagreeOpened, setDisagreeOpened] = useState(false)
   const [assumptionsOpened, setAssumptionsOpened] = useState(false)
   const [trailOpened, setTrailOpened] = useState(false)
@@ -200,6 +203,7 @@ export function App() {
     if (next === "board") setBoardOpened(true)
     if (next === "queue") setQueueOpened(true)
     if (next === "dryRun") setDryRunOpened(true)
+    if (next === "vote") setVoteOpened(true)
     if (next === "disagree") setDisagreeOpened(true)
     if (next === "assumptions") setAssumptionsOpened(true)
     if (next === "trail") setTrailOpened(true)
@@ -349,6 +353,11 @@ export function App() {
             <DryRunDemo className="mx-auto max-w-200" />
           </main>
         )}
+        {voteOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "vote" && "hidden")}>
+            <VoteDemo className="mx-auto max-w-180" />
+          </main>
+        )}
         {disagreeOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "disagree" && "hidden")}>
             <SecondOpinionDemo className="mx-auto max-w-170" />
@@ -379,7 +388,7 @@ export function App() {
             <TimelineDemo className="mx-auto max-w-200" />
           </main>
         )}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "dryRun" || page === "disagree" || page === "assumptions" || page === "trail" || page === "undo" || page === "timeline" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "assumptions" || page === "trail" || page === "undo" || page === "timeline" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>
