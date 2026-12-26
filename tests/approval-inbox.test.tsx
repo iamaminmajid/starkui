@@ -172,6 +172,28 @@ describe("inbox", () => {
     expect(ids()).toEqual(["a"])
   })
 
+  test("works when the app takes the request out before the promise is done", async () => {
+    let done = () => {}
+    const onApprove = vi.fn(() => new Promise<void>((resolve) => (done = resolve)))
+    const { update } = setup([request("a"), request("b")], { onApprove })
+    press(/^Request a/)
+    press("Approve")
+    await pass(6100)
+    update([request("b")])
+    done()
+    await pass(0)
+    expect(screen.getByText("Approved by you")).toBeTruthy()
+    expect(onApprove).toHaveBeenCalledTimes(1)
+  })
+
+  test("only links to a run when there is one", () => {
+    setup([request("a", { runId: "run-1" }), request("b")], { onOpenRun: vi.fn() })
+    press(/^Request b/)
+    expect(screen.queryByText("See what the agent did")).toBeNull()
+    press(/^Request a/)
+    expect(screen.getByText("See what the agent did")).toBeTruthy()
+  })
+
   test("rejecting handles the request without approving it", async () => {
     const onReject = vi.fn()
     const { ids } = setup([request("a", { risk: "high" })], { onReject })

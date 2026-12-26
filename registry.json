@@ -156,6 +156,18 @@
       "files": [{ "path": "registry/default/components/approval-bar.tsx", "type": "registry:component" }]
     },
     {
+      "name": "approval-inbox",
+      "type": "registry:component",
+      "title": "Approval Inbox",
+      "description": "Everything that waits for a person, by deadline and risk. Only safe requests can be approved together.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/approval-bar"],
+      "files": [
+        { "path": "registry/default/components/approval-inbox.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/approval-inbox.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-question",
       "type": "registry:component",
       "title": "Agent Question",

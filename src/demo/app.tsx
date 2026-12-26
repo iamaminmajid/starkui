@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { FlaskConical, History, ListChecks, Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
+import { FlaskConical, History, Inbox, ListChecks, Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -21,6 +21,7 @@ import { CustomerUpdate, customerUpdate } from "@/demo/customer-update"
 import { DocumentDemo, documentRun } from "@/demo/document"
 import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
+import { InboxDemo } from "@/demo/inbox"
 import { groups, startRules } from "@/demo/permissions"
 import { questionRun, QuestionView } from "@/demo/question"
 import { runs, type DemoRun } from "@/demo/runs"
@@ -38,6 +39,7 @@ const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
+  inbox: { label: "Approvals", title: "Waiting for your approval", icon: Inbox },
   history: { label: "Run history", title: "Run history", icon: History },
   corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
   tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
@@ -83,7 +85,8 @@ export function App() {
     setPage(next)
   }
 
-  const setOutcome = (outcome: Outcome) => setOutcomes((all) => ({ ...all, [currentId]: outcome }))
+  const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
+  const setOutcome = (outcome: Outcome) => setOutcomeOf(currentId, outcome)
 
   const action = groups.flatMap((group) => group.actions).find((entry) => entry.id === run?.permission.id)
   const reason = action ? whyAsked(action, savedRules[action.id], run?.permission.amount) : null
@@ -180,7 +183,11 @@ export function App() {
         <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "corrections" && "hidden")}>
           <CorrectionsDemo className="mx-auto max-w-180" />
         </main>
-        {page === "history" || page === "corrections" ? null : page === "tests" ? (
+        {page === "history" || page === "corrections" ? null : page === "inbox" ? (
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
+            <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
+          </main>
+        ) : page === "tests" ? (
           <TestRun state={tests} onStateChange={changeTests} />
         ) : page === "permissions" ? (
           <main className="flex min-h-0 flex-1 flex-col">

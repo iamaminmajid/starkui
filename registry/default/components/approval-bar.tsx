@@ -192,7 +192,8 @@ export function ApprovalBar({
           )}
         </div>
         {status === "waiting" && (
-          <>
+          // One group, so the buttons never end up on separate lines.
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {onReject && (
               <button
                 type="button"
@@ -219,7 +220,7 @@ export function ApprovalBar({
                 </kbd>
               )}
             </button>
-          </>
+          </div>
         )}
         {status === "countdown" && (
           <button type="button" className={cn(button, "hover:bg-muted")} onClick={() => change("waiting")}>

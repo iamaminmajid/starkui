@@ -23,6 +23,8 @@ export type ApprovalRequest = {
   deadline?: Date | number | string
   /** What happens if nobody answers in time, such as "The parcel leaves with the next truck." */
   ifMissed?: string
+  /** The run it came from, if a person can open it. */
+  runId?: string
 }
 
 const minute = 60_000

@@ -1,9 +1,7 @@
-import { useState } from "react"
-
 import { ApprovalInbox } from "@/registry/default/components/approval-inbox"
 import { whyAsked, type PermissionRules } from "@/registry/default/lib/agent-permissions"
 import type { ApprovalRequest } from "@/registry/default/lib/approval-inbox"
-import { groups, startRules } from "@/demo/permissions"
+import { groups } from "@/demo/permissions"
 
 type DemoRequest = Omit<ApprovalRequest, "deadline"> & {
   /** Minutes from when the demo opens. */
@@ -24,6 +22,7 @@ const demoRequests: DemoRequest[] = [
   },
   {
     id: "seats",
+    runId: "seats",
     title: "Change to 40 seats",
     detail: "Billing, for Halden Logistics",
     approveLabel: "Change plan",
@@ -47,6 +46,7 @@ const demoRequests: DemoRequest[] = [
   },
   {
     id: "email",
+    runId: "email",
     title: "Email 212 people",
     detail: "Operations, about the closed Hamburg depot",
     approveLabel: "Send",
@@ -68,6 +68,7 @@ const demoRequests: DemoRequest[] = [
   },
   {
     id: "refund",
+    runId: "refund",
     title: "Refund €84.00",
     detail: "Support, for Mira Osei",
     approveLabel: "Refund",
@@ -114,30 +115,42 @@ const demoRequests: DemoRequest[] = [
 const actions = groups.flatMap((group) => group.actions)
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+// Deadlines count from when the demo opened, so they keep running while another screen is open.
+const openedAt = Date.now()
+
 export type InboxDemoProps = {
-  rules?: PermissionRules
-  /** Requests that belong to a run in the demo can be opened there. */
-  onOpenRun?: (id: string) => void
+  /** The current permissions. They decide which reason is shown. */
+  rules: PermissionRules
+  /** What was already handled, here or on the page of a run. */
+  outcomes: Record<string, unknown>
+  onOutcome: (id: string, outcome: "done" | "rejected") => void
+  onOpenRun: (id: string) => void
+  className?: string
 }
 
-export function InboxDemo({ rules = startRules, onOpenRun }: InboxDemoProps) {
-  const [openedAt] = useState(() => Date.now())
-  const requests = demoRequests.map(({ due, permission, ...request }): ApprovalRequest => {
-    const action = actions.find((entry) => entry.id === permission?.id)
-    const asked = action && whyAsked(action, rules[action.id], permission?.amount)
-    return {
-      ...request,
-      reason: asked ?? request.reason,
-      deadline: due === undefined ? undefined : openedAt + due * 60_000,
-    }
-  })
+export function InboxDemo({ rules, outcomes, onOutcome, onOpenRun, className }: InboxDemoProps) {
+  const requests = demoRequests
+    .filter((request) => !outcomes[request.id])
+    .map(({ due, permission, ...request }): ApprovalRequest => {
+      const action = actions.find((entry) => entry.id === permission?.id)
+      const asked = action && whyAsked(action, rules[action.id], permission?.amount)
+      return {
+        ...request,
+        reason: asked ?? request.reason,
+        deadline: due === undefined ? undefined : openedAt + due * 60_000,
+      }
+    })
 
   return (
     <ApprovalInbox
       requests={requests}
-      onApprove={() => wait(1200)}
-      onReject={() => {}}
-      onOpenRun={onOpenRun && ((request) => onOpenRun(request.id))}
+      onApprove={async (request) => {
+        await wait(1200)
+        onOutcome(request.id, "done")
+      }}
+      onReject={(request) => onOutcome(request.id, "rejected")}
+      onOpenRun={(request) => onOpenRun(request.runId!)}
+      className={className}
     />
   )
 }

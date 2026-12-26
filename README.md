@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, questions, handoffs, drafts, documents, record changes, permissions, run history, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, questions, handoffs, drafts, documents, record changes, permissions, run history, test results, corrections and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -30,6 +30,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `document-check` | Checking what the agent read in an invoice or contract, next to where it read it |
 | `record-changes` | Accepting or rejecting each value the agent wants to change in your data |
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
+| `approval-inbox` | Everything that waits for a person, by deadline and risk, with safe requests approved together |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
@@ -195,6 +196,40 @@ const { open, accepted } = countDecisions(records, decisions)
 - A decision only counts for the values the person saw. If one of them changes, that row needs a new decision.
 - Every change needs an `id` that is unique across all records, not only within one.
 - It only covers changed values. Adding or deleting whole records is not supported yet.
+
+## Approval inbox
+
+For when several requests wait for the same person. Installs the screen and `lib/approval-inbox.ts` with the rules, and uses the approval bar. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<ApprovalInbox
+  requests={[
+    {
+      id: "r-81",
+      title: "Refund €84.00",
+      detail: "Support, for Mira Osei",
+      approveLabel: "Refund",
+      risk: "medium",
+      undoable: false,
+      unchecked: ["If a replacement is already on its way."],
+      reason: whyAsked(action, rules.refund, 84),
+      deadline: "2026-12-27T18:00:00Z",
+      ifMissed: "The customer waits another day.",
+    },
+  ]}
+  onApprove={(request) => approve(request.id)}
+  onReject={(request) => reject(request.id)}
+/>
+```
+
+- **You set `risk` and `undoable`.** Set them in your own code for each kind of action. Don't let the agent rate its own requests.
+- Only requests that are low risk, can be undone, are fully checked and not overdue can be approved together. `whyAlone()` holds that rule. Anything missing or unclear has to be opened alone.
+- `onApprove` runs once for each request, also when several are approved together. Return a promise. If it fails, the request stays and shows as not confirmed.
+- If a request changes during the countdown, it is not approved. Your server should also refuse an approval for an older version.
+- Overdue requests and those due within the hour come first. The rest is sorted by risk, then deadline.
+- Nothing happens by itself when a deadline passes. `ifMissed` only tells the person what your app will do.
+- Leaving the page during a countdown cancels it.
+- Use a new `id` when the agent asks again. A handled `id` stays hidden.
 
 ## Questions
 

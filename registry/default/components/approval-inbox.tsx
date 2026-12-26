@@ -100,7 +100,7 @@ export type ApprovalInboxProps = Omit<React.ComponentProps<"div">, "children"> &
    */
   onApprove: (request: ApprovalRequest) => void | Promise<unknown>
   onReject?: (request: ApprovalRequest) => void
-  /** Adds a link to the full run. */
+  /** Adds a link to the full run, on requests with a runId. */
   onOpenRun?: (request: ApprovalRequest) => void
   /** Extra content for an open request, such as the draft or the sources. */
   renderDetails?: (request: ApprovalRequest) => React.ReactNode
@@ -146,10 +146,14 @@ export function ApprovalInbox({
 
   const clearBusy = (id: string) => setBusy(({ [id]: _, ...rest }) => rest)
 
+  // For when the focused part is about to leave the page. Without this, keyboard users start over at the top.
+  const keepFocus = () => {
+    if (root.current?.contains(document.activeElement)) root.current.focus({ preventScroll: true })
+  }
+
   const finish = (done: ApprovalRequest[], outcome: Handled["outcome"]) => {
     const ids = done.map((request) => request.id)
-    // The focused button is about to leave the page.
-    if (root.current?.contains(document.activeElement)) root.current.focus()
+    keepFocus()
     setHandled((all) => [...done.map((request) => ({ request, outcome })), ...all.filter((entry) => !ids.includes(entry.request.id))])
     setPicked((all) => all.filter((id) => !ids.includes(id)))
     setOpen((all) => all.filter((id) => !ids.includes(id)))
@@ -158,6 +162,8 @@ export function ApprovalInbox({
 
   const onSingleStatus = (request: ApprovalRequest, status: ApprovalStatus) => {
     if (status === "countdown" || status === "running") {
+      // The app may take the request out before the promise is done.
+      if (status === "running") keepFocus()
       setResult(null)
       setPicked((all) => all.filter((id) => id !== request.id))
       setBusy((all) => ({ ...all, [request.id]: { status, version: requestVersion(request) } }))
@@ -248,7 +254,7 @@ export function ApprovalInbox({
             onClick={() => setOpen((all) => (expanded ? all.filter((entry) => entry !== id) : [...all, id]))}
             className="group flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left transition-colors enabled:hover:bg-foreground/4 focus-visible:outline-2 focus-visible:outline-ring"
           >
-            <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-start">
+            <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 @xl:flex-row @xl:items-start">
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">{request.title}</span>
                 {request.detail && <span className="block text-[0.8125rem]/5 text-muted-foreground">{request.detail}</span>}
@@ -258,11 +264,11 @@ export function ApprovalInbox({
                 {unchecked > 0 && <span className="font-medium text-attention">{unchecked} not checked</span>}
                 <Risk risk={request.risk} />
                 {deadline && (
-                  <span className={cn("sm:min-w-24 sm:text-right", urgency === "soon" && "font-medium text-foreground", pressing && "font-medium text-attention")}>
+                  <span className={cn("@xl:min-w-24 @xl:text-right", urgency === "soon" && "font-medium text-foreground", pressing && "font-medium text-attention")}>
                     {deadline}
                   </span>
                 )}
-                {!deadline && <span className="sm:min-w-24 sm:text-right">No deadline</span>}
+                {!deadline && <span className="@xl:min-w-24 @xl:text-right">No deadline</span>}
               </span>
             </span>
             <ChevronDown
@@ -271,16 +277,16 @@ export function ApprovalInbox({
             />
           </button>
           {expanded && (
-            <div id={`${baseId}-${id}`} className="animate-agent-in space-y-3 pt-1 pb-3 max-sm:-ml-7 sm:px-2 motion-reduce:animate-none">
-              {(request.reason || request.ifMissed || onOpenRun) && (
-                <div className="space-y-0.5 text-[0.8125rem]/5 text-muted-foreground max-sm:pl-9">
+            <div id={`${baseId}-${id}`} className="animate-agent-in space-y-3 pt-1 pb-3 @max-xl:-ml-7 @xl:px-2 motion-reduce:animate-none">
+              {(request.reason || request.ifMissed || (onOpenRun && request.runId)) && (
+                <div className="space-y-0.5 text-[0.8125rem]/5 text-muted-foreground @max-xl:pl-9">
                   {request.reason && <p>{request.reason}</p>}
                   {request.ifMissed && (
                     <p>
                       <span className="font-medium text-foreground">If nobody answers:</span> {request.ifMissed}
                     </p>
                   )}
-                  {onOpenRun && (
+                  {onOpenRun && request.runId && (
                     <button
                       type="button"
                       onClick={() => onOpenRun(request)}
@@ -317,7 +323,7 @@ export function ApprovalInbox({
       ref={root}
       tabIndex={-1}
       data-slot="approval-inbox"
-      className={cn("space-y-8 text-sm outline-none", className)}
+      className={cn("@container relative space-y-8 text-sm outline-none", className)}
       {...props}
     >
       <div role="status" className={cn("text-[0.8125rem]/5", !result && "sr-only", result?.attention && "text-attention")}>
