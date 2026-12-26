@@ -1,0 +1,216 @@
+import { useMemo, useState } from "react"
+import { Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
+
+import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
+import { AgentSteps } from "@/registry/default/components/agent-steps"
+import { ApprovalBar } from "@/registry/default/components/approval-bar"
+import { RunGroup, RunItem, RunList } from "@/registry/default/components/run-list"
+import { SourceList, SourcesProvider } from "@/registry/default/components/sources"
+import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
+import { whyAsked } from "@/registry/default/lib/agent-permissions"
+import { cn } from "@/lib/utils"
+import { groups, startRules } from "@/demo/permissions"
+import { runs, type DemoRun } from "@/demo/runs"
+import { useDemoRun } from "@/demo/use-demo-run"
+
+type Outcome = "done" | "rejected"
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const tool =
+  "flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground [&_svg]:size-4 [&_svg]:stroke-[1.75]"
+
+export function App() {
+  const [currentId, setCurrentId] = useState(runs[0]!.id)
+  const [seen, setSeen] = useState<string[]>([])
+  const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
+  const [replays, setReplays] = useState(0)
+  const [showPermissions, setShowPermissions] = useState(false)
+  const [savedRules, setSavedRules] = useState(startRules)
+  const [rules, setRules] = useState(startRules)
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
+  const run = runs.find((item) => item.id === currentId)!
+  const open = runs.filter((item) => !outcomes[item.id])
+  const handled = runs.filter((item) => outcomes[item.id])
+
+  const select = (id: string) => {
+    setSeen((ids) => [...ids, currentId])
+    setCurrentId(id)
+    setShowPermissions(false)
+  }
+
+  const openPermissions = () => {
+    setSeen((ids) => [...ids, currentId])
+    setShowPermissions(true)
+  }
+
+  const action = groups.flatMap((group) => group.actions).find((entry) => entry.id === run.permission.id)!
+  const reason = whyAsked(action, savedRules[action.id], run.permission.amount)
+
+  const item = (entry: DemoRun) => {
+    const outcome = outcomes[entry.id]
+    return (
+      <RunItem
+        key={entry.id}
+        title={entry.title}
+        detail={outcome === "done" ? "Done" : outcome === "rejected" ? "Rejected" : entry.detail}
+        status={outcome === "done" ? "done" : outcome === "rejected" ? "stopped" : "attention"}
+        active={!showPermissions && entry.id === currentId}
+        onClick={() => (showPermissions || entry.id !== currentId) && select(entry.id)}
+      />
+    )
+  }
+
+  return (
+    <div className="md:grid md:h-dvh md:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <aside className="p-2.5 md:overflow-auto md:pt-4.5">
+        <div className="mb-5 flex items-center gap-2.5 px-2.5 text-sm font-semibold max-md:mb-3 max-md:pt-1.5">
+          <span className="grid size-5 place-items-center rounded-md bg-foreground">
+            <span className="size-2 rounded-full bg-background" />
+          </span>
+          Agent UI
+        </div>
+        <RunList>
+          {open.length > 0 && <RunGroup label="Needs you">{open.map(item)}</RunGroup>}
+          {handled.length > 0 && <RunGroup label="Handled">{handled.map(item)}</RunGroup>}
+        </RunList>
+        <button
+          type="button"
+          aria-current={showPermissions ? "page" : undefined}
+          onClick={openPermissions}
+          className={cn(
+            "mt-4 flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2 text-left text-sm font-medium transition-colors hover:bg-foreground/4",
+            showPermissions && "border-border bg-background shadow-xs hover:bg-background"
+          )}
+        >
+          <ShieldCheck className="size-4 stroke-[1.75] text-muted-foreground" /> Permissions
+        </button>
+      </aside>
+      <div className="m-2 flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-background shadow-xs max-md:mt-0 md:ml-0">
+        <header className="flex h-13 shrink-0 items-center gap-1 border-b pr-3 pl-5.5">
+          <h1 className="mr-auto truncate text-sm font-semibold">{showPermissions ? "What agents may do" : run.title}</h1>
+          <button
+            type="button"
+            className={cn(tool, showPermissions && "hidden")}
+            onClick={() => {
+              setSeen((ids) => ids.filter((id) => id !== currentId))
+              setReplays((count) => count + 1)
+            }}
+          >
+            <RotateCcw /> Replay
+          </button>
+          <button
+            type="button"
+            className={tool}
+            aria-label={dark ? "Use light mode" : "Use dark mode"}
+            onClick={() => {
+              document.documentElement.classList.toggle("dark", !dark)
+              setDark(!dark)
+            }}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </button>
+        </header>
+        {showPermissions ? (
+          <main className="flex min-h-0 flex-1 flex-col">
+            <div className="flex-1 overflow-auto px-4 py-7 md:px-6">
+              <AgentPermissions groups={groups} rules={rules} onRulesChange={setRules} className="mx-auto max-w-180" />
+            </div>
+            <div className="px-2.5 max-md:sticky max-md:bottom-2 md:px-6">
+              <PermissionChanges
+                groups={groups}
+                saved={savedRules}
+                rules={rules}
+                onSave={async (next) => {
+                  await wait(700)
+                  setSavedRules(next)
+                }}
+                onDiscard={() => setRules(savedRules)}
+                className="mx-auto mb-3 max-w-186 md:mb-5"
+              />
+            </div>
+          </main>
+        ) : (
+          <Run
+            key={`${run.id}-${replays}`}
+            run={run}
+            instant={seen.includes(run.id)}
+            outcome={outcomes[run.id]}
+            onOutcome={(outcome) => setOutcomes((all) => ({ ...all, [run.id]: outcome }))}
+            reason={reason}
+            onOpenPermissions={openPermissions}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+type RunProps = {
+  run: DemoRun
+  instant: boolean
+  outcome?: Outcome
+  onOutcome: (outcome: Outcome) => void
+  /** Why a person has to approve this, from the current permissions. */
+  reason: string | null
+  onOpenPermissions: () => void
+}
+
+function Run({ run, instant, outcome, onOutcome, reason, onOpenPermissions }: RunProps) {
+  const { steps, sourceIds, text, phase } = useDemoRun(run, instant)
+  const [picked, setPicked] = useState<string | null>()
+  const sources = useMemo(() => run.sources.filter((source) => sourceIds.includes(source.id)), [run, sourceIds])
+  // Once the answer is there, open what the agent could not check, unless the person picked something.
+  const unchecked = phase === "ready" ? (run.sources.find((source) => source.checked === false)?.id ?? null) : null
+
+  return (
+    <SourcesProvider sources={sources} activeId={picked === undefined ? unchecked : picked} onActiveIdChange={setPicked}>
+      <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_19.75rem]">
+        <main className="flex min-h-0 flex-col">
+          <div className="flex-1 overflow-auto px-4 pt-7 pb-5 md:px-6">
+            <div className="mx-auto max-w-155">
+              <div className="mb-1.5 text-xs text-muted-foreground">{run.from}</div>
+              <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">{run.message}</p>
+              <AgentSteps steps={steps} working={phase === "working"} className="mb-4.5" />
+              <StreamingAnswer text={text} streaming={phase !== "ready"} />
+            </div>
+          </div>
+          {phase === "ready" && (
+            <div className="px-2.5 pb-3 md:px-6 md:pb-5">
+              <ApprovalBar
+                {...run.approval}
+                description={
+                  <>
+                    {run.approval.description}
+                    {reason && (
+                      <span className="block">
+                        {reason}{" "}
+                        <button
+                          type="button"
+                          onClick={onOpenPermissions}
+                          className="font-medium text-foreground underline decoration-muted-foreground/50 underline-offset-3 hover:decoration-current"
+                        >
+                          Change
+                        </button>
+                      </span>
+                    )}
+                  </>
+                }
+                shortcut
+                defaultStatus={outcome}
+                onApprove={() => wait(1200)}
+                onReject={() => onOutcome("rejected")}
+                onStatusChange={(status) => status === "done" && onOutcome("done")}
+                className="mx-auto max-w-161"
+              />
+            </div>
+          )}
+        </main>
+        <aside aria-label="Sources" className="overflow-auto border-t px-3.5 py-5 lg:border-t-0 lg:border-l">
+          <h2 className="mb-2.5 px-2.5 text-[0.8125rem] font-semibold">Sources</h2>
+          <SourceList />
+        </aside>
+      </div>
+    </SourcesProvider>
+  )
+}

@@ -1,0 +1,180 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "agent-ui",
+  "homepage": "http://localhost:5173",
+  "items": [
+    {
+      "name": "tokens",
+      "type": "registry:style",
+      "title": "Tokens",
+      "description": "The extra colors, shadows and motion every component needs. Leaves your existing theme alone.",
+      "extends": "none",
+      "files": [],
+      "cssVars": {
+        "theme": {
+          "color-attention": "var(--attention)",
+          "color-attention-foreground": "var(--attention-foreground)",
+          "color-attention-soft": "var(--attention-soft)",
+          "color-success": "var(--success)",
+          "shadow-lift": "0 1px 2px var(--lift-near), 0 12px 32px -12px var(--lift-far)",
+          "ease-spring": "cubic-bezier(0.2, 0.9, 0.25, 1.08)",
+          "animate-agent-in": "agent-in 0.4s cubic-bezier(0.2, 0.9, 0.25, 1.08) backwards",
+          "animate-agent-rise": "agent-rise 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.08) backwards",
+          "animate-agent-word": "agent-word 0.45s ease-out backwards",
+          "animate-agent-shine": "agent-shine 1.5s linear infinite",
+          "animate-agent-countdown": "agent-countdown linear forwards",
+          "animate-agent-check": "agent-check 0.45s 0.1s ease-out backwards"
+        },
+        "light": {
+          "attention": "#c93a08",
+          "attention-foreground": "#ffffff",
+          "attention-soft": "#fff1ea",
+          "success": "#0f7a4a",
+          "lift-near": "rgb(0 0 0 / 0.06)",
+          "lift-far": "rgb(0 0 0 / 0.16)"
+        },
+        "dark": {
+          "attention": "#ff8354",
+          "attention-foreground": "#1a0d07",
+          "attention-soft": "#2e1a12",
+          "success": "#54cf94",
+          "lift-near": "rgb(0 0 0 / 0.4)",
+          "lift-far": "rgb(0 0 0 / 0.8)"
+        }
+      },
+      "css": {
+        "@keyframes agent-in": { "from": { "opacity": "0", "transform": "translateY(6px)" } },
+        "@keyframes agent-rise": { "from": { "opacity": "0", "transform": "translateY(24px) scale(0.98)" } },
+        "@keyframes agent-word": { "from": { "opacity": "0", "filter": "blur(5px)" } },
+        "@keyframes agent-shine": { "from": { "background-position": "120% 0" }, "to": { "background-position": "-40% 0" } },
+        "@keyframes agent-countdown": { "from": { "stroke-dashoffset": "100" }, "to": { "stroke-dashoffset": "0" } },
+        "@keyframes agent-check": { "from": { "stroke-dashoffset": "24" } }
+      }
+    },
+    {
+      "name": "theme",
+      "type": "registry:theme",
+      "title": "Theme",
+      "description": "The full look: neutral grays for light and dark. Optional, and it replaces your current shadcn colors.",
+      "files": [],
+      "cssVars": {
+        "theme": {
+          "color-background": "var(--background)",
+          "color-foreground": "var(--foreground)",
+          "color-card": "var(--card)",
+          "color-card-foreground": "var(--card-foreground)",
+          "color-muted": "var(--muted)",
+          "color-muted-foreground": "var(--muted-foreground)",
+          "color-primary": "var(--primary)",
+          "color-primary-foreground": "var(--primary-foreground)",
+          "color-border": "var(--border)",
+          "color-ring": "var(--ring)",
+          "color-sidebar": "var(--sidebar)",
+          "radius-md": "calc(var(--radius) - 2px)",
+          "radius-lg": "var(--radius)",
+          "radius-xl": "calc(var(--radius) + 4px)"
+        },
+        "light": {
+          "background": "#ffffff",
+          "foreground": "#151517",
+          "card": "#ffffff",
+          "card-foreground": "#151517",
+          "popover": "#ffffff",
+          "popover-foreground": "#151517",
+          "muted": "#f5f5f6",
+          "muted-foreground": "#68686f",
+          "secondary": "#f5f5f6",
+          "secondary-foreground": "#151517",
+          "accent": "#f5f5f6",
+          "accent-foreground": "#151517",
+          "primary": "#18181b",
+          "primary-foreground": "#ffffff",
+          "border": "rgb(0 0 0 / 0.1)",
+          "input": "rgb(0 0 0 / 0.14)",
+          "ring": "#c93a08",
+          "sidebar": "#f1f1f2",
+          "sidebar-foreground": "#151517",
+          "radius": "0.625rem"
+        },
+        "dark": {
+          "background": "#141416",
+          "foreground": "#f2f2f3",
+          "card": "#1c1c1f",
+          "card-foreground": "#f2f2f3",
+          "popover": "#1c1c1f",
+          "popover-foreground": "#f2f2f3",
+          "muted": "#1e1e21",
+          "muted-foreground": "#9b9ba3",
+          "secondary": "#1e1e21",
+          "secondary-foreground": "#f2f2f3",
+          "accent": "#1e1e21",
+          "accent-foreground": "#f2f2f3",
+          "primary": "#f4f4f5",
+          "primary-foreground": "#131315",
+          "border": "rgb(255 255 255 / 0.1)",
+          "input": "rgb(255 255 255 / 0.14)",
+          "ring": "#ff8354",
+          "sidebar": "#0b0b0c",
+          "sidebar-foreground": "#f2f2f3"
+        }
+      }
+    },
+    {
+      "name": "agent-steps",
+      "type": "registry:component",
+      "title": "Agent Steps",
+      "description": "Live list of what an agent is doing. Folds into one line when the work is finished.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [{ "path": "registry/default/components/agent-steps.tsx", "type": "registry:component" }]
+    },
+    {
+      "name": "sources",
+      "type": "registry:component",
+      "title": "Sources",
+      "description": "Source tags inside an answer, linked to a list that shows the exact passage or says it was not checked.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [{ "path": "registry/default/components/sources.tsx", "type": "registry:component" }]
+    },
+    {
+      "name": "streaming-answer",
+      "type": "registry:component",
+      "title": "Streaming Answer",
+      "description": "Markdown answer that fades in as it arrives, with source tags in the right place.",
+      "dependencies": ["lucide-react", "marked", "react-markdown", "remark-gfm", "remend"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources"],
+      "files": [{ "path": "registry/default/components/streaming-answer.tsx", "type": "registry:component" }]
+    },
+    {
+      "name": "approval-bar",
+      "type": "registry:component",
+      "title": "Approval Bar",
+      "description": "Asks a person before an agent acts, with a countdown to stop it.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [{ "path": "registry/default/components/approval-bar.tsx", "type": "registry:component" }]
+    },
+    {
+      "name": "agent-permissions",
+      "type": "registry:component",
+      "title": "Agent Permissions",
+      "description": "Sets what an agent may do alone, what it has to ask for and what it never does. Shows every change before saving.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/agent-permissions.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/agent-permissions.ts", "type": "registry:lib" }
+      ]
+    },
+    {
+      "name": "run-list",
+      "type": "registry:component",
+      "title": "Run List",
+      "description": "Sidebar list of agent runs, grouped by what needs a person.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [{ "path": "registry/default/components/run-list.tsx", "type": "registry:component" }]
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+# Agent UI (working name)
+
+React components for AI that people have to check. Built on shadcn and Tailwind v4.
+
+The rule behind the design: neutral everywhere, and one orange accent that only means **needs you** or **not checked**.
+
+## Run the demo
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The demo is built only from the components below, with made-up data.
+
+| Command | What it does |
+|---|---|
+| `npm test` | Tests approvals, permissions and the streaming answer |
+| `npm run build` | Builds the registry, checks types, builds the demo |
+| `npm run registry` | Rebuilds the installable files in `public/r` |
+
+## Components
+
+| Name | Use it for |
+|---|---|
+| `agent-steps` | What the agent is doing now. Folds into one line when it finishes |
+| `streaming-answer` | Markdown that fades in as it arrives, with source tags |
+| `sources` | Source tags and the list with the exact passages |
+| `approval-bar` | Asking a person before the agent acts, with time to stop it |
+| `agent-permissions` | What an agent may do alone, must ask for, or never does |
+| `run-list` | A sidebar of runs, grouped by what needs a person |
+| `tokens` | Extra colors, shadow and motion. Installed automatically |
+| `theme` | The full look. Optional: **it replaces your current shadcn colors** |
+
+## Install in another project
+
+The project needs React 19, Tailwind v4 and shadcn. Keep the demo running, then add this to its `components.json`:
+
+```json
+"registries": { "@agent-ui": "http://localhost:5173/r/{name}.json" }
+```
+
+```bash
+npx shadcn add @agent-ui/approval-bar
+```
+
+The demo uses the Onest font. Add `@fontsource-variable/onest` yourself if you want it too.
+
+## Example
+
+```tsx
+<SourcesProvider
+  sources={[
+    { id: "email", title: "Email", meta: "Today", excerpt: "The lid is cracked." },
+    { id: "stock", title: "Warehouse", excerpt: "No answer after 3 tries.", checked: false },
+  ]}
+>
+  <AgentSteps
+    working={false}
+    steps={[{ id: "1", label: "Read the email", status: "done", seconds: 8 }]}
+  />
+  <StreamingAnswer text={"The lid is cracked. [[email]]\n\nI could not check for a replacement. [[stock]]"} />
+  <SourceList />
+  <ApprovalBar
+    title="Refund €84.00"
+    description="Can’t be undone."
+    approveLabel="Refund"
+    onApprove={() => refund(orderId)}
+    onReject={() => close(orderId)}
+  />
+</SourcesProvider>
+```
+
+## Good to know
+
+- `onApprove` runs **after** the countdown. If the bar leaves the page before then, the action does not run.
+- The countdown is only in the browser. Your server must still check permissions and ignore repeated requests.
+- If `onApprove` fails, the bar says it was not confirmed, because the action may still have gone through.
+- Use `shortcut` on one approval bar per page.
+
+## Markdown in answers
+
+`StreamingAnswer` supports headings, lists, checkboxes, tables, quotes, links and code blocks with a copy button. Half-received Markdown stays hidden until it can be shown properly.
+
+- **Source tags:** write `[[source-id]]` after a claim. It works in lists, bold text and tables. Inside code it stays as text.
+- **HTML never runs**, and unsafe links are not clickable.
+- **Images show as links.** Loading them by itself would let a tricked model leak data through an image address. If you trust your images, pass your own `img`:
+
+```tsx
+const components = { img: (props) => <img src={props.src} alt={props.alt} /> }
+
+<StreamingAnswer text={text} components={components} />
+```
+
+Not supported yet: colored code, math, footnotes, and links whose address is defined elsewhere in the text.
+
+## Permissions
+
+Installs two files: the screen, and `lib/agent-permissions.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<AgentPermissions groups={groups} rules={rules} onRulesChange={setRules} />
+<PermissionChanges groups={groups} saved={saved} rules={rules} onSave={save} onDiscard={() => setRules(saved)} />
+```
+
+```ts
+// On the server, before every action. The screen alone protects nothing.
+const decision = decide(rules.refund, 84) // "allow", "ask" or "never"
+```
+
+- No rule means never. An unknown amount means ask.
+- `whyAsked()` returns the reason for the approval bar, such as "€84 is over the limit of €50."
+- Check on the server that the person may change permissions, and refuse changes to locked actions there too.
+- A limit counts per action. Ten refunds of €50 all pass a €50 limit, so add your own daily limit if that matters.
+
+## Renaming
+
+Replace `agent-ui` in `package.json`, `registry.json` and this file, and `Agent UI` in `index.html` and `src/demo/app.tsx`. Set the real `homepage` in `registry.json`.
