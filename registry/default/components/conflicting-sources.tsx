@@ -428,7 +428,7 @@ export function ConflictingSources({
       data-slot="conflicting-sources"
       data-status={comparing ? "comparing" : open > 0 ? "open" : "decided"}
       className={cn(
-        "@container animate-agent-in overflow-clip rounded-2xl border bg-muted text-sm text-card-foreground shadow-xs motion-reduce:animate-none",
+        "@container relative animate-agent-in overflow-clip rounded-2xl border bg-muted text-sm text-card-foreground shadow-xs motion-reduce:animate-none",
         className
       )}
       {...props}

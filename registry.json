@@ -225,6 +225,18 @@
       ]
     },
     {
+      "name": "conflicting-sources",
+      "type": "registry:component",
+      "title": "Conflicting Sources",
+      "description": "Two documents say different things. Shows both passages side by side, what each one leads to, and lets a person decide which one counts.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/conflicting-sources.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/document-conflicts.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "collision-warning",
       "type": "registry:component",
       "title": "Collision Warning",

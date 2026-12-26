@@ -13,6 +13,7 @@ import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { whyAsked } from "@/registry/default/lib/agent-permissions"
 import { countChanges, isDoubtOpen, type DraftText } from "@/registry/default/lib/draft-changes"
 import type { CollisionDecision } from "@/registry/default/lib/agent-collision"
+import { noChoice } from "@/registry/default/lib/document-conflicts"
 import type { DocumentAnswers } from "@/registry/default/lib/document-check"
 import type { HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import { readIncident } from "@/registry/default/lib/incident"
@@ -33,6 +34,7 @@ import { ProfileDemo } from "@/demo/profile"
 import { questionRun, QuestionView } from "@/demo/question"
 import { RunControlsDemo, startControlledRun } from "@/demo/run-controls"
 import { QueueDemo } from "@/demo/queue"
+import { ReturnRequestDemo, returnRun } from "@/demo/return-request"
 import { runs, type DemoRun } from "@/demo/runs"
 import { SecondOpinionDemo } from "@/demo/second-opinion"
 import { SteerDemo } from "@/demo/steer"
@@ -49,7 +51,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, incidentRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, incidentRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -86,6 +88,7 @@ export function App() {
   const [handoffStatus, setHandoffStatus] = useState<HandoffStatus>()
   const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
   const [collisionDecision, setCollisionDecision] = useState<CollisionDecision>()
+  const [documentChoice, setDocumentChoice] = useState(noChoice)
   const [incident, setIncident] = useState(startIncident)
   const [teamChecks, setTeamChecks] = useState<string[]>([])
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
@@ -106,7 +109,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision or the incident is open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request or the incident is open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -205,6 +208,7 @@ export function App() {
                 if (currentId === customerUpdate.id) setRecordDecisions({})
                 if (currentId === teamRun.id) setTeamChecks([])
                 if (currentId === collisionRun.id) setCollisionDecision(undefined)
+                if (currentId === returnRun.id) setDocumentChoice(noChoice)
                 if (currentId === incidentRun.id) setIncident(startIncident)
                 if (currentId === handoffRun.id) {
                   setHandoffStatus(undefined)
@@ -340,6 +344,15 @@ export function App() {
             decision={collisionDecision}
             onDecision={setCollisionDecision}
             onDone={() => setOutcomeOf(collisionRun.id, "done")}
+          />
+        ) : currentId === returnRun.id ? (
+          <ReturnRequestDemo
+            key={replays}
+            instant={seen.includes(returnRun.id)}
+            choice={documentChoice}
+            onChoiceChange={setDocumentChoice}
+            outcome={outcomes[returnRun.id]}
+            onOutcome={(outcome) => setOutcomeOf(returnRun.id, outcome)}
           />
         ) : currentId === incidentRun.id ? (
           <IncidentDemo key={replays} incident={incident} onIncidentChange={setIncident} onClosed={() => setOutcomeOf(incidentRun.id, "done")} />
