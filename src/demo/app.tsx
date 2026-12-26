@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -45,6 +45,7 @@ import { MistakeDemo } from "@/demo/mistake"
 import { NumbersDemo, numbersRun } from "@/demo/numbers"
 import { OldAnswerDemo, quoteRun, startOldAnswer } from "@/demo/old-answer"
 import { groups, startRules } from "@/demo/permissions"
+import { PhotoDemo } from "@/demo/photo"
 import { isPlanWorking, PlanDemo, planRun, planStart } from "@/demo/plan"
 import { ProfileDemo } from "@/demo/profile"
 import { questionRun, QuestionView } from "@/demo/question"
@@ -99,6 +100,7 @@ const pages = {
   controls: { label: "Run controls", title: "Move deliveries to 29 December", component: "Run Controls", icon: Pause },
   steer: { label: "Steering", title: "Order storage sets", component: "Steer Run", icon: NotebookPen },
   table: { label: "Live table", title: "Compare glass jar suppliers", component: "Live Table", icon: Table2 },
+  photo: { label: "Photo check", title: "Report a damaged delivery", component: "Photo Check", icon: Camera },
   vote: { label: "Agent vote", title: "When the lamps arrive", component: "Agent Vote", icon: Vote },
   disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", component: "Agents Disagree", icon: Split },
   attempts: { label: "Compare attempts", title: "Plan Monday’s route", component: "Compare Attempts", icon: Columns3 },
@@ -121,7 +123,7 @@ type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Right now", ids: ["recap", "inbox", "board", "map", "queue", "timeline", "reality", "controls", "steer"] },
-  { label: "Check the work", ids: ["table", "vote", "disagree", "attempts", "evidence", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
+  { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "replay", "receipt", "mistake", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["profile", "permissions", "autonomy", "memory", "corrections"] },
 ]
@@ -204,6 +206,7 @@ export function App() {
   const [realityOpened, setRealityOpened] = useState(false)
   const [replayOpened, setReplayOpened] = useState(false)
   const [tableOpened, setTableOpened] = useState(false)
+  const [photoOpened, setPhotoOpened] = useState(false)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -244,6 +247,7 @@ export function App() {
     if (next === "reality") setRealityOpened(true)
     if (next === "replay") setReplayOpened(true)
     if (next === "table") setTableOpened(true)
+    if (next === "photo") setPhotoOpened(true)
   }
 
   const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
@@ -464,7 +468,8 @@ export function App() {
             <LiveTableDemo className="mx-auto max-w-280" />
           </main>
         )}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "table" ? null : page === "inbox" ? (
+        {photoOpened && <PhotoDemo className={cn(page !== "photo" && "hidden")} />}
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "table" || page === "photo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

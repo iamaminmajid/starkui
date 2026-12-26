@@ -2,7 +2,8 @@ import { useEffect, useState } from "react"
 
 import { ApprovalBar, type ApprovalStatus } from "@/registry/default/components/approval-bar"
 import { PhotoCheck } from "@/registry/default/components/photo-check"
-import { checkedMarks, openItems, type PhotoArea, type PhotoMark, type PhotoReview, type UnclearArea } from "@/registry/default/lib/photo-check"
+import { checkedMarks, emptyReview, openItems, type PhotoArea, type PhotoMark, type UnclearArea } from "@/registry/default/lib/photo-check"
+import { cn } from "@/lib/utils"
 import { DeliveryPhoto, on, photoSize } from "@/demo/delivery-photo"
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -29,21 +30,12 @@ const marks: (PhotoMark & { after: number })[] = [
   { id: "wet", after: 5, label: "Wet cardboard", area: on(334, 640, 204, 106), detail: "Darker cardboard that starts at the bottom edge." },
 ]
 
-export const photoRun = { id: "photo", title: "Report a damaged delivery", detail: "Warehouse, 6 min ago" }
-
-type PhotoDemoProps = {
-  instant: boolean
-  review: PhotoReview
-  onReviewChange: (review: PhotoReview) => void
-  outcome?: "done" | "rejected"
-  onOutcome: (outcome: "done" | "rejected") => void
-}
-
 /** A photo of a delivery. The claim can only be sent once a person has gone over the marks and the parts the agent could not see. */
-export function PhotoDemo({ instant, review, onReviewChange, outcome, onOutcome }: PhotoDemoProps) {
-  const [tiles, setTiles] = useState(instant ? looked.length : 0)
-  const [looking, setLooking] = useState(!instant)
-  const [status, setStatus] = useState<ApprovalStatus>(outcome ?? "waiting")
+export function PhotoDemo({ className }: { className?: string }) {
+  const [review, setReview] = useState(emptyReview)
+  const [tiles, setTiles] = useState(0)
+  const [looking, setLooking] = useState(true)
+  const [status, setStatus] = useState<ApprovalStatus>("waiting")
 
   useEffect(() => {
     if (!looking) return
@@ -55,8 +47,8 @@ export function PhotoDemo({ instant, review, onReviewChange, outcome, onOutcome 
   const damage = checkedMarks(marks, review)
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6">
+    <main className={cn("flex min-h-0 flex-1 flex-col", className)}>
+      <div className="min-h-0 flex-1 overflow-auto max-md:overflow-visible px-4 py-7 max-md:px-2 md:px-6">
         <PhotoCheck
           title="Delivery 4417, dock 2"
           {...photoSize}
@@ -64,7 +56,7 @@ export function PhotoDemo({ instant, review, onReviewChange, outcome, onOutcome 
           looked={looked.slice(0, tiles)}
           unclear={unclear.filter((item) => item.after <= tiles)}
           review={review}
-          onReviewChange={onReviewChange}
+          onReviewChange={setReview}
           looking={looking}
           locked={status !== "waiting"}
           suggestions={["Hole", "Crushed corner", "Wet cardboard", "Open box", "Loose strap"]}
@@ -87,13 +79,9 @@ export function PhotoDemo({ instant, review, onReviewChange, outcome, onOutcome 
             disabled={left > 0}
             approveLabel={damage.length > 0 || left > 0 ? "Send" : "Accept"}
             onApprove={() => wait(1200)}
-            defaultStatus={outcome}
-            shortcut
-            onStatusChange={(next) => {
-              setStatus(next)
-              if (next === "done") onOutcome("done")
-            }}
-            onReject={() => onOutcome("rejected")}
+            onStatusChange={setStatus}
+            // The bar shows by itself that it was rejected.
+            onReject={() => {}}
             className="mx-auto max-w-161"
           />
         </div>

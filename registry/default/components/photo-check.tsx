@@ -584,7 +584,7 @@ export function PhotoCheck({
         {!locked && (
           <button ref={addButton} type="button" aria-label="Add a mark" disabled={drafting || looking} onClick={() => startAdding()} className={cn(outlined, "ml-1.5")}>
             <Plus aria-hidden />
-            <span>
+            <span className="@max-xs:hidden">
               Add<span className="@max-md:hidden"> a mark</span>
             </span>
           </button>

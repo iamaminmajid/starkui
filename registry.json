@@ -467,6 +467,18 @@
       ]
     },
     {
+      "name": "photo-check",
+      "type": "registry:component",
+      "title": "Photo Check",
+      "description": "Shows what an agent found in a photo on the photo itself, and the parts it did not look at or could not make out. A person confirms, corrects, removes or adds marks.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/photo-check.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/photo-check.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "record-changes",
       "type": "registry:component",
       "title": "Record Changes",
