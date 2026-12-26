@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, photo checks, record changes, permissions, the autonomy setting, access requests, the agent profile, the agent board, request sorting, the agent map, the fleet overview, live lanes, the agent org chart, the task queue, the away recap, run history, run timelines, screen replays, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, live tables, shared documents, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, photo checks, record changes, permissions, the autonomy setting, access requests, the agent profile, the agent board, request sorting, the agent map, the fleet overview, live lanes, the agent org chart, the task queue, the away recap, run history, run timelines, screen replays, call reviews, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, live tables, shared documents, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -78,6 +78,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `mistake-trace` | A wrong answer followed back to the step it started in, and on to everything else that used it |
 | `run-timeline` | One run on a time axis: what ran at the same time, what was slow, what failed and what it cost |
 | `screen-replay` | A recording of the agent’s screen: every click and keystroke, the moments worth checking, and where nothing was recorded |
+| `call-review` | A phone call of a voice agent: who spoke when, what it promised or got wrong, where it talked over the person, and what nobody could hear |
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
 | `spending-limit` | What a run has cost so far, and a pause before the step that could take it over the limit |
 | `steer-run` | Correcting the agent while it works, and seeing whether it followed |
@@ -1892,6 +1893,41 @@ For looking back at what an agent did on a screen: where it clicked, what it typ
 - `check` marks a moment worth a look, such as sending a form. `doubt` is what the agent could not verify.
 - Waiting is skipped in about a second, and the player says how much. A gap is never skipped without being shown.
 - `openAt` opens it at a step, such as from a run history. `autoPlay` does nothing for people who asked for less motion.
+
+## Call review
+
+For checking a phone call a voice agent made or took. For clicks and typing use the screen replay. Installs two files: the player, and `lib/call-review.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<CallReview
+  title="Leaking dishwasher"
+  agent="Phone agent"
+  person="Rosa Lind"
+  direction="incoming"
+  src="/calls/1840.mp3"
+  levels={{ agent: agentLevels, person: personLevels }}
+  lines={[
+    { id: "date", speaker: "person", from: 33, to: 35, words: [{ text: "The", from: 33, to: 33.4 }, { could: ["thirteenth", "thirtieth"], from: 33.4, to: 35 }] },
+    { id: "call", speaker: "agent", from: 58.8, to: 65.4, words: "A technician will call you before five today." },
+  ]}
+  notes={[
+    { id: "callback", kind: "promise", line: "call", quote: "will call you before five today", record: "No call is planned for today.", source: "Team calendar" },
+  ]}
+  gaps={[{ from: 50.4, to: 58, reason: "The phone line dropped out." }]}
+  checked={checked}
+  onCheckedChange={setChecked}
+/>
+```
+
+- **Remove card numbers and other private details on your server**, from the audio and from the transcript. The player shows and plays everything it gets.
+- **Your app finds the promises and mismatches.** Send them as `notes`. The player finds overlaps, unclear words and missing audio by itself. A note without a `record` says that nobody compared it with your records.
+- **Pass on how sure the speech recognition was.** Use `confidence` for each word, `could` if it might be one of several words, and leave out `text` if nobody could make it out. If nothing in the transcript has any of these, the player says that wrong words may not be marked.
+- Without `src`, or if the file can’t be loaded, a clock moves through the transcript, and the player says that there is no sound.
+- All times are seconds from the start of the audio file. If the audio ends before the call does, the rest is shown as missing.
+- For the waveform, decode the file with `decodeAudioData` and run `levelsOf(buffer.getChannelData(0))` for each channel. If both voices are on one channel, pass one list. Without `levels`, the voices are plain blocks, not a made-up waveform.
+- It counts as talking over the person if the agent starts at least 0.6s before the person is done, or goes on for at least 1.5s after the person starts. A person who interrupts the agent is not marked.
+- The word being said is only marked if it has its own `from` and `to`.
+- `openAt` opens it at a line or a note, such as from a run history.
 
 ## Spending limit
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Orbit, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Orbit, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -72,6 +72,7 @@ import { SpotCheckDemo, startSpotCheck, type SpotCheckState } from "@/demo/spot-
 import { TestRun, type TestRunState } from "@/demo/test-run"
 import { AttemptsDemo } from "@/demo/attempts"
 import { addExceptions, AutonomyDemo, startAutonomy, startExceptions } from "@/demo/autonomy"
+import { CallDemo } from "@/demo/call"
 import { startCalls, ToolCallsDemo } from "@/demo/tool-calls"
 import { TimelineDemo } from "@/demo/timeline"
 import { TrailDemo } from "@/demo/trail"
@@ -103,6 +104,7 @@ const pages = {
   history: { label: "Run history", title: "Run history", component: "Run History", icon: History },
   receipt: { label: "Decision receipt", title: "Decision receipt", component: "Decision Receipt", icon: ReceiptText },
   replay: { label: "Screen replay", title: "Order 40 large lids", component: "Screen Replay", icon: MonitorPlay },
+  call: { label: "Call review", title: "A call from Rosa Lind", component: "Call Review", icon: PhoneCall },
   tools: { label: "Tool calls", title: "What the agent did for Ida Holm", component: "Tool Call", icon: Wrench },
   dryRun: { label: "Dry run", title: "Try it on test data first", component: "Dry Run", icon: TestTubeDiagonal },
   timeline: { label: "Run timeline", title: "Plan the fair stand", component: "Run Timeline", icon: ChartGantt },
@@ -136,7 +138,7 @@ type Page = keyof typeof pages
 const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Right now", ids: ["recap", "inbox", "board", "fleet", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "search", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
-  { label: "Look back", ids: ["history", "replay", "receipt", "mistake", "checkpoints", "undo"] },
+  { label: "Look back", ids: ["history", "replay", "call", "receipt", "mistake", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["org", "profile", "permissions", "autonomy", "memory", "corrections"] },
 ]
 
@@ -223,6 +225,7 @@ export function App() {
   const [timelineOpened, setTimelineOpened] = useState(false)
   const [realityOpened, setRealityOpened] = useState(false)
   const [replayOpened, setReplayOpened] = useState(false)
+  const [callOpened, setCallOpened] = useState(false)
   const [tableOpened, setTableOpened] = useState(false)
   const [photoOpened, setPhotoOpened] = useState(false)
   const [replays, setReplays] = useState(0)
@@ -270,6 +273,7 @@ export function App() {
     if (next === "timeline") setTimelineOpened(true)
     if (next === "reality") setRealityOpened(true)
     if (next === "replay") setReplayOpened(true)
+    if (next === "call") setCallOpened(true)
     if (next === "table") setTableOpened(true)
     if (next === "photo") setPhotoOpened(true)
   }
@@ -517,6 +521,11 @@ export function App() {
             <ReplayDemo className="mx-auto max-w-190" />
           </main>
         )}
+        {callOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "call" && "hidden")}>
+            <CallDemo className="mx-auto max-w-190" />
+          </main>
+        )}
         {tableOpened && (
           // On a phone the whole page scrolls. Overflow here would stop the details from staying in view.
           <main className={cn("min-h-0 flex-1 overflow-auto max-md:overflow-visible px-4 py-7 max-md:px-2 md:px-6", page !== "table" && "hidden")}>
@@ -524,7 +533,7 @@ export function App() {
           </main>
         )}
         {photoOpened && <PhotoDemo className={cn(page !== "photo" && "hidden")} />}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "table" || page === "photo" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "call" || page === "table" || page === "photo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

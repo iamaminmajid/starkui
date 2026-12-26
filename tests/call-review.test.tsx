@@ -216,6 +216,7 @@ test("two moments at the same time can both be opened", () => {
   render(<Review />)
   press(/^Doesn’t match the records/)
   expect(moment().getByText("Doesn’t match the records")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Next: Talked over Jonas Weil for 2s" })).toBeTruthy()
   press(/^Talked over Jonas Weil for 2s/)
   expect(moment().getByText("Talked over Jonas Weil for 2s")).toBeTruthy()
 })

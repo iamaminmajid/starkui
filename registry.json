@@ -758,6 +758,18 @@
       ]
     },
     {
+      "name": "call-review",
+      "type": "registry:component",
+      "title": "Call Review",
+      "description": "Plays back a phone call of a voice agent, with the transcript following along and the moments worth checking. Marks unclear words and missing audio.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/call-review.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/call-review.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "spending-limit",
       "type": "registry:component",
       "title": "Spending Limit",

@@ -199,7 +199,7 @@ function sidesOf(point: CallPoint, names: Record<CallSpeaker, string>): Side[] {
         { label: line ? `${names[line.speaker]} said` : "Marked as said", text: `“${part ?? point.reason ?? "Unknown"}”` },
         point.record
           ? { label: "The records say", text: point.record, note: point.source }
-          : { label: "The records", text: "Not checked: nobody compared this with them.", open: true },
+          : { label: "The records", text: <><span className="font-medium text-attention">Not checked:</span> nobody compared this with them.</>, open: true },
       ]
     case "overlap":
       return [
@@ -432,7 +432,7 @@ export function CallReview({
   const reached = points.findLast((point) => point.start <= time)
   const chosen = points.find((point) => point.id === picked)
   const current = chosen && chosen.start <= time && (time < chosen.until || !reached || reached.at <= chosen.at) ? chosen : (reached ?? points[0])
-  const next = open.find((point) => point !== current && point.at > (current?.at ?? -1)) ?? open.find((point) => point !== current)
+  const next = open.find((point) => points.indexOf(point) > (current ? points.indexOf(current) : -1)) ?? open.find((point) => point !== current)
   const missing = call.gaps.reduce((sum, item) => sum + item.to - item.from, 0)
 
   const show = (point: CallPoint) => {
