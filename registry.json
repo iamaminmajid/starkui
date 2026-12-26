@@ -183,6 +183,18 @@
       "files": [{ "path": "registry/default/components/streaming-answer.tsx", "type": "registry:component" }]
     },
     {
+      "name": "dont-know",
+      "type": "registry:component",
+      "title": "I Don’t Know",
+      "description": "An answer for when the AI has none: what it searched, what is missing and who might know.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/streaming-answer", "@agent-ui/human-handoff"],
+      "files": [
+        { "path": "registry/default/components/dont-know.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/dont-know.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "claim-check",
       "type": "registry:component",
       "title": "Claim Check",

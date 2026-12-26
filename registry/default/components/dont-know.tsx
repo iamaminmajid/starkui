@@ -286,7 +286,7 @@ export function DontKnow({
   const sure = howSure(answer.places)
 
   return (
-    <article data-slot="dont-know" aria-labelledby={titleId} className={cn("text-sm", className)} {...props}>
+    <article data-slot="dont-know" aria-labelledby={titleId} className={cn("relative text-sm", className)} {...props}>
       <h2 id={titleId} className="mb-1.5 animate-agent-in text-xl/7 font-semibold tracking-tight motion-reduce:animate-none">
         {title}
       </h2>

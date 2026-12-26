@@ -2,16 +2,16 @@ import { useEffect, useMemo, useState } from "react"
 
 import { AgentSteps } from "@/registry/default/components/agent-steps"
 import { DontKnow } from "@/registry/default/components/dont-know"
-import { HumanHandoff } from "@/registry/default/components/human-handoff"
+import { HumanHandoff, type HandoffStatus } from "@/registry/default/components/human-handoff"
 import { SourceList, SourcesProvider, type Source } from "@/registry/default/components/sources"
-import type { DontKnowAnswer } from "@/registry/default/lib/dont-know"
-import type { Handoff } from "@/registry/default/lib/human-handoff"
+import type { DontKnowAnswer, PersonToAsk } from "@/registry/default/lib/dont-know"
+import type { Handoff, HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import type { DemoRun } from "@/demo/runs"
 import { useDemoRun } from "@/demo/use-demo-run"
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export const dontKnowRun = { id: "dont-know", title: "Halden’s discount in January", detail: "Sales, 20 min ago" }
+export const dontKnowRun = { id: "dont-know", title: "Check a discount", detail: "Sales, 20 min ago" }
 
 export const startAnswer: DontKnowAnswer = {
   question: "Does Halden Logistics keep the 8% discount in January?",
@@ -57,17 +57,47 @@ const run: Pick<DemoRun, "steps" | "sources" | "answer"> = {
   answer: startAnswer.text,
 }
 
-export type DontKnowState = { answer: DontKnowAnswer; handoff?: Handoff }
+export type DontKnowState = {
+  answer: DontKnowAnswer
+  handoff?: Handoff
+  handoffStatus?: HandoffStatus
+  handoffAnswers?: HandoffAnswers
+}
 export const startDontKnow: DontKnowState = { answer: startAnswer }
+
+const changePerson = (state: DontKnowState, id: string, next: Partial<PersonToAsk>): DontKnowState => ({
+  ...state,
+  answer: { ...state.answer, people: state.answer.people.map((person) => (person.id === id ? { ...person, ...next } : person)) },
+})
+
+/** Lives next to the run list, so a reply also arrives while you look at something else. */
+export function useDontKnow() {
+  const [state, setState] = useState(startDontKnow)
+  const { people } = state.answer
+  const waitingFor = people.find((person) => person.asked && !person.reply)?.name
+  const replied = people.find((person) => person.reply)?.name
+
+  // Jonas replies a few seconds after he was asked. Lea doesn't.
+  const jonasAsked = people.some((person) => person.id === "jonas" && person.asked && !person.reply)
+  useEffect(() => {
+    if (!jonasAsked) return
+    const reply = { text: "Yes, until the end of March. We agreed on the phone, the paper is still with them." }
+    const timer = setTimeout(() => setState((all) => changePerson(all, "jonas", { reply })), 5000)
+    return () => clearTimeout(timer)
+  }, [jonasAsked])
+
+  return { state, setState, waitingFor, replied }
+}
 
 export type DontKnowDemoProps = {
   /** Skips the agent's work and shows the answer right away. */
   instant?: boolean
   state: DontKnowState
   onStateChange: (change: (state: DontKnowState) => DontKnowState) => void
+  onSolved?: () => void
 }
 
-export function DontKnowDemo({ instant = false, state, onStateChange }: DontKnowDemoProps) {
+export function DontKnowDemo({ instant = false, state, onStateChange, onSolved }: DontKnowDemoProps) {
   const { steps, sourceIds, text, phase } = useDemoRun(run, instant)
   const [activeId, setActiveId] = useState<string | null>(null)
   const shownSources = useMemo(() => sources.filter((source) => sourceIds.includes(source.id)), [sourceIds])
@@ -75,24 +105,11 @@ export function DontKnowDemo({ instant = false, state, onStateChange }: DontKnow
 
   const change = (next: (answer: DontKnowAnswer) => Partial<DontKnowAnswer>) =>
     onStateChange((all) => ({ ...all, answer: { ...all.answer, ...next(all.answer) } }))
-  const changePerson = (id: string, next: Partial<DontKnowAnswer["people"][number]>) =>
-    change(({ people }) => ({ people: people.map((person) => (person.id === id ? { ...person, ...next } : person)) }))
-
-  // Jonas replies a few seconds after he was asked.
-  const waiting = answer.people.some((person) => person.id === "jonas" && person.asked && !person.reply)
-  useEffect(() => {
-    if (!waiting) return
-    const timer = setTimeout(
-      () => changePerson("jonas", { reply: { text: "Yes, until the end of March. We agreed on the phone, the paper is still with them." } }),
-      5000
-    )
-    return () => clearTimeout(timer)
-  }, [waiting])
 
   return (
     <SourcesProvider sources={shownSources} activeId={activeId} onActiveIdChange={setActiveId}>
       <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_19.75rem]">
-        <main className="min-h-0 overflow-auto px-4 pt-7 pb-10 md:px-6">
+        <main className="relative min-h-0 overflow-auto px-4 pt-7 pb-10 md:px-6">
           <div className="mx-auto max-w-155">
             <div className="mb-1.5 text-xs text-muted-foreground">You asked</div>
             <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
@@ -100,7 +117,19 @@ export function DontKnowDemo({ instant = false, state, onStateChange }: DontKnow
             </p>
             <AgentSteps steps={steps} working={phase === "working"} className="mb-6" />
             {handoff ? (
-              <HumanHandoff handoff={handoff} meta="Handed over by you" onTakeOver={() => wait(400)} onSolved={() => wait(700)} />
+              <HumanHandoff
+                handoff={handoff}
+                meta="Handed over by you"
+                defaultStatus={state.handoffStatus}
+                onStatusChange={(handoffStatus) => {
+                  onStateChange((all) => ({ ...all, handoffStatus }))
+                  if (handoffStatus === "solved") onSolved?.()
+                }}
+                defaultAnswers={state.handoffAnswers}
+                onAnswersChange={(handoffAnswers) => onStateChange((all) => ({ ...all, handoffAnswers }))}
+                onTakeOver={() => wait(400)}
+                onSolved={() => wait(700)}
+              />
             ) : (
               phase !== "working" && (
                 <DontKnow
@@ -108,7 +137,7 @@ export function DontKnowDemo({ instant = false, state, onStateChange }: DontKnow
                   streaming={phase !== "ready"}
                   onAsk={async (person) => {
                     await wait(700)
-                    changePerson(person.id, { asked: "just now" })
+                    onStateChange((all) => changePerson(all, person.id, { asked: "just now" }))
                   }}
                   onSearchAgain={async (place) => {
                     await wait(1600)

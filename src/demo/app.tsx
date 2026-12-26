@@ -27,6 +27,7 @@ import { ClaimsDemo, claimsRun } from "@/demo/claims"
 import { CollisionDemo, collisionRun } from "@/demo/collision"
 import { CorrectionsDemo, startLog } from "@/demo/corrections"
 import { CustomerUpdate, customerUpdate } from "@/demo/customer-update"
+import { DontKnowDemo, dontKnowRun, startDontKnow, useDontKnow } from "@/demo/dont-know"
 import { DocumentDemo, documentRun } from "@/demo/document"
 import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
@@ -62,7 +63,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun, accessRun, spendingRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun, accessRun, spendingRun, dontKnowRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -132,7 +133,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request or the box suppliers are open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request, the box suppliers or the unanswered question are open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -157,6 +158,7 @@ export function App() {
 
   const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
   const setOutcome = (outcome: Outcome) => setOutcomeOf(currentId, outcome)
+  const dontKnow = useDontKnow()
   const spending = useSpendingRun((outcome) => setOutcomeOf(spendingRun.id, outcome))
 
   const action = groups.flatMap((group) => group.actions).find((entry) => entry.id === run?.permission.id)
@@ -178,6 +180,8 @@ export function App() {
         {...(entry.id === planRun.id && isPlanWorking(plan) && !outcome && { detail: "Working on your plan", status: "working" })}
         {...(entry.id === accessRun.id && access.grant && !access.grant.ended && { detail: "Has access for now", status: "working" })}
         {...(entry.id === accessRun.id && outcome && access.grant?.ended && access.grant.ended.reason !== "task" && { detail: "Stopped early", status: "stopped" })}
+        {...(entry.id === dontKnowRun.id && !outcome && dontKnow.replied && { detail: `${dontKnow.replied} replied` })}
+        {...(entry.id === dontKnowRun.id && !outcome && !dontKnow.replied && dontKnow.waitingFor && { detail: `Waiting for ${dontKnow.waitingFor}`, status: "working" })}
         {...(entry.id === spendingRun.id && spending.working && { detail: "Working", status: "working" })}
         {...(entry.id === spendingRun.id && spending.run.state === "stopped" && { detail: "Stopped by you" })}
         {...(entry.id === incidentRun.id && incidentFacts.state === "stopped" && {
@@ -245,6 +249,7 @@ export function App() {
                 if (currentId === incidentRun.id) setIncident(startIncident)
                 if (currentId === planRun.id) setPlan(planStart)
                 if (currentId === accessRun.id) setAccess(accessStart)
+                if (currentId === dontKnowRun.id) dontKnow.setState(startDontKnow)
                 if (currentId === spendingRun.id) spending.setRun(spendingStart)
                 if (currentId === handoffRun.id) {
                   setHandoffStatus(undefined)
@@ -453,6 +458,14 @@ export function App() {
             onStateChange={setAccess}
             outcome={outcomes[accessRun.id]}
             onOutcome={(outcome) => setOutcomeOf(accessRun.id, outcome)}
+          />
+        ) : currentId === dontKnowRun.id ? (
+          <DontKnowDemo
+            key={replays}
+            instant={seen.includes(dontKnowRun.id)}
+            state={dontKnow.state}
+            onStateChange={dontKnow.setState}
+            onSolved={() => setOutcomeOf(dontKnowRun.id, "done")}
           />
         ) : currentId === spendingRun.id ? (
           <SpendingDemo key={replays} run={spending.run} onRunChange={spending.setRun} />
