@@ -329,7 +329,7 @@ export function SpendingLimit({
       tabIndex={-1}
       data-slot="spending-limit"
       data-state={pause ? "paused" : state}
-      className={cn("@container rounded-2xl border bg-card p-3.5 pl-4.5 text-sm text-card-foreground shadow-lift outline-none", className)}
+      className={cn("@container relative rounded-2xl border bg-card p-3.5 pl-4.5 text-sm text-card-foreground shadow-lift outline-none", className)}
       {...props}
     >
       <div className="flex flex-wrap items-start gap-x-4 gap-y-1">

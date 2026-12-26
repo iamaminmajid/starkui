@@ -450,6 +450,18 @@
       ]
     },
     {
+      "name": "spending-limit",
+      "type": "registry:component",
+      "title": "Spending Limit",
+      "description": "What a run has cost so far, what nobody reported, and a pause before the step that could take it over the limit.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/spending-limit.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/spending-limit.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "steer-run",
       "type": "registry:component",
       "title": "Steer Run",

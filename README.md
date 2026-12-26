@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, number traces and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, number traces and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -52,6 +52,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `decision-receipt` | A record to share: what was approved, by whom, on what evidence, and what nobody had checked |
 | `incident-view` | An agent went wrong: what still goes on, what it affected, what happened and why |
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
+| `spending-limit` | What a run has cost so far, and a pause before the step that could take it over the limit |
 | `steer-run` | Correcting the agent while it works, and seeing whether it followed |
 | `checkpoints` | Going back to an earlier point in a run, after seeing what that can’t undo |
 | `undo-log` | What the agent did, which single actions can still be undone, and for how long |
@@ -928,6 +929,38 @@ Installs two files: the controls, and `lib/run-controls.ts` with the rules. The 
 - `applyRetry()` gives you the steps for the new try and keeps what was already done. If a step does something again, give that a new effect `id`.
 - Return a promise from each callback and reject it if the request failed. The person then sees that the agent may still be working.
 - Leave out a callback to hide its button. Check on the server too that the person may do it.
+
+## Spending limit
+
+What the AI itself costs during a run. For limits on what an agent may do, such as refunds, use permissions. Installs two files: the screen, and `lib/spending-limit.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<SpendingLimit
+  limit={2}
+  maxLimit={10}
+  state="running"
+  costs={[
+    { id: "1", label: "Read the price lists", status: "done", cost: 1.31, maxCost: 1.5 },
+    { id: "2", label: "Read the reviews", status: "waiting", maxCost: 0.8 },
+  ]}
+  onLimitChange={(limit) => saveLimit(limit)}
+  onAllowUnknown={(stepIds) => allowUnknown(stepIds)}
+  onStop={() => stopRun()}
+/>
+```
+
+```ts
+// On the server, before every step. The screen alone stops nothing.
+const check = checkNextStep(limit, costs)
+if (!check.ok) return waitForPerson(check)
+```
+
+- **It pauses before a step, not in the middle of one.** So the limit only holds if `maxCost` is true. Work it out from the token limit and price you send with the request, and include retries.
+- **Leave out what you don't know.** A finished step without `cost` counts with its `maxCost` and shows as not reported. Without either, the run pauses and a person has to allow it. Then set `allowedUnknown` on that step.
+- If steps run at the same time, check and mark each one as running in one go on your server. Otherwise two steps can both take the last of the money.
+- Check on your server too that this person may raise the limit, and by how much. `maxLimit` only guides the screen.
+- List the steps that haven't started, too. That is how it says early where the run may pause, and what finishing can cost.
+- `cost` is what you pass in. Compare it with your provider's bill now and then, because this can't.
 
 ## Steering a run
 

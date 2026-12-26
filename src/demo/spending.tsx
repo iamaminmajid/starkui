@@ -36,8 +36,8 @@ const answers = {
   stopped: "You stopped me before I read any reviews or delivery times.\n\nOn price alone, **Kartonwerk** is the cheapest at €0.49 a box. [[prices]] That would save €6,240 a year. [[year]]",
 }
 
-export type SpendingDemoState = { limit: number; finished: number; running: boolean; state: Extract<SpendingState, "running" | "done" | "stopped"> }
-export const spendingStart: SpendingDemoState = { limit: 2, finished: 0, running: false, state: "running" }
+export type SpendingDemoState = { started: boolean; limit: number; finished: number; running: boolean; state: Extract<SpendingState, "running" | "done" | "stopped"> }
+export const spendingStart: SpendingDemoState = { started: false, limit: 2, finished: 0, running: false, state: "running" }
 
 const costsOf = ({ finished, running }: SpendingDemoState): StepCost[] =>
   plan.map(({ id, label, task = label, cost, maxCost }, index) => ({
@@ -58,30 +58,39 @@ function tick(run: SpendingDemoState): SpendingDemoState {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-type SpendingDemoProps = {
-  /** Kept outside, so the run is where you left it when you come back. */
-  run: SpendingDemoState
-  onRunChange: Dispatch<SetStateAction<SpendingDemoState>>
-  onOutcome: (outcome: "done" | "rejected") => void
+const isPaused = (run: SpendingDemoState) => run.state === "running" && !run.running && !checkNextStep(run.limit, costsOf(run)).ok
+
+/** Starts when the run is first opened, then keeps going while you look at something else. */
+export function useSpendingRun(onEnd: (outcome: "done" | "rejected") => void) {
+  const [run, setRun] = useState(spendingStart)
+  const paused = isPaused(run)
+
+  useEffect(() => {
+    if (!run.started || run.state !== "running" || paused) return
+    const timer = setTimeout(() => setRun(tick), run.running ? 1500 : 300)
+    return () => clearTimeout(timer)
+  }, [run, paused])
+
+  useEffect(() => {
+    if (run.state !== "running") onEnd(run.state === "done" ? "done" : "rejected")
+  }, [run.state])
+
+  return { run, setRun, working: run.started && run.state === "running" && !paused }
 }
 
-export function SpendingDemo({ run, onRunChange, onOutcome }: SpendingDemoProps) {
+type SpendingDemoProps = {
+  run: SpendingDemoState
+  onRunChange: Dispatch<SetStateAction<SpendingDemoState>>
+}
+
+export function SpendingDemo({ run, onRunChange }: SpendingDemoProps) {
   const costs = useMemo(() => costsOf(run), [run])
-  const paused = run.state === "running" && !run.running && !checkNextStep(run.limit, costs).ok
+  const paused = isPaused(run)
   const answer = run.state === "running" ? "" : answers[run.state]
   const [shown, setShown] = useState(answer.length)
   const [picked, setPicked] = useState<string | null>()
 
-  useEffect(() => {
-    if (run.state !== "running" || paused) return
-    const timer = setTimeout(() => onRunChange(tick), run.running ? 1500 : 300)
-    return () => clearTimeout(timer)
-  }, [run, paused, onRunChange])
-
-  useEffect(() => {
-    if (run.state === "done") onOutcome("done")
-    if (run.state === "stopped") onOutcome("rejected")
-  }, [run.state])
+  useEffect(() => onRunChange((now) => ({ ...now, started: true })), [onRunChange])
 
   useEffect(() => {
     if (shown >= answer.length) return
