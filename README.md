@@ -32,7 +32,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `streaming-answer` | Markdown that fades in as it arrives, with source tags |
 | `sources` | Source tags and the list with the exact passages |
 | `dont-know` | The AI has no answer: what it searched, what is missing and who might know |
-| `assumptions` | What the AI took for granted in an answer: changing one updates the answer and shows what is different |
+| `assumptions` | What the agent took for granted in an answer: changing one updates the answer and shows what is different |
 | `claim-check` | Every claim in an AI-written text, marked as backed up, contradicted or not checked |
 | `stale-sources` | An answer that relies on something old, or on something that changed since: what is different and what it affects |
 | `number-trace` | Any number in an answer: the calculation, the rows behind it, and whether it is right |
@@ -68,7 +68,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `test-results` | Whether a new prompt or model is better, case by case, and what nobody could check |
 | `spot-check` | How much of the AI's work is wrong, from a random sample a person checks, and how sure that is |
 | `corrections-log` | What people fixed in the AI’s work, and which mistakes keep coming back |
-| `memory-review` | What the AI remembers, where it learned it, and fixing or deleting it |
+| `memory-review` | What the agent remembers, where it learned it, and fixing or deleting it |
 | `tokens` | Extra colors, shadow and motion. Installed automatically |
 | `theme` | The full look. Optional: **it replaces your current shadcn colors** |
 
@@ -128,6 +128,7 @@ The demo uses the Onest font. Add `@fontsource-variable/onest` yourself if you w
 - If `onApprove` fails, the bar says it was not confirmed, because the action may still have gone through.
 - Set `rejectedText` if the agent already did something before it asked. The default says nothing was changed.
 - Use `shortcut` on one approval bar per page.
+- Pass `onReject` so a person can also say no. Without it, the bar has no Reject button.
 - `disabled` blocks approving, for example while the subject of an email is empty.
 
 ## Markdown in answers
@@ -599,7 +600,7 @@ const { clear, notTried, outdated, stopped, openGaps } = reviewDryRun(cases, che
 - Change `version` whenever the action changes. Older runs and checks then stop counting.
 - When a step fails, the screen lists what would already be done by then. Add awkward cases, because that is where this shows up.
 - Keep the same step `id` in every case. A difference with the same words then needs only one check.
-- Doing well on test data is not an approval. Still ask with an approval bar.
+- Doing well on test data is not an approval. Still ask with an approval bar, and pass it `onReject` so a person can say no.
 
 ## Who is affected
 
@@ -1259,6 +1260,7 @@ if (!check.ok) return waitForPerson(check)
 - If steps run at the same time, check and mark each one as running in one go on your server. Otherwise two steps can both take the last of the money.
 - Check on your server too that this person may raise the limit, and by how much. `maxLimit` only guides the screen.
 - List the steps that haven't started, too. That is how it says early where the run may pause, and what finishing can cost.
+- Amounts show in US dollars unless you pass `currency`, such as `"EUR"`.
 - `cost` is what you pass in. Compare it with your provider's bill now and then, because this can't.
 
 ## Steering a run
@@ -1319,7 +1321,7 @@ const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([
 <Checkpoints
   checkpoints={checkpoints}
   onRewind={async (plan) => {
-    const { undone } = await rewindOnServer(plan.to.id) // ids of what was really put back
+    const { undone } = await rewindOnServer(plan.to.id) // ids of what was really undone
     setCheckpoints(applyRewind(checkpoints, plan.to.id, { undone, time: "09:20" }))
   }}
 />
@@ -1329,7 +1331,7 @@ const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([
 - **Give every change outside the run an `effect`.** The screen can’t warn about a change it wasn’t told about.
 - Use `undo: "unknown"` when you aren’t sure. The effects of a step that failed or is still running always count as unknown.
 - After rewinding, tell your agent about `rewound.stays` and `rewound.unconfirmed`. Otherwise it may send the same email twice.
-- If the agent does more during the countdown, the rewind is cancelled and the person has to look again.
+- If the agent does more during the countdown, the rewind is canceled and the person has to look again.
 - Effect ids must be unique across the whole run.
 
 ## Undo log
@@ -1345,7 +1347,7 @@ For undoing one action at a time, while there is still time. To take a whole run
       label: "Refunded €84.00 to Mira Osei",
       at: "2026-12-26T14:00:00Z",
       undo: { can: "yes", until: "2026-12-26T15:00:00Z" },
-      restores: "The refund is cancelled.",
+      restores: "The refund is canceled.",
       stays: ["Mira already got an email about it."],
     },
     {

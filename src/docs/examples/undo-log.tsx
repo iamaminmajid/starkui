@@ -13,7 +13,7 @@ const start: LoggedAction[] = [
     at: minutes(-20),
     undo: { can: "yes", until: minutes(40) },
     doubt: "If a new lid was already sent.",
-    restores: "The refund is cancelled.",
+    restores: "The refund is canceled.",
     stays: ["Mira already got an email about it."],
   },
   {

@@ -24,6 +24,7 @@ export type ApprovalBarProps = Omit<React.ComponentProps<"div">, "title" | "chil
    * It never runs if the bar is stopped or removed from the page during the countdown.
    */
   onApprove: () => void | Promise<unknown>
+  /** Adds the Reject button. Leave it out only if saying no makes no sense here. */
   onReject?: () => void
   /** Seconds to stop the action after approving. Use 0 to run it right away. */
   undoSeconds?: number

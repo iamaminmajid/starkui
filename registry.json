@@ -198,7 +198,7 @@
       "name": "assumptions",
       "type": "registry:component",
       "title": "Assumptions",
-      "description": "What an AI took for granted in an answer. A person changes one, and sees what that does to the answer.",
+      "description": "What an agent took for granted in an answer. A person changes one, and sees what that does to the answer.",
       "dependencies": ["lucide-react", "react-markdown"],
       "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources", "@agent-ui/streaming-answer"],
       "files": [
@@ -525,7 +525,7 @@
       "name": "run-controls",
       "type": "registry:component",
       "title": "Run Controls",
-      "description": "Pauses, resumes, stops or retries an agent run from a step, and shows what is already done and can't be taken back.",
+      "description": "Pauses, resumes, stops or retries an agent run from a step, and shows what is already done and can't be undone.",
       "dependencies": ["lucide-react"],
       "registryDependencies": ["@agent-ui/tokens"],
       "files": [
