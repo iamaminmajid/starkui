@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, questions, handoffs, drafts, documents, permissions, run history, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, questions, handoffs, drafts, documents, record changes, permissions, run history, test results, corrections and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -28,6 +28,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `sources` | Source tags and the list with the exact passages |
 | `draft-review` | Reading and changing what the agent wants to send, before approving |
 | `document-check` | Checking what the agent read in an invoice or contract, next to where it read it |
+| `record-changes` | Accepting or rejecting each value the agent wants to change in your data |
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
@@ -160,6 +161,40 @@ const left = openFields(fields, answers).length
 - Write what the agent wasn't sure of in `doubt`. A field without a doubt was read clearly, but no person has checked it.
 - It doesn't check whether a value makes sense, such as a wrong account number. Compare it with your own data and put the result in `doubt`.
 - `content` is any image, SVG or canvas. Turn PDF pages into one of these first. On narrow screens the open field shows it a second time, cut to the right spot.
+
+## Record changes
+
+For when the agent wants to edit records, such as customers or orders. Installs two files: the screen, and `lib/record-changes.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+const [decisions, setDecisions] = useState<RecordDecisions>({})
+const { open, accepted } = countDecisions(records, decisions)
+
+<RecordChanges
+  title="Customer records"
+  records={[
+    {
+      id: "c-1042",
+      title: "Halden Logistics",
+      changes: [
+        { id: "1", field: "city", label: "City", before: "Hamburg", after: "Bremen", reason: "Email from Anke, Monday" },
+        { id: "2", field: "vat", label: "VAT number", before: "DE 337", after: "DE 373", unchecked: "The EU service did not answer." },
+      ],
+    },
+  ]}
+  decisions={decisions}
+  onDecisionsChange={setDecisions}
+  locked={status !== "waiting"}
+/>
+<ApprovalBar title="Save changes" approveLabel="Save" disabled={open > 0 || accepted === 0} onStatusChange={setStatus} onApprove={() => save(acceptedChanges(records, decisions))} />
+```
+
+- **Send `acceptedChanges()`, never `records`.** On your server, save a value only if the record still holds `from`. If not, someone changed it in the meantime.
+- Accepting everything at once skips values with `unchecked` and values someone else changed. The person decides on those one by one.
+- Set `current` when a record changed after the agent read it. The screen then shows the value that would really be replaced.
+- A decision only counts for the values the person saw. If one of them changes, that row needs a new decision.
+- Every change needs an `id` that is unique across all records, not only within one.
+- It only covers changed values. Adding or deleting whole records is not supported yet.
 
 ## Questions
 

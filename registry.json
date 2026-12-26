@@ -201,6 +201,18 @@
       ]
     },
     {
+      "name": "record-changes",
+      "type": "registry:component",
+      "title": "Record Changes",
+      "description": "Shows what an agent wants to change in your data, old values next to new. A person accepts or rejects each one.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/record-changes.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/record-changes.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-permissions",
       "type": "registry:component",
       "title": "Agent Permissions",

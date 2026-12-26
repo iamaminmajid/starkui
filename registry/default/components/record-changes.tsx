@@ -145,7 +145,7 @@ function Row({ recordTitle, change, decision, format, locked, onDecide }: RowPro
     <li
       data-change={change.id}
       data-decision={decision ? (decision.accepted ? "accepted" : "rejected") : "open"}
-      className="grid gap-x-4 gap-y-2.5 px-4.5 py-3 @xl:grid-cols-[8rem_minmax(0,1fr)_auto]"
+      className="grid gap-x-4 gap-y-2.5 px-4.5 py-3 @xl:grid-cols-[6.5rem_minmax(0,1fr)_auto]"
     >
       <div className="text-[0.8125rem]/5 text-muted-foreground @xl:leading-6">{change.label}</div>
       <div className="min-w-0">
@@ -259,7 +259,7 @@ export function RecordChanges({
       data-slot="record-changes"
       data-open={count.open}
       className={cn(
-        "@container animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs outline-none motion-reduce:animate-none",
+        "@container relative animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs outline-none motion-reduce:animate-none",
         className
       )}
       {...props}

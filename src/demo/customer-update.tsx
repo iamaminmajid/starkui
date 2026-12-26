@@ -10,6 +10,7 @@ import {
   acceptedChanges,
   countDecisions,
   decide,
+  findDecision,
   realChanges,
   type AcceptedChange,
   type ChangedRecord,
@@ -19,7 +20,7 @@ import type { DemoRun } from "@/demo/runs"
 import { useDemoRun } from "@/demo/use-demo-run"
 
 /** A run that wants to change records. The approval bar depends on what the person accepts, so it is not in here. */
-export const customerUpdate: Omit<DemoRun, "approval"> = {
+export const customerUpdate: Omit<DemoRun, "approval" | "permission"> = {
   id: "customers",
   title: "Update 3 customers",
   detail: "Billing, 2 hr ago",
@@ -38,7 +39,6 @@ export const customerUpdate: Omit<DemoRun, "approval"> = {
     { id: "rules", title: "Payment rules", meta: "Section 2", icon: <ScrollText />, excerpt: <>60 days are possible for customers with <strong>more than €50,000 a year</strong>.</> },
     { id: "vat", title: "VAT number", icon: <FileText />, checked: false, excerpt: <><strong>The EU service did not answer.</strong> Try again later, or ask Halden for the certificate.</> },
   ],
-  permission: { id: "records" },
 }
 
 const records: ChangedRecord<RecordChange>[] = [
@@ -93,6 +93,7 @@ export function CustomerUpdate({ instant = false, outcome, onOutcome, decisions,
   const [status, setStatus] = useState<ApprovalStatus>(outcome ?? "waiting")
   const count = countDecisions(records, decisions)
   const changes = acceptedChanges(records, decisions)
+  const unchecked = realChanges(records).filter((change) => change.unchecked && findDecision(change, decisions)?.accepted).length
   const what = plural(changes.length, "change")
 
   return (
@@ -122,46 +123,38 @@ export function CustomerUpdate({ instant = false, outcome, onOutcome, decisions,
               )}
             </div>
           </div>
-          {phase === "ready" && count.open === 0 && (
+          {phase === "ready" && (
             <div className="px-2.5 pb-3 md:px-6 md:pb-5">
-              {changes.length > 0 ? (
-                <ApprovalBar
-                  title={`Save ${what}`}
-                  description={count.rejected > 0 ? `${count.rejected} rejected. Those values stay as they are.` : "You accepted every change."}
-                  approveLabel="Save"
-                  runningTitle={`Saving ${what}`}
-                  doneTitle={`${what} saved`}
-                  shortcut
-                  defaultStatus={outcome}
-                  onApprove={() => onSave(changes)}
-                  onReject={() => {
-                    // The rows should not say "Accepted" when nothing is saved.
-                    onDecisionsChange(Object.fromEntries(realChanges(records).map((change) => [change.id, decide(change, false)])))
-                    onOutcome?.("rejected")
-                  }}
-                  onStatusChange={(next) => {
-                    setStatus(next)
-                    if (next === "done") onOutcome?.("done")
-                  }}
-                  className="mx-auto max-w-176"
-                />
-              ) : (
-                <div className="mx-auto flex min-h-13 max-w-176 items-center gap-3 px-4.5 text-sm text-muted-foreground">
-                  <p role="status" className="mr-auto">You rejected every change. Nothing is saved.</p>
-                  {status !== "rejected" && (
-                    <button
-                      type="button"
-                      className="h-9 rounded-lg border px-3.5 font-medium text-foreground transition-colors hover:bg-muted"
-                      onClick={() => {
-                        setStatus("rejected")
-                        onOutcome?.("rejected")
-                      }}
-                    >
-                      Finish
-                    </button>
-                  )}
-                </div>
-              )}
+              <ApprovalBar
+                title={changes.length > 0 ? `Save ${what}` : "Save changes"}
+                description={
+                  count.open > 0
+                    ? `${count.open} still to decide.`
+                    : changes.length === 0
+                      ? "You rejected every change."
+                      : count.rejected > 0
+                        ? `${count.rejected} rejected. Those values stay as they are.`
+                        : "You accepted every change."
+                }
+                warning={unchecked > 0 && `You accepted ${plural(unchecked, "value")} the agent could not check.`}
+                approveLabel="Save"
+                runningTitle={`Saving ${what}`}
+                doneTitle={`${what} saved`}
+                shortcut
+                disabled={count.open > 0 || changes.length === 0}
+                defaultStatus={outcome}
+                onApprove={() => onSave(changes)}
+                onReject={() => {
+                  // The rows should not say "Accepted" when nothing is saved.
+                  onDecisionsChange(Object.fromEntries(realChanges(records).map((change) => [change.id, decide(change, false)])))
+                  onOutcome?.("rejected")
+                }}
+                onStatusChange={(next) => {
+                  setStatus(next)
+                  if (next === "done") onOutcome?.("done")
+                }}
+                className="mx-auto max-w-176"
+              />
             </div>
           )}
         </main>
