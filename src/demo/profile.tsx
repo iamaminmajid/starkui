@@ -1,6 +1,8 @@
 import { AgentProfile, type AgentProfileProps } from "@/registry/default/components/agent-profile"
 import type { PermissionRules } from "@/registry/default/lib/agent-permissions"
-import type { ProfileMistake, RecordPeriod } from "@/registry/default/lib/agent-profile"
+import type { RecordPeriod } from "@/registry/default/lib/agent-profile"
+import { summarizeMistakes } from "@/registry/default/lib/corrections"
+import type { DemoLog } from "@/demo/corrections"
 import { groups } from "@/demo/permissions"
 
 const today = new Date()
@@ -16,29 +18,24 @@ const periods: RecordPeriod[] = [
   { from: ago(6), to: ago(0), total: 19, checked: 11, corrected: 4 },
 ]
 
-const mistakes: ProfileMistake[] = [
-  { mistake: { id: "part-refund", label: "Refunds the full order when one item is broken" }, state: "back", runs: 5, runsSinceFix: 2 },
-  { mistake: { id: "promise", label: "Promises a date nobody confirmed" }, state: "repeats", runs: 3, runsSinceFix: 0 },
-  { mistake: { id: "formal", label: "Too formal with regular customers" }, state: "holding", runs: 2, runsSinceFix: 0 },
-  { mistake: { id: "contact", label: "Uses an old billing contact" }, state: "few", runs: 1, runsSinceFix: 0 },
-]
-
 type ProfileDemoProps = Pick<AgentProfileProps, "onOpenPermissions" | "onOpenCorrections" | "className"> & {
   rules: PermissionRules
+  /** The corrections log, so a fix added there shows here too. */
+  log: DemoLog
 }
 
-export function ProfileDemo({ rules, ...props }: ProfileDemoProps) {
+export function ProfileDemo({ rules, log, ...props }: ProfileDemoProps) {
+  const lastFix = log.mistakes
+    .flatMap((mistake) => mistake.fix ?? [])
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0]
+
   return (
     <AgentProfile
       name="Support"
       purpose="Answers customers about orders, refunds and deliveries."
       owner="Lea Brandt"
       workingOn="Reply to Ines Calder"
-      lastChange={{
-        at: ago(14),
-        text: "Refund only the damaged item, unless the customer returns everything.",
-        checkedSince: 21,
-      }}
+      lastChange={lastFix}
       groups={groups}
       rules={rules}
       records={{
@@ -61,7 +58,7 @@ export function ProfileDemo({ rules, ...props }: ProfileDemoProps) {
       ]}
       periods={periods}
       periodLabel="in the last 30 days"
-      mistakes={mistakes}
+      mistakes={summarizeMistakes(log.mistakes, log.corrections)}
       {...props}
     />
   )

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Activity, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, RotateCcw, ShieldCheck, Split, Sun, Undo2, Wrench } from "lucide-react"
+import { Activity, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, RotateCcw, ShieldCheck, Split, Sun, Undo2, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -18,13 +18,14 @@ import type { RecordDecisions } from "@/registry/default/lib/record-changes"
 import { cn } from "@/lib/utils"
 import { BoardDemo } from "@/demo/board"
 import { CheckpointsDemo, startCheckpoints } from "@/demo/checkpoints"
-import { CorrectionsDemo } from "@/demo/corrections"
+import { CorrectionsDemo, startLog } from "@/demo/corrections"
 import { CustomerUpdate, customerUpdate } from "@/demo/customer-update"
 import { DocumentDemo, documentRun } from "@/demo/document"
 import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
 import { InboxDemo } from "@/demo/inbox"
 import { groups, startRules } from "@/demo/permissions"
+import { ProfileDemo } from "@/demo/profile"
 import { questionRun, QuestionView } from "@/demo/question"
 import { RunControlsDemo, startControlledRun } from "@/demo/run-controls"
 import { QueueDemo } from "@/demo/queue"
@@ -56,6 +57,7 @@ const pages = {
   steer: { label: "Steering", title: "Order storage sets", icon: NotebookPen },
   disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", icon: Split },
   checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", icon: Undo2 },
+  profile: { label: "Agent profile", title: "Agent profile", icon: Bot },
   corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
   tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
   permissions: { label: "Permissions", title: "What agents may do", icon: ShieldCheck },
@@ -81,6 +83,9 @@ export function App() {
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
   const changeTests = useCallback((change: Partial<TestRunState>) => setTests((all) => ({ ...all, ...change })), [])
   const [checkpoints, setCheckpoints] = useState(startCheckpoints)
+  const [log, setLog] = useState(startLog)
+  // The count reopens the log at a mistake, even if it is the same one as before.
+  const [logOpen, setLogOpen] = useState({ id: "part-refund", count: 0 })
   const [calls, setCalls] = useState(startCalls)
   const [controlled, setControlled] = useState(startControlledRun)
   const [steerOpened, setSteerOpened] = useState(false)
@@ -209,7 +214,7 @@ export function App() {
           <HistoryDemo className="mx-auto max-w-200" />
         </main>
         <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "corrections" && "hidden")}>
-          <CorrectionsDemo className="mx-auto max-w-180" />
+          <CorrectionsDemo key={logOpen.count} log={log} onLogChange={setLog} openId={logOpen.id} className="mx-auto max-w-180" />
         </main>
         {/* These start when they are first opened, then keep running while you look at something else. */}
         {boardOpened && (
@@ -247,6 +252,19 @@ export function App() {
         ) : page === "checkpoints" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <CheckpointsDemo checkpoints={checkpoints} onCheckpointsChange={setCheckpoints} className="mx-auto max-w-155" />
+          </main>
+        ) : page === "profile" ? (
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
+            <ProfileDemo
+              rules={savedRules}
+              log={log}
+              onOpenPermissions={() => openPage("permissions")}
+              onOpenCorrections={(id) => {
+                if (id) setLogOpen(({ count }) => ({ id, count: count + 1 }))
+                openPage("corrections")
+              }}
+              className="mx-auto max-w-180"
+            />
           </main>
         ) : page === "tests" ? (
           <TestRun state={tests} onStateChange={changeTests} />

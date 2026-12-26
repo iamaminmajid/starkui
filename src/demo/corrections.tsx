@@ -1,5 +1,3 @@
-import { useState } from "react"
-
 import { CorrectionsLog } from "@/registry/default/components/corrections-log"
 import type { Correction, Mistake } from "@/registry/default/lib/corrections"
 
@@ -64,12 +62,19 @@ const startCorrections = entries.map(
   })
 )
 
+export const startLog = { corrections: startCorrections, mistakes: startMistakes }
+export type DemoLog = typeof startLog
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export function CorrectionsDemo({ className }: { className?: string }) {
-  const [corrections, setCorrections] = useState(startCorrections)
-  const [mistakes, setMistakes] = useState(startMistakes)
+type CorrectionsDemoProps = {
+  log: DemoLog
+  onLogChange: (change: (log: DemoLog) => DemoLog) => void
+  openId?: string
+  className?: string
+}
 
+export function CorrectionsDemo({ log: { corrections, mistakes }, onLogChange, openId, className }: CorrectionsDemoProps) {
   return (
     <CorrectionsLog
       corrections={corrections}
@@ -78,13 +83,19 @@ export function CorrectionsDemo({ className }: { className?: string }) {
       to={ago(0, 23)}
       periodLabel="in the last 30 days"
       coverage={{ checked: 48, total: 79 }}
-      defaultOpenId="part-refund"
+      defaultOpenId={openId}
       onSort={(id, mistakeId) =>
-        setCorrections((all) => all.map((item) => (item.id === id ? { ...item, mistakeId, sortedBy: "person" } : item)))
+        onLogChange((log) => ({
+          ...log,
+          corrections: log.corrections.map((item) => (item.id === id ? { ...item, mistakeId, sortedBy: "person" } : item)),
+        }))
       }
       onSaveFix={async (id, text) => {
         await wait(700)
-        setMistakes((all) => all.map((item) => (item.id === id ? { ...item, fix: { text, at: new Date(), checkedSince: 0 } } : item)))
+        onLogChange((log) => ({
+          ...log,
+          mistakes: log.mistakes.map((item) => (item.id === id ? { ...item, fix: { text, at: new Date(), checkedSince: 0 } } : item)),
+        }))
       }}
       className={className}
     />

@@ -55,9 +55,9 @@ function Section({ title, action, onAction, children }: SectionProps) {
   return (
     <section aria-labelledby={id}>
       <div className="flex min-h-8 items-center justify-between gap-x-3 border-b pb-2">
-        <h2 id={id} className="text-base/6 font-semibold tracking-tight">
+        <h3 id={id} className="text-base/6 font-semibold tracking-tight">
           {title}
-        </h2>
+        </h3>
         {onAction && (
           <button
             type="button"
@@ -275,7 +275,7 @@ export function AgentProfile({
   return (
     <div data-slot="agent-profile" className={cn("@container space-y-10 text-sm", className)} {...props}>
       <header>
-        <h1 className="text-2xl/8 font-semibold tracking-tight">{name}</h1>
+        <h2 className="text-2xl/8 font-semibold tracking-tight">{name}</h2>
         <p className="mt-1 max-w-prose text-pretty text-muted-foreground">{purpose}</p>
         {workingOn && (
           <p className="mt-3 flex items-start gap-2 font-medium">
@@ -315,9 +315,9 @@ export function AgentProfile({
           if (own.length === 0) return null
           return (
             <div key={mode} className="border-b py-4 last:border-b-0 @xl:grid @xl:grid-cols-[7rem_minmax(0,1fr)] @xl:gap-x-3">
-              <h3 id={`${baseId}-${mode}`} className="text-[0.8125rem]/5 text-muted-foreground max-@xl:mb-2">
+              <h4 id={`${baseId}-${mode}`} className="text-[0.8125rem]/5 text-muted-foreground max-@xl:mb-2">
                 {label}
-              </h3>
+              </h4>
               <ul aria-labelledby={`${baseId}-${mode}`} className={mode === "never" ? "space-y-1.5" : "space-y-4"}>
                 {own.map((action) => {
                   const rule = rules[action.id]
@@ -432,9 +432,9 @@ export function AgentProfile({
         )}
         {topMistakes.length > 0 && (
           <div className="mt-6">
-            <h3 id={`${baseId}-mistakes`} className="border-b pb-2 text-[0.8125rem] font-medium text-muted-foreground">
+            <h4 id={`${baseId}-mistakes`} className="border-b pb-2 text-[0.8125rem] font-medium text-muted-foreground">
               Mistakes that still need you
-            </h3>
+            </h4>
             <ul aria-labelledby={`${baseId}-mistakes`} className="divide-y">
               {topMistakes.map((item) => {
                 const text = (

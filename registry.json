@@ -273,6 +273,18 @@
       ]
     },
     {
+      "name": "agent-profile",
+      "type": "registry:component",
+      "title": "Agent Profile",
+      "description": "Who an agent is: what it may do, what it can reach, how often people had to correct it, and what nobody checked.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/agent-permissions"],
+      "files": [
+        { "path": "registry/default/components/agent-profile.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/agent-profile.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "run-list",
       "type": "registry:component",
       "title": "Run List",

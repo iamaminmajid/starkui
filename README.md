@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, disagreeing agents, questions, handoffs, drafts, documents, record changes, permissions, the agent board, the task queue, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, disagreeing agents, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -37,6 +37,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `agents-disagree` | Several agents on one question: where they differ, and what each answer rests on |
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
+| `agent-profile` | One agent: what it may do, what it can reach, how often people had to correct it |
 | `run-list` | A sidebar of runs, grouped by what needs a person |
 | `agent-board` | All running agents at once, with the ones that need you or are stuck at the top |
 | `task-queue` | What runs, what comes next and what is blocked, in an order a person can change |
@@ -714,6 +715,38 @@ Installs two files: the screen, and `lib/corrections.ts` with the rules. The rul
 - A fix shows as "not checked since" until `checkedSince` is above 0. That is how many runs a person checked after the fix.
 - Set `workedAt` if the agent did the work long before it was corrected. Otherwise old work that is corrected after a fix looks like the mistake came back.
 - A mistake without a fix is marked from 3 runs on. Change that with `repeatsFrom`. Several corrections in one run count once.
+
+## Agent profile
+
+One agent on one page. It sums up the permissions and the corrections log, and links to them. Installs two files, plus `agent-permissions`: the screen, and `lib/agent-profile.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<AgentProfile
+  name="Support"
+  purpose="Answers customers about orders and refunds."
+  owner="Lea Brandt"
+  groups={groups} // the same as for AgentPermissions
+  rules={rules}
+  records={{ refund: { total: 26, checked: 14, corrected: 5 }, read: null }}
+  access={[
+    { id: "orders", label: "Orders", level: "change", lastUsed: "2026-12-26T09:00:00Z" },
+    { id: "carrier", label: "Carrier account", level: "unknown", detail: "The carrier does not say what this key allows." },
+  ]}
+  periods={[
+    { from: "2026-12-14", total: 18, checked: 10, corrected: 2 },
+    { from: "2026-12-20", total: 19, checked: 11, corrected: 4 },
+  ]}
+  mistakes={summarizeMistakes(mistakes, corrections)} // from the corrections log, optional
+  onOpenPermissions={(actionId) => openPermissions(actionId)}
+  onOpenCorrections={(mistakeId) => openLog(mistakeId)}
+/>
+```
+
+- **Leave out what you don't know.** An action without a record, an agent without an owner and access with `level: "unknown"` all show in orange. Use `null` in `records` for actions with nothing to correct, such as reading.
+- `total` counts everything it did, `checked` what a person looked at, and `corrected` the checked ones they had to fix. Count each run once.
+- An action that the agent does alone is pointed out when one in five checks needed a correction. Change that with `oftenFrom`. With fewer than 5 checks (`minChecked`) it isn't judged at all.
+- **Take `access` from the systems themselves**, not from what the agent says about itself. The profile only shows it and blocks nothing.
+- It shows one agent's rules. If your agents have different rules, pass the ones for this agent.
 
 ## Renaming
 
