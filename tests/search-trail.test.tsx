@@ -93,7 +93,7 @@ test("says in words what the map shows", () => {
   expect(screen.getByRole("status").textContent).toBe("1 search, opened 5 of 7 pages it knew about")
   item("Page: half. It only read 2 of 19 pages. The answer uses this.")
   item("Page: left. It knew about this but never opened it.")
-  screen.getByText("1 of the 2 places behind this was not read in full.")
+  screen.getByText(/1 of the 2 places behind this was not read in full\./)
 })
 
 test("an answer that no path leads to is marked", () => {

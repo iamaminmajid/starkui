@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Orbit, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Orbit, Pause, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -65,6 +65,7 @@ import { Sidebar, type SidebarRun } from "@/demo/sidebar"
 import { SteerDemo } from "@/demo/steer"
 import { SpendingDemo, spendingRun, spendingStart, useSpendingRun } from "@/demo/spending"
 import { TeamDemo, teamRun } from "@/demo/team"
+import { SearchTrailDemo } from "@/demo/search-trail"
 import { SortingDemo } from "@/demo/sorting"
 import { SharedDocumentDemo } from "@/demo/shared-document"
 import { SpotCheckDemo, startSpotCheck, type SpotCheckState } from "@/demo/spot-check"
@@ -114,6 +115,7 @@ const pages = {
   disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", component: "Agents Disagree", icon: Split },
   attempts: { label: "Compare attempts", title: "Plan Monday’s route", component: "Compare Attempts", icon: Columns3 },
   evidence: { label: "Evidence map", title: "Beech or bamboo lids", component: "Evidence Map", icon: Network },
+  search: { label: "Search trail", title: "Find a printer", component: "Search Trail", icon: Telescope },
   mind: { label: "Change of mind", title: "Who broke the lamps?", component: "Change of Mind", icon: Spline },
   assumptions: { label: "Assumptions", title: "Two more people for the warehouse", component: "Assumptions", icon: CircleDashed },
   trail: { label: "Context trail", title: "Move a delivery for Café Lindgren", component: "Context Trail", icon: Waypoints },
@@ -133,7 +135,7 @@ type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Right now", ids: ["recap", "inbox", "board", "fleet", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
-  { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
+  { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "search", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "replay", "receipt", "mistake", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["org", "profile", "permissions", "autonomy", "memory", "corrections"] },
 ]
@@ -211,6 +213,7 @@ export function App() {
   const [voteOpened, setVoteOpened] = useState(false)
   const [disagreeOpened, setDisagreeOpened] = useState(false)
   const [evidenceOpened, setEvidenceOpened] = useState(false)
+  const [searchOpened, setSearchOpened] = useState(false)
   const [mindOpened, setMindOpened] = useState(false)
   const [assumptionsOpened, setAssumptionsOpened] = useState(false)
   const [trailOpened, setTrailOpened] = useState(false)
@@ -257,6 +260,7 @@ export function App() {
     if (next === "vote") setVoteOpened(true)
     if (next === "disagree") setDisagreeOpened(true)
     if (next === "evidence") setEvidenceOpened(true)
+    if (next === "search") setSearchOpened(true)
     if (next === "mind") setMindOpened(true)
     if (next === "assumptions") setAssumptionsOpened(true)
     if (next === "trail") setTrailOpened(true)
@@ -452,6 +456,12 @@ export function App() {
             <EvidenceDemo className="mx-auto max-w-200" />
           </main>
         )}
+        {searchOpened && (
+          // On a phone the whole page scrolls. Overflow here would stop the details from staying in view.
+          <main className={cn("min-h-0 flex-1 overflow-auto max-md:overflow-visible px-4 py-7 max-md:px-2 md:px-6", page !== "search" && "hidden")}>
+            <SearchTrailDemo className="mx-auto max-w-240" />
+          </main>
+        )}
         {mindOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "mind" && "hidden")}>
             <MindDemo className="mx-auto max-w-180" />
@@ -514,7 +524,7 @@ export function App() {
           </main>
         )}
         {photoOpened && <PhotoDemo className={cn(page !== "photo" && "hidden")} />}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "table" || page === "photo" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "table" || page === "photo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

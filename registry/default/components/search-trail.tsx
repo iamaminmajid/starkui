@@ -581,9 +581,14 @@ export function SearchTrail({
             ) : (
               <p className={cn("inline-block", shine)}>Still looking</p>
             )}
-            {hasAnswer && used.length === 0 && <p className="mt-1 text-attention">No path leads here. It is not known where this answer comes from.</p>}
+            {hasAnswer && used.length === 0 && (
+              <p className="mt-1 text-attention">
+                <b className="font-semibold">Not checked:</b> No path leads here. It is not known where this answer comes from.
+              </p>
+            )}
             {hasAnswer && doubts.length > 0 && (
               <p className="mt-1 text-attention">
+                <b className="font-semibold">Not checked:</b>{" "}
                 {doubts.length === used.length
                   ? used.length === 1
                     ? "The only place behind this was not read in full."

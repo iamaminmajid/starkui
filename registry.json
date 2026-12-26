@@ -233,6 +233,19 @@
       ]
     },
     {
+      "name": "search-trail",
+      "type": "registry:component",
+      "title": "Search Trail",
+      "description": "How an agent looked for an answer, live: what it searched, what it read or only skimmed, where paths ended, and the places it never looked, with a button to send it there.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/search-trail.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/search-trail.ts", "type": "registry:lib" },
+        { "path": "registry/default/lib/search-trail-layout.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "change-of-mind",
       "type": "registry:component",
       "title": "Change of Mind",
