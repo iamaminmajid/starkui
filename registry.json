@@ -258,6 +258,18 @@
       ]
     },
     {
+      "name": "checkpoints",
+      "type": "registry:component",
+      "title": "Checkpoints",
+      "description": "Takes an agent run back to an earlier point, after showing what rewinding can't undo.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/agent-steps", "@agent-ui/approval-bar"],
+      "files": [
+        { "path": "registry/default/components/checkpoints.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/checkpoints.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "test-results",
       "type": "registry:component",
       "title": "Test Results",

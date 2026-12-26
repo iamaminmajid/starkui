@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { FlaskConical, History, Inbox, ListChecks, Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
+import { FlaskConical, History, Inbox, ListChecks, Moon, RotateCcw, ShieldCheck, Sun, Undo2 } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -16,6 +16,7 @@ import type { DocumentAnswers } from "@/registry/default/lib/document-check"
 import type { HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import type { RecordDecisions } from "@/registry/default/lib/record-changes"
 import { cn } from "@/lib/utils"
+import { CheckpointsDemo, startCheckpoints } from "@/demo/checkpoints"
 import { CorrectionsDemo } from "@/demo/corrections"
 import { CustomerUpdate, customerUpdate } from "@/demo/customer-update"
 import { DocumentDemo, documentRun } from "@/demo/document"
@@ -41,6 +42,7 @@ const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun]
 const pages = {
   inbox: { label: "Approvals", title: "Waiting for your approval", icon: Inbox },
   history: { label: "Run history", title: "Run history", icon: History },
+  checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", icon: Undo2 },
   corrections: { label: "Corrections", title: "What people corrected", icon: ListChecks },
   tests: { label: "Test results", title: "Test a new support prompt", icon: FlaskConical },
   permissions: { label: "Permissions", title: "What agents may do", icon: ShieldCheck },
@@ -64,6 +66,7 @@ export function App() {
   const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
   const changeTests = useCallback((change: Partial<TestRunState>) => setTests((all) => ({ ...all, ...change })), [])
+  const [checkpoints, setCheckpoints] = useState(startCheckpoints)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -186,6 +189,10 @@ export function App() {
         {page === "history" || page === "corrections" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
+          </main>
+        ) : page === "checkpoints" ? (
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
+            <CheckpointsDemo checkpoints={checkpoints} onCheckpointsChange={setCheckpoints} className="mx-auto max-w-155" />
           </main>
         ) : page === "tests" ? (
           <TestRun state={tests} onStateChange={changeTests} />

@@ -193,7 +193,7 @@ export function Checkpoints({
   }
 
   return (
-    <div ref={root} tabIndex={-1} data-slot="checkpoints" className={cn("text-sm outline-none", className)} {...props}>
+    <div ref={root} tabIndex={-1} data-slot="checkpoints" className={cn("relative text-sm outline-none", className)} {...props}>
       <ol>
         {checkpoints.map((checkpoint, index) => {
           const last = index === checkpoints.length - 1

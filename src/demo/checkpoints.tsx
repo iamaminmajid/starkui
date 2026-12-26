@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react"
 import { RotateCcw } from "lucide-react"
 
 import { Checkpoints } from "@/registry/default/components/checkpoints"
 import { applyRewind, type Checkpoint, type CheckpointStep } from "@/registry/default/lib/checkpoints"
 
-const start: Checkpoint[] = [
+export const startCheckpoints: Checkpoint[] = [
   {
     id: "start",
     label: "Run started",
@@ -87,29 +86,32 @@ const again: CheckpointStep[] = [
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export function CheckpointsDemo() {
-  const [checkpoints, setCheckpoints] = useState(start)
-  const [working, setWorking] = useState(false)
-  // Goes up when the run is rewound or reset, so an older playback stops.
-  const playback = useRef(0)
-  useEffect(() => () => void playback.current++, [])
+// Goes up when the run is rewound or reset, so an older playback stops. The playback goes on while another screen is open.
+let playback = 0
+
+type CheckpointsDemoProps = {
+  checkpoints: Checkpoint[]
+  onCheckpointsChange: (checkpoints: Checkpoint[]) => void
+  className?: string
+}
+
+export function CheckpointsDemo({ checkpoints, onCheckpointsChange, className }: CheckpointsDemoProps) {
+  const working = checkpoints.at(-1)?.steps.at(-1)?.status === "running"
 
   const goOn = async (from: Checkpoint[]) => {
-    const id = ++playback.current
+    const id = ++playback
     const show = (steps: CheckpointStep[]) =>
-      setCheckpoints([...from.slice(0, -1), { ...from.at(-1)!, steps }])
-    setWorking(true)
+      onCheckpointsChange([...from.slice(0, -1), { ...from.at(-1)!, steps }])
     for (const [index, step] of again.entries()) {
       show([...again.slice(0, index), { ...step, status: "running" }])
       await wait(1100)
-      if (playback.current !== id) return
+      if (playback !== id) return
       show(again.slice(0, index + 1))
     }
-    setWorking(false)
   }
 
   return (
-    <div>
+    <div className={className}>
       <div className="mb-1.5 text-xs text-muted-foreground">Carrier, a minute ago</div>
       <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
         Correction: Hamburg parcels arrive on 30 December, not on the 29th.
@@ -118,22 +120,21 @@ export function CheckpointsDemo() {
         checkpoints={checkpoints}
         working={working}
         onRewind={async (plan) => {
-          playback.current++
-          setWorking(false)
+          playback++
           await wait(1400)
           // The support tickets never answer in this demo, so the screen has to say that it isn't sure.
           const undone = plan.undoes.map((effect) => effect.id).filter((id) => id !== "tickets")
           const next = applyRewind(checkpoints, plan.to.id, { undone, time: "09:20" })
-          setCheckpoints(next)
+          onCheckpointsChange(next)
           void goOn(next)
         }}
       />
-      {checkpoints !== start && !working && (
+      {checkpoints !== startCheckpoints && !working && (
         <button
           type="button"
           onClick={() => {
-            playback.current++
-            setCheckpoints(start)
+            playback++
+            onCheckpointsChange(startCheckpoints)
           }}
           className="mt-6 flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
