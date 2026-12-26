@@ -9,7 +9,7 @@ type DemoRequest = Omit<ApprovalRequest, "deadline"> & {
   permission?: { id: string; amount?: number }
 }
 
-const demoRequests: DemoRequest[] = [
+export const demoRequests: DemoRequest[] = [
   {
     id: "note",
     title: "Add a delivery note to order #20911",

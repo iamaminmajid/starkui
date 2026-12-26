@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -42,6 +42,7 @@ import { RunControlsDemo, startControlledRun } from "@/demo/run-controls"
 import { QueueDemo } from "@/demo/queue"
 import { ReturnRequestDemo, returnRun } from "@/demo/return-request"
 import { ReceiptDemo } from "@/demo/receipt"
+import { RecapDemo } from "@/demo/recap"
 import { runs, type DemoRun } from "@/demo/runs"
 import { SecondOpinionDemo } from "@/demo/second-opinion"
 import { SteerDemo } from "@/demo/steer"
@@ -65,6 +66,7 @@ const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, 
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
+  recap: { label: "Away recap", title: "While you were away", icon: CalendarClock },
   inbox: { label: "Approvals", title: "Waiting for your approval", icon: Inbox },
   board: { label: "Agent board", title: "Agents running now", icon: Activity },
   queue: { label: "Task queue", title: "What agents do next", icon: ListOrdered },
@@ -119,6 +121,7 @@ export function App() {
   const [calls, setCalls] = useState(startCalls)
   const [controlled, setControlled] = useState(startControlledRun)
   const [steerOpened, setSteerOpened] = useState(false)
+  const [recapOpened, setRecapOpened] = useState(false)
   const [boardOpened, setBoardOpened] = useState(false)
   const [queueOpened, setQueueOpened] = useState(false)
   const [disagreeOpened, setDisagreeOpened] = useState(false)
@@ -144,6 +147,7 @@ export function App() {
     setSeen((ids) => [...ids, currentId])
     setPage(next)
     if (next === "steer") setSteerOpened(true)
+    if (next === "recap") setRecapOpened(true)
     if (next === "board") setBoardOpened(true)
     if (next === "queue") setQueueOpened(true)
     if (next === "disagree") setDisagreeOpened(true)
@@ -275,6 +279,18 @@ export function App() {
           <CorrectionsDemo key={logOpen.count} log={log} onLogChange={setLog} openId={logOpen.id} className="mx-auto max-w-180" />
         </main>
         {/* These start when they are first opened, then keep running while you look at something else. */}
+        {recapOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "recap" && "hidden")}>
+            <RecapDemo
+              outcomes={outcomes}
+              onOpenRun={select}
+              onOpenApprovals={() => openPage("inbox")}
+              onOpenHistory={() => openPage("history")}
+              onOpenBoard={() => openPage("board")}
+              className="mx-auto max-w-180"
+            />
+          </main>
+        )}
         {boardOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "board" && "hidden")}>
             <BoardDemo openRuns={open.map((entry) => entry.id)} onOpenRun={select} className="mx-auto max-w-240" />
@@ -305,7 +321,7 @@ export function App() {
             <UndoDemo className="mx-auto max-w-180" />
           </main>
         )}
-        {page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "disagree" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "disagree" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

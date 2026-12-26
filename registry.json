@@ -402,6 +402,18 @@
       ]
     },
     {
+      "name": "away-recap",
+      "type": "registry:component",
+      "title": "Away Recap",
+      "description": "What happened while a person was away: what needs them, what failed, what got done and what nobody checked or recorded.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/away-recap.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/away-recap.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "run-history",
       "type": "registry:component",
       "title": "Run History",

@@ -4,7 +4,7 @@ import { RunHistory } from "@/registry/default/components/run-history"
 import type { PastRun } from "@/registry/default/lib/run-history"
 
 // Made-up runs. Times count back from now, so the demo never looks old.
-const ago = (days: number, time: string) => {
+export const ago = (days: number, time: string) => {
   const date = new Date()
   date.setDate(date.getDate() - days)
   const [hours, minutes] = time.split(":").map(Number)
@@ -12,7 +12,7 @@ const ago = (days: number, time: string) => {
   return date
 }
 
-const recent: PastRun[] = [
+export const recent: PastRun[] = [
   {
     id: "address",
     title: "Change the address for order #20894",

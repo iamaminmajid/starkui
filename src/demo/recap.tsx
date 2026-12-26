@@ -1,92 +1,86 @@
 import { AwayRecap } from "@/registry/default/components/away-recap"
 import type { RecapItem } from "@/registry/default/lib/away-recap"
+import { whyUnchecked } from "@/registry/default/lib/run-history"
+import { ago, recent } from "@/demo/history"
+import { demoRequests } from "@/demo/inbox"
 
-// Made-up events. Times count back from when the demo opened, so it never looks old.
+// Made from the same data as the approvals and the run history, so all three always agree.
 const openedAt = Date.now()
-const ago = (hours: number) => new Date(openedAt - hours * 3_600_000)
+const minutesAgo = (minutes: number) => new Date(openedAt - minutes * 60_000)
 
-const items: RecapItem[] = [
-  {
-    id: "email",
-    title: "Email 212 people about the closed Hamburg depot",
-    agent: "Operations",
+/** How long each request has been waiting, in minutes. */
+const waiting: Record<string, { minutes: number; about?: string }> = {
+  hold: { minutes: 95, about: "Tom Reyes moved last week, and the parcel has his old address." },
+  email: { minutes: 26, about: "It is about the closed Hamburg depot." },
+  address: { minutes: 50, about: "Lena Fischer is away on the 29th and asked for one day later." },
+  note: { minutes: 40, about: "Ana Duarte asked for the parcel to be left with a neighbor." },
+  reminders: { minutes: 70, about: "Norde Studio paid today. The bank needs a few days to show it." },
+  refund: { minutes: 4, about: "For Mira Osei." },
+  seats: { minutes: 60, about: "For Halden Logistics." },
+  invoice: { minutes: 130, about: "The billing contact of Halden Logistics asked for it this morning." },
+  tags: { minutes: 3 * 24 * 60 },
+}
+
+const requests = demoRequests.map(({ id, runId, title, detail, reason, unchecked, due }) => ({
+  id,
+  runId,
+  item: {
+    id: `request-${id}`,
+    title,
+    agent: detail?.split(",")[0],
     outcome: "needs-you",
-    at: ago(1.2),
-    result: "The email is written and waits for your approval.",
-    unchecked: ["the last day to change an address"],
-    deadline: ago(-0.63),
-  },
-  {
-    id: "hold",
-    title: "Hold parcel #20902 at the depot",
-    agent: "Operations",
-    outcome: "needs-you",
-    at: ago(5.4),
-    result: "Tom Reyes moved, and the parcel has his old address.",
-    unchecked: [],
-    deadline: ago(0.2),
-  },
-  {
-    id: "refund-tomas",
-    title: "Refund €126.00 to Tomás Rey",
-    agent: "Support",
-    outcome: "unconfirmed",
-    at: ago(9.1),
-    result: "The connection to the payment provider dropped before it answered.",
-    unchecked: [],
-  },
-  {
-    id: "seats",
-    title: "Change Halden Logistics to 40 seats",
-    agent: "Billing",
-    outcome: "needs-you",
-    at: ago(19),
-    unchecked: ["if J. Brandt may order this"],
-    deadline: ago(-144),
-  },
-  {
-    id: "carrier",
-    title: "Compare carrier prices for January",
-    agent: "Operations",
-    outcome: "failed",
-    at: ago(11.3),
-    result: "One of the three carriers blocked its price page, so there was nothing to compare.",
-    unchecked: [],
-  },
-  {
-    id: "vat",
-    title: "Correct the VAT on 14 invoices",
-    agent: "Billing",
-    outcome: "done",
-    at: ago(12.6),
-    result: "14 invoices now show 19%. The customers got a corrected copy.",
-    unchecked: ["if two of them are already with the tax office"],
-  },
-  { id: "address", title: "Change the address for order #20894", agent: "Support", outcome: "done", at: ago(13.7), unchecked: [] },
-  { id: "note", title: "Answer Ana Duarte about her delivery", agent: "Support", outcome: "done", at: ago(10.2), unchecked: [] },
-  { id: "tags", title: "Mark 14 orders as gifts", agent: "Operations", outcome: "done", at: ago(4.1), unchecked: [] },
-  { id: "invoice", title: "Send a copy of invoice 4417", agent: "Billing", outcome: "done", at: ago(3.3), unchecked: [] },
-  { id: "summary", title: "Sum up yesterday’s complaints", agent: "Support", outcome: "done", at: ago(2.2), unchecked: [] },
-]
+    at: waiting[id] && minutesAgo(waiting[id].minutes),
+    result: waiting[id]?.about ?? reason,
+    unchecked,
+    deadline: due === undefined ? undefined : minutesAgo(-due),
+  } satisfies RecapItem,
+}))
+
+const finished = recent.flatMap((run): RecapItem[] => {
+  const { id, title, agent, outcome, result, startedAt, seconds = 0 } = run
+  // A person ended these, so they are no news.
+  if (outcome === "rejected" || outcome === "stopped") return []
+  return [
+    {
+      id: `run-${id}`,
+      title,
+      agent,
+      outcome,
+      result,
+      at: new Date(new Date(startedAt).getTime() + seconds * 1000),
+      // The recap already says it when nobody knows if something worked.
+      unchecked: whyUnchecked(run).slice(outcome === "unconfirmed" ? 1 : 0),
+    },
+  ]
+})
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export type RecapDemoProps = {
-  onOpenApprovals?: () => void
-  onOpenHistory?: () => void
-  onOpenBoard?: () => void
+  /** What was already handled, here or on another screen. */
+  outcomes: Record<string, unknown>
+  onOpenRun: (id: string) => void
+  onOpenApprovals: () => void
+  onOpenHistory: () => void
+  onOpenBoard: () => void
   className?: string
 }
 
-export function RecapDemo({ onOpenApprovals, onOpenHistory, onOpenBoard, className }: RecapDemoProps) {
+export function RecapDemo({ outcomes, onOpenRun, onOpenApprovals, onOpenHistory, onOpenBoard, className }: RecapDemoProps) {
+  const open = requests.filter(({ id }) => !outcomes[id])
   return (
     <AwayRecap
-      items={items}
-      since={ago(14.4)}
-      until={ago(0)}
-      gaps={[{ from: ago(7.8), to: ago(6.5), reason: "The server was restarting." }]}
+      items={[...open.map(({ item }) => item), ...finished]}
+      since={ago(2, "07:30")}
+      until={minutesAgo(0)}
+      gaps={[{ from: ago(1, "19:14"), to: ago(1, "22:40"), reason: "The server was down." }]}
       working={3}
-      onOpenItem={(item) => (item.outcome === "needs-you" ? onOpenApprovals?.() : onOpenHistory?.())}
+      onOpenItem={(item) => {
+        const request = open.find((entry) => entry.item.id === item.id)
+        if (!request) onOpenHistory()
+        else if (request.runId) onOpenRun(request.runId)
+        else onOpenApprovals()
+      }}
       onOpenNeedsYou={onOpenApprovals}
       onOpenHistory={onOpenHistory}
       onOpenWorking={onOpenBoard}

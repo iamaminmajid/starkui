@@ -149,9 +149,11 @@ function Row({ item, now, since, timeZone, onOpen, onActive }: RowProps) {
             {item.outcome === "unconfirmed" && (
               <span className="block text-[0.8125rem]/5 text-attention">Not confirmed. Nobody knows if this worked.</span>
             )}
-            {unchecked.length > 0 && (
-              <span className="block text-[0.8125rem]/5 text-pretty text-attention">Not checked: {unchecked.join("; ")}</span>
-            )}
+            {unchecked.map((text) => (
+              <span key={text} className="block text-[0.8125rem]/5 text-pretty text-attention">
+                Not checked: {text}
+              </span>
+            ))}
           </span>
           <span className="shrink-0 text-xs/5 text-muted-foreground tabular-nums @lg:text-right">
             <span className={cn((due === "passed" || due === "unclear") && "font-medium text-attention", due === "ahead" && "text-foreground")}>

@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, number traces and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, number traces and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -48,6 +48,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `run-list` | A sidebar of runs, grouped by what needs a person |
 | `agent-board` | All running agents at once, with the ones that need you or are stuck at the top |
 | `task-queue` | What runs, what comes next and what is blocked, in an order a person can change |
+| `away-recap` | What happened while you were away: what needs you, what failed, what got done |
 | `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
 | `decision-receipt` | A record to share: what was approved, by whom, on what evidence, and what nobody had checked |
 | `incident-view` | An agent went wrong: what still goes on, what it affected, what happened and why |
@@ -795,6 +796,40 @@ const task = nextToStart(tasks, "Operations")
 - `onReorder` gets the ids under "Next" only. Pass the new `tasks` before its promise resolves. If it rejects, the last known order comes back and the screen says so.
 - Only `blockedBy` with `type: "person"` counts as "needs you". Use `"outside"` for things like a late reply.
 - An agent can start a task while someone is moving it. The move then stops and nothing is saved, so your server should ignore ids that already started.
+
+## Away recap
+
+For when a person comes back. A short summary that leads into the approval inbox, the run history and the agent board. Installs two files: the screen, and `lib/away-recap.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<AwayRecap
+  since={user.caughtUpTo}
+  until={loadedAt}
+  items={[
+    {
+      id: "r-81",
+      title: "Email 212 people",
+      agent: "Operations",
+      outcome: "needs-you",
+      at: "2026-12-26T07:40:00Z",
+      deadline: "2026-12-26T09:00:00Z",
+      unchecked: ["The last day to change an address."],
+    },
+    { id: "r-74", title: "Compare carrier prices", outcome: "failed", at: "2026-12-25T21:10:00Z", unchecked: [] },
+  ]}
+  gaps={[{ from: "2026-12-26T01:10:00Z", to: "2026-12-26T02:25:00Z", reason: "The server was down." }]}
+  onOpenNeedsYou={() => open("/approvals")}
+  onCaughtUp={(until) => saveCaughtUpTo(until)}
+/>
+```
+
+- **In `onCaughtUp`, store the time you get, not the current time.** It becomes the next `since`. Otherwise anything that happened while the person was reading is never shown.
+- **Pass `gaps`** when nothing was recorded for a while. Without them, the recap can’t say that something may be missing.
+- Pass everything that still waits for the person, also from before they left. The recap keeps those and drops older work that is done or failed.
+- Use `outcome: "unconfirmed"` when a request got no answer. It counts as something that needs the person.
+- Finished work with nothing in `unchecked` is folded into one line. Work without `unchecked` shows as not checked.
+- Pass `since={null}` if you don’t know when the person was last here. The recap then says so.
+- Leave out runs that a person rejected or stopped. There is no outcome for them.
 
 ## Run history
 
