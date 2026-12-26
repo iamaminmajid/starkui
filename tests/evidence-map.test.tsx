@@ -153,5 +153,5 @@ test("nothing is called a gap while the check is still running", () => {
 test("says what the map leaves out", () => {
   const { container } = show({ claims: [...claims, claim("gone", "Old words.", "supported", ["lab"])], sourceTexts: undefined })
   expect(container.textContent).toContain("the words are not in the answer: “Old words.”")
-  expect(container.textContent).toContain("were not compared with the full text")
+  expect(container.textContent).toContain("Not checked: the quotes from Offer")
 })

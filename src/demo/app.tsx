@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, Columns3, FlaskConical, History, Inbox, ListChecks, ListOrdered, MapPinned, Moon, Network, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -32,6 +32,7 @@ import { CustomerUpdate, customerUpdate } from "@/demo/customer-update"
 import { DontKnowDemo, dontKnowRun, startDontKnow, useDontKnow } from "@/demo/dont-know"
 import { DryRunDemo } from "@/demo/dry-run"
 import { DocumentDemo, documentRun } from "@/demo/document"
+import { EvidenceDemo } from "@/demo/evidence"
 import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
 import { InboxDemo } from "@/demo/inbox"
@@ -93,6 +94,7 @@ const pages = {
   vote: { label: "Agent vote", title: "When the lamps arrive", component: "Agent Vote", icon: Vote },
   disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", component: "Agents Disagree", icon: Split },
   attempts: { label: "Compare attempts", title: "Plan Monday’s route", component: "Compare Attempts", icon: Columns3 },
+  evidence: { label: "Evidence map", title: "Beech or bamboo lids", component: "Evidence Map", icon: Network },
   assumptions: { label: "Assumptions", title: "Two more people for the warehouse", component: "Assumptions", icon: CircleDashed },
   trail: { label: "Context trail", title: "Move a delivery for Café Lindgren", component: "Context Trail", icon: Waypoints },
   checkpoints: { label: "Checkpoints", title: "Rewind “Email 212 customers”", component: "Checkpoints", icon: Undo2 },
@@ -109,7 +111,7 @@ type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Right now", ids: ["recap", "inbox", "board", "map", "queue", "timeline", "controls", "steer"] },
-  { label: "Check the work", ids: ["vote", "disagree", "attempts", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
+  { label: "Check the work", ids: ["vote", "disagree", "attempts", "evidence", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "receipt", "mistake", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["profile", "permissions", "memory", "corrections"] },
 ]
@@ -181,6 +183,7 @@ export function App() {
   const [dryRunOpened, setDryRunOpened] = useState(false)
   const [voteOpened, setVoteOpened] = useState(false)
   const [disagreeOpened, setDisagreeOpened] = useState(false)
+  const [evidenceOpened, setEvidenceOpened] = useState(false)
   const [assumptionsOpened, setAssumptionsOpened] = useState(false)
   const [trailOpened, setTrailOpened] = useState(false)
   const [undoOpened, setUndoOpened] = useState(false)
@@ -215,6 +218,7 @@ export function App() {
     if (next === "dryRun") setDryRunOpened(true)
     if (next === "vote") setVoteOpened(true)
     if (next === "disagree") setDisagreeOpened(true)
+    if (next === "evidence") setEvidenceOpened(true)
     if (next === "assumptions") setAssumptionsOpened(true)
     if (next === "trail") setTrailOpened(true)
     if (next === "undo") setUndoOpened(true)
@@ -375,6 +379,11 @@ export function App() {
             <VoteDemo className="mx-auto max-w-180" />
           </main>
         )}
+        {evidenceOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "evidence" && "hidden")}>
+            <EvidenceDemo className="mx-auto max-w-200" />
+          </main>
+        )}
         {disagreeOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "disagree" && "hidden")}>
             <SecondOpinionDemo className="mx-auto max-w-170" />
@@ -415,7 +424,7 @@ export function App() {
             <TimelineDemo className="mx-auto max-w-200" />
           </main>
         )}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" ? null : page === "inbox" ? (
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "map" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

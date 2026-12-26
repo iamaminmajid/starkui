@@ -221,6 +221,18 @@
       ]
     },
     {
+      "name": "evidence-map",
+      "type": "registry:component",
+      "title": "Evidence Map",
+      "description": "A whole answer at once: which source holds up which claim, what rests on a single source, and where nothing does.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/claim-check"],
+      "files": [
+        { "path": "registry/default/components/evidence-map.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/evidence-map.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "stale-sources",
       "type": "registry:component",
       "title": "Stale Sources",

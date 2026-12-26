@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the agent map, the task queue, the away recap, run history, run timelines, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, stale sources, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -34,6 +34,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `dont-know` | The AI has no answer: what it searched, what is missing and who might know |
 | `assumptions` | What the agent took for granted in an answer: changing one updates the answer and shows what is different |
 | `claim-check` | Every claim in an AI-written text, marked as backed up, contradicted or not checked |
+| `evidence-map` | A whole answer at once: which source holds up which claim, what rests on a single source, and where nothing does |
 | `stale-sources` | An answer that relies on something old, or on something that changed since: what is different and what it affects |
 | `number-trace` | Any number in an answer: the calculation, the rows behind it, and whether it is right |
 | `draft-review` | Reading and changing what the agent wants to send, before approving |
@@ -255,6 +256,30 @@ const [page, setPage] = useState({ text, claims })
 - `onChange` returns the text **and** the claims. Store both, and take the person's name from your server's login.
 - Set `checking` while claims are still coming in. If the check breaks off, set it to `false`: the rest then shows as not checked.
 - Before publishing, check on the server that `readClaims(page, { sources, sourceTexts }).open` is empty.
+
+## Evidence map
+
+Shows what a whole answer stands on: claims on the left, sources on the right, and a line for each independent source behind a claim. To go through claims one by one and correct them, use `claim-check`. It takes the same data, so you can show both. Installs the screen and `lib/evidence-map.ts` with the rules, and brings `claim-check` along. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<EvidenceMap
+  {...page} // text and claims, as in ClaimCheck
+  sources={[
+    { id: "brochure", title: "Supplier’s brochure" },
+    { id: "magazine", title: "Trade magazine", basedOn: "brochure" }, // an id, or a name such as "Press release"
+    { id: "certificate", title: "Food certificate", checked: false },
+  ]}
+  sourceTexts={{ brochure: fullBrochureText, magazine: fullArticleText }}
+  onOpenClaim={(id) => openInText(id)} // optional
+/>
+```
+
+- **Sources count as independent unless you say otherwise.** The map can’t see that one page copied another. Set `basedOn` and everything with the same origin counts once.
+- **A line means a source says the same.** It doesn’t mean the source is right. Pick a source and leave it out to see which claims would have nothing left. This changes nothing in your data.
+- A dotted line doesn’t count: the source wasn’t checked, no exact words were given, or the quote isn’t in it.
+- Without `sourceTexts`, quotes are trusted. The map then names the sources whose quotes nobody compared.
+- Anything the checker skipped shows as a gap. Set `checking` while claims are still coming in, and to `false` if the check breaks off.
+- `readEvidence(page, { sources, sourceTexts })` returns the same facts for your server, and `fallsWithout(reading, [origin])` the claims that depend on one origin.
 
 ## Stale sources
 

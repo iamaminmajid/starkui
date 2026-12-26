@@ -151,7 +151,7 @@ function LooseEnd({ x, y, length, open, dim }: { x: number; y: number; length: n
       className={cn("transition-opacity duration-300", open ? "stroke-attention" : "stroke-foreground", dim && "opacity-15", calm)}
     >
       <path d={`M${x} ${y}h${length}`} strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" />
-      <circle cx={x + length + 6} cy={y} r={4.5} strokeWidth={1.5} strokeDasharray="2.5 2.2" />
+      <circle cx={x + length + 6} cy={y} r={4.5} strokeWidth={1.5} strokeDasharray="2.5 2.2" className="fill-card" />
     </g>
   )
 }
@@ -450,7 +450,6 @@ export function EvidenceMap({
             {claims.map((item) => {
               const { claim, footing, links } = item
               const y = middle(claim.id)
-              const fell = fallen.includes(claim.id)
               const dim = !isLit(item)
               const waiting = isWaiting(item)
               const open = footing === "none" || footing === "against"
@@ -488,9 +487,6 @@ export function EvidenceMap({
                       </React.Fragment>
                     )
                   })}
-                  {!waiting && ((footing === "none" && links.length === 0) || fell) && (
-                    <LooseEnd x={from} y={y} length={Math.max(8, bend * 0.6)} open={!fell} dim={dim} />
-                  )}
                   <circle
                     cx={from - 1}
                     cy={y}
@@ -503,6 +499,14 @@ export function EvidenceMap({
                     )}
                   />
                 </g>
+              )
+            })}
+            {/* Drawn last, so no line hides a gap. */}
+            {claims.map((item) => {
+              const fell = fallen.includes(item.claim.id)
+              if (isWaiting(item) || !(fell || (item.footing === "none" && item.links.length === 0))) return null
+              return (
+                <LooseEnd key={item.claim.id} x={from} y={middle(item.claim.id)} length={Math.max(8, bend * 0.6)} open={!fell} dim={!isLit(item)} />
               )
             })}
           </svg>
@@ -616,7 +620,9 @@ export function EvidenceMap({
       <footer className="space-y-1 border-t px-4.5 py-3 text-xs/4.5 text-muted-foreground @max-2xl:px-3.5">
         <p>One line for each independent source. Sources count as independent unless they name the same origin.</p>
         {notLookedUp.length > 0 && (
-          <p className="text-attention">Quotes from {list(notLookedUp.map((source) => source.title))} were not compared with the full text.</p>
+          <p className="text-attention">
+            <strong className="font-semibold">Not checked:</strong> the quotes from {list(notLookedUp.map((source) => source.title))}, because the full text is missing.
+          </p>
         )}
         {!checking && missing.length > 0 && (
           <p className="text-attention">Not on the map, because the words are not in the answer: {missing.map((claim) => `“${claimWords(claim.text)}”`).join(", ")}</p>
