@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type SetStateAction } from "react"
+import { useEffect, useState } from "react"
 import { RotateCcw } from "lucide-react"
 
 import { RunTimeline } from "@/registry/default/components/run-timeline"
@@ -30,8 +30,6 @@ const total = 192
 const startedAt = Date.parse("2026-12-26T14:02:10Z")
 const at = (second: number) => startedAt + second * 1000
 
-export const timelineStart = 0
-
 /** What a server would have sent after this many seconds. */
 const stepsAt = (elapsed: number): TimelineStep[] =>
   plan
@@ -49,15 +47,9 @@ const stepsAt = (elapsed: number): TimelineStep[] =>
       }
     })
 
-type TimelineDemoProps = {
-  /** Seconds of the run that have been played. */
-  elapsed: number
-  onElapsedChange: Dispatch<SetStateAction<number>>
-  className?: string
-}
-
 /** Plays a run of about three minutes, eight times as fast. Swap this for your own event stream. */
-export function TimelineDemo({ elapsed, onElapsedChange, className }: TimelineDemoProps) {
+export function TimelineDemo({ className }: { className?: string }) {
+  const [elapsed, setElapsed] = useState(0)
   const running = elapsed < total
 
   useEffect(() => {
@@ -68,14 +60,14 @@ export function TimelineDemo({ elapsed, onElapsedChange, className }: TimelineDe
       // Read before the update runs, which can be after the next tick.
       const passed = Math.min((now - last) / 1000, 0.5) * 8
       last = now
-      onElapsedChange((seconds) => Math.min(total, seconds + passed))
+      setElapsed((seconds) => Math.min(total, seconds + passed))
     }, 100)
     return () => clearInterval(timer)
-  }, [running, onElapsedChange])
+  }, [running])
 
   return (
     <div className={className}>
-      <div className="mb-1.5 text-xs text-muted-foreground">Lea in marketing</div>
+      <div className="mb-1.5 text-xs text-muted-foreground">Lea Brandt</div>
       <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
         We are at the spring fair again. Please plan the stand and the trip for four of us, and tell me what it costs.
       </p>
@@ -91,7 +83,7 @@ export function TimelineDemo({ elapsed, onElapsedChange, className }: TimelineDe
       {!running && (
         <button
           type="button"
-          onClick={() => onElapsedChange(timelineStart)}
+          onClick={() => setElapsed(0)}
           className="mt-4 ml-1.5 flex h-8 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <RotateCcw aria-hidden className="size-3.5" /> Play it again

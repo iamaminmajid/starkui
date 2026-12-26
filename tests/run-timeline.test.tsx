@@ -126,7 +126,7 @@ test("labels and bars never cover each other, and stay in their row", () => {
 
 test("shows what is missing in the totals and on the step", () => {
   render(<RunTimeline state="done" startedAt={zero} endedAt={at(100)} steps={[step("a", 0, 60), step("b", 10, undefined, { cost: undefined }), step("c", undefined, undefined)]} />)
-  expect(screen.getByText("Finished in 1 min 40 s")).toBeTruthy()
+  expect(screen.getByText("Finished in 1 min 40s")).toBeTruthy()
   expect(screen.getByText(/At least/).textContent).toBe("At least $0.20")
   expect(screen.getByText(/nobody reported when it started: “Step c”/)).toBeTruthy()
   fireEvent.click(bar(/Step b, started at 0:10, end not reported, cost not reported/))
@@ -175,10 +175,10 @@ test("keeps time by itself while running, and stops when the run is over", () =>
   vi.useFakeTimers({ now: at(5) })
   const steps = [step("a", 0, undefined, { status: "running" })]
   const view = render(<RunTimeline state="running" steps={steps} />)
-  expect(screen.getByText("Running for 5 s")).toBeTruthy()
+  expect(screen.getByText("Running for 5s")).toBeTruthy()
   act(() => vi.advanceTimersByTime(4000))
-  expect(screen.getByText("Running for 9 s")).toBeTruthy()
+  expect(screen.getByText("Running for 9s")).toBeTruthy()
   view.rerender(<RunTimeline state="stopped" endedAt={at(9)} steps={steps} />)
   expect(vi.getTimerCount()).toBe(0)
-  expect(screen.getByText("Stopped after 9 s")).toBeTruthy()
+  expect(screen.getByText("Stopped after 9s")).toBeTruthy()
 })

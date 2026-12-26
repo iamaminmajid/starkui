@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, Bookmark, Bot, CalendarClock, CircleDashed, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
+import { Activity, Bookmark, Bot, CalendarClock, ChartGantt, CircleDashed, FlaskConical, History, Inbox, ListChecks, ListOrdered, Moon, NotebookPen, Pause, ReceiptText, RotateCcw, SearchCheck, ShieldCheck, Split, Sun, TestTubeDiagonal, Timer, Undo2, Waypoints, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -57,6 +57,7 @@ import { TeamDemo, teamRun } from "@/demo/team"
 import { SpotCheckDemo, startSpotCheck, type SpotCheckState } from "@/demo/spot-check"
 import { TestRun, type TestRunState } from "@/demo/test-run"
 import { startCalls, ToolCallsDemo } from "@/demo/tool-calls"
+import { TimelineDemo } from "@/demo/timeline"
 import { TrailDemo } from "@/demo/trail"
 import { startTwoPerson, TwoPersonDemo, twoPersonRun } from "@/demo/two-person"
 import { UndoDemo } from "@/demo/undo"
@@ -81,6 +82,7 @@ const pages = {
   receipt: { label: "Decision receipt", title: "Decision receipt", component: "Decision Receipt", icon: ReceiptText },
   tools: { label: "Tool calls", title: "What the agent did for Ida Holm", component: "Tool Call", icon: Wrench },
   dryRun: { label: "Dry run", title: "Try it on test data first", component: "Dry Run", icon: TestTubeDiagonal },
+  timeline: { label: "Run timeline", title: "Plan the fair stand", component: "Run Timeline", icon: ChartGantt },
   controls: { label: "Run controls", title: "Move deliveries to 29 December", component: "Run Controls", icon: Pause },
   steer: { label: "Steering", title: "Order storage sets", component: "Steer Run", icon: NotebookPen },
   disagree: { label: "Agents disagree", title: "Leave the warehouse in Bremen", component: "Agents Disagree", icon: Split },
@@ -98,7 +100,7 @@ const pages = {
 type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
-  { label: "Right now", ids: ["recap", "inbox", "board", "queue", "controls", "steer"] },
+  { label: "Right now", ids: ["recap", "inbox", "board", "queue", "timeline", "controls", "steer"] },
   { label: "Check the work", ids: ["disagree", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "receipt", "checkpoints", "undo"] },
   { label: "Your agents", ids: ["profile", "permissions", "memory", "corrections"] },
@@ -172,6 +174,7 @@ export function App() {
   const [assumptionsOpened, setAssumptionsOpened] = useState(false)
   const [trailOpened, setTrailOpened] = useState(false)
   const [undoOpened, setUndoOpened] = useState(false)
+  const [timelineOpened, setTimelineOpened] = useState(false)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -201,6 +204,7 @@ export function App() {
     if (next === "assumptions") setAssumptionsOpened(true)
     if (next === "trail") setTrailOpened(true)
     if (next === "undo") setUndoOpened(true)
+    if (next === "timeline") setTimelineOpened(true)
   }
 
   const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
@@ -370,7 +374,12 @@ export function App() {
             <UndoDemo className="mx-auto max-w-180" />
           </main>
         )}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "dryRun" || page === "disagree" || page === "assumptions" || page === "trail" || page === "undo" ? null : page === "inbox" ? (
+        {timelineOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "timeline" && "hidden")}>
+            <TimelineDemo className="mx-auto max-w-200" />
+          </main>
+        )}
+        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "queue" || page === "dryRun" || page === "disagree" || page === "assumptions" || page === "trail" || page === "undo" || page === "timeline" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

@@ -534,6 +534,18 @@
       ]
     },
     {
+      "name": "run-timeline",
+      "type": "registry:component",
+      "title": "Run Timeline",
+      "description": "One agent run on a time axis: what ran at the same time, what was slow, what failed, what it cost and what was never reported.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/run-timeline.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/run-timeline.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "spending-limit",
       "type": "registry:component",
       "title": "Spending Limit",

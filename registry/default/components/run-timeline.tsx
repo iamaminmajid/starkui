@@ -29,14 +29,14 @@ const focus = "focus-visible:outline-2 focus-visible:outline-ring"
 const moving = "transition-[left,width,top,opacity] [transition-duration:200ms,200ms,400ms,200ms] [transition-timing-function:linear,linear,var(--ease-spring),ease] motion-reduce:transition-none"
 const rowHeight = 42
 
-/** 87 becomes "1 min 27 s". */
+/** 87 becomes "1 min 27s". */
 function duration(seconds: number) {
-  if (seconds > 0 && seconds < 1) return `${Math.max(0.1, Math.round(seconds * 10) / 10)} s`
+  if (seconds > 0 && seconds < 1) return "<1s"
   const total = Math.round(seconds)
   const [h, min, s] = [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60]
-  if (h > 0) return min > 0 ? `${h} h ${min} min` : `${h} h`
-  if (min > 0) return s > 0 ? `${min} min ${s} s` : `${min} min`
-  return `${s} s`
+  if (h > 0) return min > 0 ? `${h} hr ${min} min` : `${h} hr`
+  if (min > 0) return s > 0 ? `${min} min ${s}s` : `${min} min`
+  return `${s}s`
 }
 
 /** 87 becomes "1:27". */
@@ -61,7 +61,7 @@ const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "
 const isIncomplete = (item: PlacedStep, running: boolean) => item.end === "unknown" || isCostMissing(item.step, running)
 
 /** The time next to a label. */
-const shortTime = (item: PlacedStep) => (item.end === "unknown" ? "no end" : item.to - item.from < 1 ? "<1 s" : clock(item.to - item.from))
+const shortTime = (item: PlacedStep) => (item.end === "unknown" ? "no end" : item.to - item.from < 1 ? "<1s" : clock(item.to - item.from))
 
 /** Redraws while the run goes on. A time from outside wins, and then nothing ticks in here. */
 function useNow(given: DateValue | undefined, running: boolean) {
@@ -92,9 +92,13 @@ function useWidth(ref: React.RefObject<HTMLElement | null>) {
   // Without this, everything would slide in from the guessed width.
   const [ready, setReady] = React.useState(false)
   React.useEffect(() => {
-    const timer = setTimeout(() => setReady(true), 50)
+    const timer = setTimeout(() => {
+      // Reading the size applies the measured width first, while nothing moves yet.
+      ref.current?.getBoundingClientRect()
+      setReady(true)
+    }, 50)
     return () => clearTimeout(timer)
-  }, [])
+  }, [ref])
   return { width, ready }
 }
 
@@ -464,7 +468,7 @@ export function RunTimeline({ steps, state, startedAt, endedAt, now: givenNow, c
       )}
 
       <div
-        className="relative mt-4 px-4.5 pb-4"
+        className="relative mt-4 overflow-x-clip px-4.5 pb-4"
         onPointerMove={(event) => {
           const box = plot.current?.getBoundingClientRect()
           if (event.pointerType === "touch" || !box?.width) return
