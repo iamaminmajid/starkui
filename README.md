@@ -13,10 +13,12 @@ npm run dev
 
 Open http://localhost:5173. The demo is built only from the components below, with made-up data.
 
+The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It has a page for every component, made from its code, `registry.json` and this file. [How to add a page](docs/README.md).
+
 | Command | What it does |
 |---|---|
 | `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
-| `npm run build` | Builds the registry, checks types, builds the demo |
+| `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
 ## Components
@@ -1555,4 +1557,4 @@ One agent on one page. It sums up the permissions and the corrections log, and l
 
 ## Renaming
 
-Replace `agent-ui` in `package.json`, `registry.json` and this file, and `Agent UI` in `index.html` and `src/demo/app.tsx`. Set the real `homepage` in `registry.json`.
+Replace `agent-ui` in `package.json`, `registry.json` and this file, and `Agent UI` in `index.html`, `src/demo/app.tsx` and `src/docs/site.ts`. Set the real `homepage` in `registry.json`.
