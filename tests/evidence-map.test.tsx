@@ -155,3 +155,20 @@ test("says what the map leaves out", () => {
   expect(container.textContent).toContain("the words are not in the answer: “Old words.”")
   expect(container.textContent).toContain("Not checked: the quotes from Offer")
 })
+
+test("the lines never add to the height they are measured from, even when the page overrides the styles", () => {
+  const style = document.head.appendChild(document.createElement("style"))
+  style.textContent = "* { position: static }"
+  // jsdom has no layout. As in a browser, the map is as tall as its text plus everything in it that takes up room.
+  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    const lines = this.querySelector<SVGElement>(":scope > svg")
+    return 500 + (lines && getComputedStyle(lines).position === "static" ? Number(lines.getAttribute("height")) : 0)
+  })
+  try {
+    show()
+    expect(sourceButton("Offer").closest("[data-spot]")!.closest("ul")!.parentElement!.querySelector(":scope > svg")!.getAttribute("height")).toBe("500")
+  } finally {
+    height.mockRestore()
+    style.remove()
+  }
+})

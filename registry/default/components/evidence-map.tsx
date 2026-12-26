@@ -446,6 +446,9 @@ export function EvidenceMap({
             width={measured?.width ?? 0}
             height={measured?.height ?? 0}
             className="pointer-events-none absolute inset-0 z-1 overflow-visible"
+            // Its height is measured from the map. If it took up room, the map would grow with every measurement and React would stop.
+            // So this holds even when the styles are missing or the page overrides them.
+            style={{ position: "absolute" }}
           >
             {claims.map((item) => {
               const { claim, footing, links } = item
