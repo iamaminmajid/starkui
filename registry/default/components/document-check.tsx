@@ -226,7 +226,7 @@ export function DocumentCheck({
             tabIndex={0}
             className="relative min-h-0 flex-1 overflow-auto overscroll-contain p-3 dark:scheme-dark focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-@3xl:h-[70dvh] max-@3xl:flex-none @3xl:p-5"
           >
-            <div className="mx-auto min-w-150 space-y-3 @3xl:space-y-5" style={{ width: percent(zooms[zoom]!) }}>
+            <div className="mx-auto min-w-150 space-y-3 @3xl:min-w-110 @3xl:space-y-5" style={{ width: percent(zooms[zoom]!) }}>
               {pages.map((page, index) => (
                 <div
                   key={index}

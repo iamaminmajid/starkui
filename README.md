@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, questions, handoffs, drafts, permissions, run history, test results and the streaming answer |
+| `npm test` | Tests approvals, questions, handoffs, drafts, documents, permissions, run history, test results and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -27,6 +27,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `streaming-answer` | Markdown that fades in as it arrives, with source tags |
 | `sources` | Source tags and the list with the exact passages |
 | `draft-review` | Reading and changing what the agent wants to send, before approving |
+| `document-check` | Checking what the agent read in an invoice or contract, next to where it read it |
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
@@ -130,6 +131,34 @@ const [status, setStatus] = useState<ApprovalStatus>("waiting")
 - A doubt closes when the person changes those words. That means they changed them, not that the new words are right.
 - `lib/draft-changes.ts` has no React in it, so your server can store what was changed.
 - Plain text only. Formatting, attachments and names filled in per person are not supported yet.
+
+## Documents
+
+For when the agent reads values from an invoice, contract or form. Installs two files: the screen, and `lib/document-check.ts` with the rules.
+
+```tsx
+const [answers, setAnswers] = useState<DocumentAnswers>({})
+const left = openFields(fields, answers).length
+
+<DocumentCheck
+  title="Invoice NP-2231.pdf"
+  pages={[{ width: 595, height: 842, content: <img src="/invoice-1.png" alt="Page 1" /> }]}
+  fields={[
+    { id: "total", label: "Total", value: "€4,141.20", spot: { page: 1, x: 0.82, y: 0.56, width: 0.1, height: 0.02 } },
+    { id: "order", label: "Order no.", value: null },
+  ]}
+  answers={answers}
+  onAnswersChange={setAnswers}
+  locked={status !== "waiting"}
+/>
+<ApprovalBar title="Pay the invoice" approveLabel="Pay" disabled={left > 0} onStatusChange={setStatus} onApprove={() => pay(finalValues(fields, answers))} />
+```
+
+- **Use `finalValues()`, never `fields`.** It takes what the person decided, and otherwise what the agent read. Check on your server too that `openFields()` is empty.
+- `spot` uses fractions of the page from 0 to 1, measured from the top left. A value without a usable spot always shows as not checked, because nobody can see where it came from.
+- Write what the agent wasn't sure of in `doubt`. A field without a doubt was read clearly, but no person has checked it.
+- It doesn't check whether a value makes sense, such as a wrong account number. Compare it with your own data and put the result in `doubt`.
+- `content` is any image, SVG or canvas. Turn PDF pages into one of these first. On narrow screens the open field shows it a second time, cut to the right spot.
 
 ## Questions
 

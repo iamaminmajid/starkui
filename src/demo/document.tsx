@@ -121,12 +121,21 @@ const fields: DocumentField[] = [
   },
 ]
 
+export const documentRun = { id: "invoice", title: "Pay a packaging invoice", detail: "Finance, 9 min ago" }
+
+type DocumentDemoProps = {
+  instant: boolean
+  answers: DocumentAnswers
+  onAnswersChange: (answers: DocumentAnswers) => void
+  outcome?: "done" | "rejected"
+  onOutcome: (outcome: "done" | "rejected") => void
+}
+
 /** An invoice the agent has read. It can only be paid once a person has checked what the agent wasn't sure of. */
-export function DocumentDemo({ instant = false }: { instant?: boolean }) {
+export function DocumentDemo({ instant, answers, onAnswersChange, outcome, onOutcome }: DocumentDemoProps) {
   const [count, setCount] = useState(instant ? fields.length : 0)
   const [reading, setReading] = useState(!instant)
-  const [answers, setAnswers] = useState<DocumentAnswers>({})
-  const [status, setStatus] = useState<ApprovalStatus>("waiting")
+  const [status, setStatus] = useState<ApprovalStatus>(outcome ?? "waiting")
 
   useEffect(() => {
     if (!reading) return
@@ -144,7 +153,7 @@ export function DocumentDemo({ instant = false }: { instant?: boolean }) {
         pages={invoice}
         fields={fields.slice(0, count)}
         answers={answers}
-        onAnswersChange={setAnswers}
+        onAnswersChange={onAnswersChange}
         reading={reading}
         locked={status !== "waiting"}
         className="flex-1"
@@ -159,8 +168,13 @@ export function DocumentDemo({ instant = false }: { instant?: boolean }) {
             runningTitle={`Paying ${values.total}`}
             doneTitle={`${values.total} paid`}
             onApprove={() => wait(1200)}
-            onStatusChange={setStatus}
-            onReject={() => {}}
+            defaultStatus={outcome}
+            shortcut
+            onStatusChange={(next) => {
+              setStatus(next)
+              if (next === "done") onOutcome("done")
+            }}
+            onReject={() => onOutcome("rejected")}
             className="mx-auto max-w-161"
           />
         </div>

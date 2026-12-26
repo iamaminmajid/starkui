@@ -12,8 +12,10 @@ import { SourceList, SourcesProvider } from "@/registry/default/components/sourc
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { whyAsked } from "@/registry/default/lib/agent-permissions"
 import { countChanges, isDoubtOpen, type DraftText } from "@/registry/default/lib/draft-changes"
+import type { DocumentAnswers } from "@/registry/default/lib/document-check"
 import type { HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import { cn } from "@/lib/utils"
+import { DocumentDemo, documentRun } from "@/demo/document"
 import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
 import { groups, startRules } from "@/demo/permissions"
@@ -29,7 +31,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, questionRun, handoffRun]
+const allRuns = [...runs, documentRun, questionRun, handoffRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -50,6 +52,7 @@ export function App() {
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
   const [drafts, setDrafts] = useState<Record<string, DraftText>>({})
   const [answer, setAnswer] = useState<AgentAnswer>()
+  const [documentAnswers, setDocumentAnswers] = useState<DocumentAnswers>({})
   const [handoffStatus, setHandoffStatus] = useState<HandoffStatus>()
   const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
@@ -59,7 +62,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the question or the handoff is open. Those have their own views.
+  // Empty while the invoice, the question or the handoff is open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -141,6 +144,7 @@ export function App() {
               if (!run) {
                 // Starts over, so the other answers can be tried too.
                 if (currentId === questionRun.id) setAnswer(undefined)
+                if (currentId === documentRun.id) setDocumentAnswers({})
                 if (currentId === handoffRun.id) {
                   setHandoffStatus(undefined)
                   setHandoffAnswers(undefined)
@@ -200,6 +204,15 @@ export function App() {
             }}
             answers={handoffAnswers}
             onAnswersChange={setHandoffAnswers}
+          />
+        ) : currentId === documentRun.id ? (
+          <DocumentDemo
+            key={replays}
+            instant={seen.includes(documentRun.id)}
+            answers={documentAnswers}
+            onAnswersChange={setDocumentAnswers}
+            outcome={outcomes[documentRun.id]}
+            onOutcome={setOutcome}
           />
         ) : !run ? (
           <QuestionView

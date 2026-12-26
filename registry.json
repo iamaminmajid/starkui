@@ -189,6 +189,18 @@
       ]
     },
     {
+      "name": "document-check",
+      "type": "registry:component",
+      "title": "Document Check",
+      "description": "Shows each value an agent read in a document next to where it read it. A person checks the ones it wasn't sure of.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/document-check.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/document-check.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-permissions",
       "type": "registry:component",
       "title": "Agent Permissions",
