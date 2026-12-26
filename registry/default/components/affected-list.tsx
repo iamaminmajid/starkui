@@ -37,7 +37,8 @@ const quiet = "text-muted-foreground hover:bg-muted hover:text-foreground"
 
 const number = (value: number) => value.toLocaleString("en-US")
 
-/** More marks than this turn into noise, and slow the page down. */
+/** Fewer marks say nothing the list doesn't. More turn into noise, and slow the page down. */
+const FEWEST_MARKS = 10
 const MOST_MARKS = 300
 const FIRST_ROWS = 8
 const MORE_ROWS = 20
@@ -66,6 +67,7 @@ function Exception({ exception, states, locked, onDecide }: ExceptionProps) {
   const { group, items, unusual, unchecked } = exception
   const [all, setAll] = React.useState(false)
   const reasonId = React.useId()
+  const several = items.length > 1 ? ` ${items.length}` : ""
   const shown = all || items.length <= 4 ? items : items.slice(0, 3)
   // Undefined when the person decided differently for some of them in the full list.
   const state = states.every((entry) => entry === states[0]) ? states[0] : undefined
@@ -84,7 +86,7 @@ function Exception({ exception, states, locked, onDecide }: ExceptionProps) {
         onClick={() => onDecide(included)}
         className={cn(
           small,
-          "border max-@lg:h-9 max-@lg:flex-1",
+          "border @max-lg:h-9 @max-lg:flex-1",
           !pressed && quiet,
           pressed && (included ? "border-transparent bg-primary text-primary-foreground" : "border-transparent bg-foreground/12")
         )}
@@ -126,13 +128,13 @@ function Exception({ exception, states, locked, onDecide }: ExceptionProps) {
           <span className="text-[0.8125rem]/6 text-muted-foreground">{state ? stateText[state] : mixed}</span>
         ) : (
           <>
-            <div role="group" aria-label={items.length === 1 ? items[0]!.name : `${items.length} in ${group.label}`} className="flex gap-1.5">
+            <div role="group" aria-label={items.length === 1 ? items[0]!.name : `${items.length} in ${group.label}`} className="flex gap-1.5 @lg:justify-end">
               {group.allOrNothing ? (
                 option(true, state === "included" ? "Seen" : "Mark as seen")
               ) : (
                 <>
-                  {option(false, "Leave out")}
-                  {option(true, items.length === 1 ? "Include" : `Include ${items.length}`)}
+                  {option(false, `Leave out${several}`)}
+                  {option(true, `Include${several}`)}
                 </>
               )}
             </div>
@@ -146,8 +148,8 @@ function Exception({ exception, states, locked, onDecide }: ExceptionProps) {
 }
 
 /** One mark for each person or record. The unusual ones come first and stand apart. */
-function Marks({ group, decisions }: { group: AffectedGroup; decisions: AffectedDecisions }) {
-  if (group.items.length < 2 || group.items.length > MOST_MARKS) return null
+function Marks({ group, decisions, locked }: Pick<GroupProps, "group" | "decisions" | "locked">) {
+  if (group.items.length < FEWEST_MARKS || group.items.length > MOST_MARKS) return null
   const part = (items: AffectedItem[]) =>
     items.length > 0 && (
       <span className="flex flex-wrap gap-0.75">
@@ -159,7 +161,7 @@ function Marks({ group, decisions }: { group: AffectedGroup; decisions: Affected
               data-mark={state}
               className={cn(
                 "size-1.5 rounded-[2px] border transition-colors duration-300 motion-reduce:transition-none",
-                state === "open" && "border-transparent bg-attention",
+                state === "open" && (locked ? "border-dashed border-muted-foreground" : "border-transparent bg-attention"),
                 state === "left-out" && "border-muted-foreground/60",
                 state === "included" && (needsLook(item) ? "border-transparent bg-foreground" : "border-transparent bg-foreground/22")
               )}
@@ -234,7 +236,7 @@ function Group({ group, decisions, locked, onDecide }: GroupProps) {
               )}
             />
           </span>
-          <Marks group={group} decisions={decisions} />
+          <Marks group={group} decisions={decisions} locked={locked} />
         </button>
       ) : (
         <div className="flex items-start gap-2.5 px-4.5 py-3">{head}</div>
@@ -275,7 +277,7 @@ function Group({ group, decisions, locked, onDecide }: GroupProps) {
                     <span className={cn("font-medium", state === "left-out" && "text-muted-foreground line-through")}>{item.name}</span>
                     {item.detail && <span className="text-muted-foreground">, {item.detail}</span>}
                     {item.effect && <span className="block text-muted-foreground tabular-nums">{item.effect}</span>}
-                    {state === "open" && <span className="block text-attention">To decide</span>}
+                    {state === "open" && <span className={cn("block", locked ? "text-muted-foreground" : "text-attention")}>{locked ? "Not decided" : "To decide"}</span>}
                   </div>
                   {locked || group.allOrNothing ? (
                     state === "left-out" && <span className="text-[0.8125rem] text-muted-foreground">Left out</span>
@@ -356,7 +358,11 @@ export function AffectedList({
         <div className="font-semibold">{title}</div>
         <div role="status" className="text-xs/4.5 text-muted-foreground tabular-nums">
           {count.open > 0 ? (
-            <span className="font-medium text-attention">{number(count.open)} to decide</span>
+            locked ? (
+              `${number(count.open)} not decided`
+            ) : (
+              <span className="font-medium text-attention">{number(count.open)} to decide</span>
+            )
           ) : count.leftOut > 0 ? (
             `${number(count.leftOut)} left out`
           ) : exceptions.length > 0 ? (

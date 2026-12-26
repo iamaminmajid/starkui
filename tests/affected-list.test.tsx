@@ -102,7 +102,7 @@ test("decides for everyone with the same reason, and pressing again takes it bac
   expect(button("Include 2").getAttribute("aria-pressed")).toBe("true")
   fireEvent.click(button("Include 2"))
   expect(ids()).toBe("a")
-  fireEvent.click(button("Leave out"))
+  fireEvent.click(button("Leave out 2"))
   expect(screen.getByText("2 left out")).toBeTruthy()
   // One of them can still be decided differently in the full list.
   fireEvent.click(button(/^People/))
@@ -157,6 +157,8 @@ test("an all or nothing group can only be marked as seen", () => {
 test("nothing can be changed while locked", () => {
   render(<Screen locked groups={[people([item("a"), item("b", { unusual: "Fixed." })])]} />)
   expect(screen.getByText("Not decided")).toBeTruthy()
+  expect(screen.getByText("1 not decided")).toBeTruthy()
+  expect(screen.queryByText(/to decide/)).toBeNull()
   fireEvent.click(button(/^People/))
   expect(screen.queryByRole("button", { name: /Leave out|Include/ })).toBeNull()
 })
