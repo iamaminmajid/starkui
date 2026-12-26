@@ -243,7 +243,7 @@ function Detail({ row, column, cell, onCorrect, onAskAgain, holdFocus }: DetailP
 
   const evidence =
     cell.sources.length > 0 ? (
-      <Sources sources={cell.sources} value={agentValue} title={correction ? "What the agent had" : "Where it comes from"} />
+      <Sources sources={cell.sources} value={agentValue} title={correction ? "What the agent had" : "Where it was found"} />
     ) : state === "missing" ? (
       cell.looked.length > 0 ? (
         <div>

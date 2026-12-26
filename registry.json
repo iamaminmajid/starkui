@@ -431,6 +431,18 @@
       ]
     },
     {
+      "name": "live-table",
+      "type": "registry:component",
+      "title": "Live Table",
+      "description": "An agent researches a table and fills it cell by cell. Each cell shows its source, or that it is unsure or not found, and a person can correct it or send the agent back.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/live-table.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/live-table.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "draft-review",
       "type": "registry:component",
       "title": "Draft Review",
