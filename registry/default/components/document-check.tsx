@@ -217,14 +217,14 @@ export function DocumentCheck({
       className={cn("@container flex min-h-0 flex-col text-sm", className)}
       {...props}
     >
-      <div className="flex min-h-0 flex-1 flex-col-reverse @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_minmax(21rem,26rem)]">
-        <div className="relative flex min-h-0 flex-col bg-muted max-@3xl:border-t @3xl:border-r">
+      <div className="flex min-h-0 flex-1 flex-col @max-3xl:overflow-y-auto dark:scheme-dark @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_minmax(21rem,26rem)]">
+        <div className="relative flex min-h-0 flex-col bg-muted @max-3xl:order-last @max-3xl:shrink-0 @max-3xl:border-t @3xl:border-r">
           <div
             ref={viewer}
             role="region"
             aria-label="Document"
             tabIndex={0}
-            className="relative min-h-0 flex-1 overflow-auto overscroll-contain p-3 dark:scheme-dark focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-@3xl:h-[70dvh] max-@3xl:flex-none @3xl:p-5"
+            className="relative min-h-0 flex-1 overflow-auto overscroll-contain p-3 dark:scheme-dark focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring @max-3xl:h-[70dvh] @max-3xl:flex-none @3xl:p-5"
           >
             <div className="mx-auto min-w-150 space-y-3 @3xl:min-w-110 @3xl:space-y-5" style={{ width: percent(zooms[zoom]!) }}>
               {pages.map((page, index) => (
@@ -297,7 +297,7 @@ export function DocumentCheck({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-col">
+        <div className="flex min-h-0 flex-col @max-3xl:shrink-0">
           <header className="flex min-h-15 items-center gap-2 border-b py-2.5 pr-3 pl-4.5">
             <div className="mr-auto min-w-0">
               <div className="truncate font-semibold">{title}</div>
