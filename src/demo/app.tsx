@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Orbit, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Moon, Network, NotebookPen, Orbit, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Sun, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -68,6 +68,7 @@ import { TeamDemo, teamRun } from "@/demo/team"
 import { SearchTrailDemo } from "@/demo/search-trail"
 import { SortingDemo } from "@/demo/sorting"
 import { SharedDocumentDemo } from "@/demo/shared-document"
+import { startLine, SurenessDemo } from "@/demo/sureness"
 import { SpotCheckDemo, startSpotCheck, type SpotCheckState } from "@/demo/spot-check"
 import { TestRun, type TestRunState } from "@/demo/test-run"
 import { AttemptsDemo } from "@/demo/attempts"
@@ -132,6 +133,7 @@ const pages = {
   spot: { label: "Spot check", title: "Emails the agent sorted last week", component: "Spot Check", icon: SearchCheck },
   permissions: { label: "Permissions", title: "What agents may do", component: "Agent Permissions", icon: ShieldCheck },
   autonomy: { label: "Autonomy", title: "How much agents do alone", component: "Autonomy Setting", icon: SlidersHorizontal },
+  sureness: { label: "Sure or right", title: "Which invoices skip review", component: "Sure or Right", icon: Gauge },
 }
 type Page = keyof typeof pages
 
@@ -139,7 +141,7 @@ const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Right now", ids: ["recap", "inbox", "board", "fleet", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "search", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "replay", "call", "receipt", "mistake", "checkpoints", "undo"] },
-  { label: "Your agents", ids: ["org", "profile", "permissions", "autonomy", "memory", "corrections"] },
+  { label: "Your agents", ids: ["org", "profile", "permissions", "autonomy", "sureness", "memory", "corrections"] },
 ]
 
 /** The component each run is there to show, so it can be found by name. */
@@ -232,6 +234,7 @@ export function App() {
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
+  const [reviewLine, setReviewLine] = useState(startLine)
   const [autonomy, setAutonomy] = useState({ level: startAutonomy, exceptions: startExceptions })
   // index.html picks the theme before the page shows. Read after rendering, so this also works on a server.
   const [dark, setDark] = useState(false)
@@ -570,6 +573,10 @@ export function App() {
           <TestRun state={tests} onStateChange={changeTests} />
         ) : page === "spot" ? (
           <SpotCheckDemo state={spotCheck} onStateChange={(change) => setSpotCheck((all) => ({ ...all, ...change }))} />
+        ) : page === "sureness" ? (
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
+            <SurenessDemo saved={reviewLine} onSaved={setReviewLine} className="mx-auto max-w-180" />
+          </main>
         ) : page === "autonomy" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <AutonomyDemo

@@ -73,7 +73,7 @@ const others: [sure: number, right: number, unchecked: number][] = [
   [59, 2, 1], [57, 2, 0], [54, 2, 0], [52, 2, 0],
 ]
 
-const people = ["Lea", "Jonas", "Aylin"]
+const people = ["Lea", "Jonas", "Amara"]
 let count = 0
 const other = (sure: number | undefined, verdict?: SureVerdict): SureCase => {
   const index = count++

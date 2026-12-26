@@ -540,6 +540,18 @@
       ]
     },
     {
+      "name": "sure-or-right",
+      "type": "registry:component",
+      "title": "Sure or Right",
+      "description": "How sure the agent said it was, against how often people found it right. Drag a line to choose what skips review.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/sure-or-right.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/sure-or-right.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "access-request",
       "type": "registry:component",
       "title": "Access Request",

@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, photo checks, record changes, permissions, the autonomy setting, access requests, the agent profile, the agent board, request sorting, the agent map, the fleet overview, live lanes, the agent org chart, the task queue, the away recap, run history, run timelines, screen replays, call reviews, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, live tables, shared documents, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, photo checks, record changes, permissions, the autonomy setting, how sure an agent is against how often it is right, access requests, the agent profile, the agent board, request sorting, the agent map, the fleet overview, live lanes, the agent org chart, the task queue, the away recap, run history, run timelines, screen replays, call reviews, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, live tables, shared documents, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -61,6 +61,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
 | `autonomy-setting` | One slider for how much an agent does alone, with last week’s actions moving to show the effect before you save |
+| `sure-or-right` | How sure the agent said it was, against how often it was right, with a line to choose what skips review |
 | `access-request` | The agent asks for access to one thing, for a limited time, and a person can take it back |
 | `agent-profile` | One agent: what it may do, what it can reach, how often people had to correct it |
 | `run-list` | A sidebar of runs, grouped by what needs a person |
@@ -1339,6 +1340,38 @@ const decision = decide(rulesFor(level, exceptions).refund, 84) // "allow", "ask
 - It sorts what the agent did. With other rules it may have acted differently, and the screen says so.
 - Pass every action of the period, not a selection. Up to about 150 stay easy to read.
 - Check on your server that this person may change the level.
+
+## Sure or right
+
+For agents that say how sure they are. It compares that with how often a person found them right, and lets someone choose how sure the agent must be before its work skips review. To pick what to check, use `spot-check`. To choose which actions run alone, use `autonomy-setting`. Installs two files: the screen, and `lib/sure-or-right.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<SureOrRight
+  cases={[
+    { id: "1", title: "Halden Tools, €1,450", answer: "Small equipment", sure: 0.94, verdict: "wrong", note: "Over €800, so it has to be written off.", by: "Lea" },
+    { id: "2", title: "Lumen Cloud, €84", answer: "Software", sure: 0.97 }, // nobody checked it
+  ]}
+  noun={["invoice", "invoices"]}
+  minutesEach={2}
+  line={line}
+  onLineChange={setLine}
+  saved={saved}
+  onSave={(next) => saveLine(next)}
+/>
+```
+
+```ts
+// On your server, for every new case. Without a sureness, or with null as the line, a person always checks.
+const needsPerson = !skipsReview(invoice.sure, line)
+```
+
+- **Leave `verdict` out if nobody checked.** Those cases are counted apart and never as right. The same goes for `"unsure"`, when a person looked but could not tell.
+- **Check cases at random.** If people only looked at the odd ones, the agent looks worse than it is, and the other way around. The screen can't see how they were picked.
+- `sure` goes from 0 to 1. Anything else, such as 92, counts as not said, and a person always checks it.
+- The likely range is a 95% Wilson range. A group is only called too sure if what it said lies outside that range, and never with fewer than 10 checked.
+- It counts known mistakes from the past, not how bad they are. The next month can be different, so keep checking some of what skips review.
+- The line moves in steps of five points, because finer steps would only fit the past.
+- Up to a few hundred cases stay easy to read. Check on your server that this person may move the line.
 
 ## Access request
 

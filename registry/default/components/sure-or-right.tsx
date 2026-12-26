@@ -67,11 +67,21 @@ const lineAt = (stop: number): ReviewLine => (stop >= 100 ? null : stop / 100)
 function duration(minutes: number) {
   const all = Math.round(minutes)
   const hours = Math.floor(all / 60)
-  return hours === 0 ? `${all} min` : all % 60 === 0 ? `${hours} h` : `${hours} h ${all % 60} min`
+  return hours === 0 ? `${all} min` : all % 60 === 0 ? `${hours} hr` : `${hours} hr ${all % 60} min`
 }
 
 const missing = ({ unchecked, unsure }: { unchecked: number; unsure: number }) =>
   [unchecked > 0 && `${unchecked} not checked`, unsure > 0 && `${unsure} nobody could judge`].filter(Boolean).join(" and ")
+
+/** What no rate can count. */
+function NotKnown({ unchecked, unsure }: { unchecked: number; unsure: number }) {
+  return unchecked + unsure === 0 ? null : (
+    <span className="text-attention">
+      <span className="font-medium">{unchecked > 0 ? "Not checked:" : "Nobody could judge:"}</span> {unchecked || unsure}
+      {unchecked > 0 && unsure > 0 && `, and ${unsure} nobody could judge`}.
+    </span>
+  )
+}
 
 function headline(groups: SureGroup[]) {
   const off = furthestOff(groups)
@@ -88,7 +98,7 @@ function Mark({ entry, skips, active }: { entry: SureCase; skips: boolean; activ
       data-mark={verdict ?? "unchecked"}
       data-skips={skips || undefined}
       className={cn(
-        "grid size-2 shrink-0 place-items-center rounded-[2px] border transition-colors duration-200 motion-reduce:transition-none @2xl:size-2.75 @2xl:rounded-[3px]",
+        "grid size-2 shrink-0 place-items-center rounded-[2px] border transition-colors duration-200 motion-reduce:transition-none @xl:size-2.75 @xl:rounded-[3px]",
         verdict === "right" && "border-transparent bg-foreground/22",
         verdict === "wrong" && (skips ? "border-foreground bg-foreground text-background" : "border-foreground/60 bg-background text-foreground"),
         !isKnown(entry) && "border-attention bg-transparent text-attention",
@@ -128,7 +138,7 @@ type ColumnProps = {
  * Lines can cross the middle of a group, so the dot stands left of it and the numbers right of it. This leaves
  * a gap where the names of the groups are.
  */
-const aroundNames = "[mask-image:linear-gradient(#000_0_14.5rem,transparent_14.5rem_var(--names-end),#000_var(--names-end))] [--names-end:20rem] @2xl:[--names-end:19rem]"
+const aroundNames = "[mask-image:linear-gradient(#000_0_14.5rem,transparent_14.5rem_var(--names-end),#000_var(--names-end))] [--names-end:20rem] @xl:[--names-end:19rem]"
 
 /** One group: what it said against how often it was right, and every case underneath. */
 function Column({ group, line, open, tight, y, distance, activeId, controls, onOpen }: ColumnProps) {
@@ -176,7 +186,7 @@ function Column({ group, line, open, tight, y, distance, activeId, controls, onO
             <span data-part="said" className="absolute inset-x-[8%] h-0.5 -translate-y-1/2 rounded-full bg-foreground/55" style={{ top: y(said) }} />
             {/* On the side of the line that is away from the dot, so the two numbers never touch. */}
             <span
-              className={cn("absolute left-[56%] whitespace-nowrap text-muted-foreground @max-2xl:hidden", rate > said ? "translate-y-0.75" : "-translate-y-[calc(100%+0.1875rem)]")}
+              className={cn("absolute left-[56%] whitespace-nowrap text-muted-foreground @max-xl:hidden", rate > said ? "translate-y-0.75" : "-translate-y-[calc(100%+0.1875rem)]")}
               style={{ top: y(said) }}
             >
               {!tight && "said "}{percent(said)}
@@ -187,34 +197,34 @@ function Column({ group, line, open, tight, y, distance, activeId, controls, onO
               style={{ top: y(rate) }}
             />
             <span
-              className={cn("absolute left-[56%] -translate-y-1/2 whitespace-nowrap @max-2xl:left-[53%]", few ? "text-muted-foreground" : "font-medium", tight && "@max-2xl:hidden")}
+              className={cn("absolute left-[56%] -translate-y-1/2 whitespace-nowrap @max-xl:left-[53%]", few ? "text-muted-foreground" : "font-medium", tight && "@max-xl:hidden")}
               style={{ top: `calc(${y(rate)} + ${push}px)` }}
             >
-              {few ? <>{right}<span className="@max-2xl:hidden"> of </span><span className="@2xl:hidden">/</span>{judged}</> : percent(rate)}
+              {few ? <>{right}<span className="@max-xl:hidden"> of </span><span className="@xl:hidden">/</span>{judged}</> : percent(rate)}
             </span>
           </>
         )}
       </span>
       <span className="mt-1.5 flex w-full flex-col items-center gap-0.5 border-t border-foreground/15 pt-2">
-        <span className={cn("rounded-md px-0.5 py-0.5 whitespace-nowrap transition-colors @2xl:px-2", open ? "bg-primary font-medium text-primary-foreground" : "group-hover/column:bg-foreground/8")}>
+        <span className={cn("rounded-md px-0.5 py-0.5 whitespace-nowrap transition-colors @xl:px-2", open ? "bg-primary font-medium text-primary-foreground" : "group-hover/column:bg-foreground/8")}>
           {tight ? (
             <>
-              <span className="@2xl:hidden">{Math.round(group.from * 100)}</span>
-              <span className="@max-2xl:hidden">{groupName(group)}</span>
+              <span className="@xl:hidden">{Math.round(group.from * 100)}</span>
+              <span className="@max-xl:hidden">{groupName(group)}</span>
             </>
           ) : (
-            groupName(group)
+            <>{groupName(group).slice(0, -1)}<span className="@max-xl:hidden">%</span></>
           )}
         </span>
         {/* Two lines on a phone. */}
-        <span className={cn("text-center text-muted-foreground @max-2xl:h-8 @max-2xl:w-min", tight && "@max-2xl:hidden")}>{judged} checked</span>
-        <span className={cn(reading === "over" ? "font-medium" : "text-muted-foreground", tight && "@max-2xl:hidden")}>
+        <span className={cn("text-center text-muted-foreground @max-xl:h-8 @max-xl:w-min", tight && "@max-xl:hidden")}>{judged} checked</span>
+        <span className={cn(reading === "over" ? "font-medium" : "text-muted-foreground", tight && "@max-xl:hidden")}>
           {judged > 0 ? readings[reading].label : "–"}
         </span>
       </span>
       <span className="grid w-full grid-cols-2 pt-3 pb-3">
         {halves.map((cases, half) => (
-          <span key={half} className="flex flex-wrap content-start justify-center gap-0.5 px-0.5 @2xl:px-1">
+          <span key={half} className="flex flex-wrap content-start justify-center gap-0.5 px-0.5 @xl:px-1">
             {cases.map((entry) => (
               <Mark key={entry.id} entry={entry} skips={skipsReview(entry.sure, line)} active={entry.id === activeId} />
             ))}
@@ -383,10 +393,9 @@ function EffectText({ effect: { skipped }, before, line, total, noun, minutesEac
   const many = (count: number) => `${count} ${count === 1 ? noun[0] : noun[1]}`
   const mistakes = (count: number) => (count === 0 ? "no known mistake" : `${count} known mistake${count === 1 ? "" : "s"}`)
   const [low, high] = likelyRange(skipped.wrong, skipped.judged)
-  const unknown = missing(skipped)
 
   return (
-    <div role="status" className="min-h-41 max-w-prose @2xl:min-h-26">
+    <div role="status" className="min-h-41 max-w-prose @xl:min-h-26">
       <p className="text-base/6 font-medium text-pretty">
         {line === null
           ? `A person checks all ${many(total)}.`
@@ -402,7 +411,7 @@ function EffectText({ effect: { skipped }, before, line, total, noun, minutesEac
             {skipped.judged < enoughChecked
               ? "Too few of them were checked to say how many mistakes to expect. "
               : `In 100 like these, expect ${span([low, high])} mistakes. `}
-            {unknown && <span className="text-attention">{unknown[0]!.toUpperCase() + unknown.slice(1)}, so there may be more. </span>}
+            <NotKnown {...skipped} />{" "}
           </>
         )}
         {before && `With the line you have now: ${before.skipped.total} skip review, ${mistakes(before.skipped.wrong)}.`}
@@ -461,7 +470,7 @@ function CaseList({ cases, line, label, onActive }: CaseListProps) {
               key={entry.id}
               onPointerEnter={() => onActive?.(entry.id)}
               onPointerLeave={() => onActive?.(null)}
-              className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-2 py-2.5 text-sm/5"
+              className="relative grid grid-cols-[3rem_minmax(0,1fr)] gap-x-2 py-2.5 text-sm/5"
             >
               <span className="font-medium tabular-nums">
                 {stated === undefined ? <span aria-label="Didn’t say how sure">–</span> : <>{saidPercent(stated)}<span className="sr-only"> sure</span></>}
@@ -572,7 +581,7 @@ export function SureOrRight({
       <p className="mt-1 max-w-prose text-sm/5.5 text-muted-foreground">
         {off && `When it said ${groupName(off, " to ")}, it was right in ${off.right} of ${off.judged}. `}
         {all.judged} of {cases.length} {cases.length === 1 ? noun[0] : noun[1]} were judged by a person, and only those count.
-        {missing(all) && <span className="text-attention"> {missing(all)}.</span>}
+        {" "}<NotKnown {...all} />
       </p>
 
       {cases.length === unsaid.length ? (
@@ -581,11 +590,11 @@ export function SureOrRight({
         </p>
       ) : (
         <>
-          <div className="mt-6 mb-5 flex flex-col gap-x-6 gap-y-3 @2xl:flex-row @2xl:justify-between">
+          <div className="mt-6 mb-5 flex flex-col gap-x-6 gap-y-3 @xl:flex-row @xl:justify-between">
             <EffectText effect={effect} before={changed ? effectOf(cases, saved) : null} line={line} total={cases.length} noun={noun} minutesEach={minutesEach} />
             {onSave && (
-              <div className="min-h-9 shrink-0 max-sm:min-h-11 @2xl:min-w-40">
-                <div className="flex gap-2 @2xl:justify-end">
+              <div className="min-h-9 shrink-0 max-sm:min-h-11 @xl:min-w-40">
+                <div className="flex gap-2 @xl:justify-end">
                   {(changed || saving) && (
                     <>
                       <button type="button" disabled={saving || disabled} onClick={() => change(saved!)} className={cn(button, "hover:bg-muted")}>Reset</button>
@@ -596,7 +605,7 @@ export function SureOrRight({
                     </>
                   )}
                 </div>
-                <p role="status" className="text-[0.8125rem]/5 @2xl:text-right">
+                <p role="status" className="text-[0.8125rem]/5 @xl:text-right">
                   {status === "saved" && !changed && <span className="inline-flex h-9 items-center gap-1.5 text-success"><Check aria-hidden className="size-4" /> Saved</span>}
                   {status === "failed" && <span className="mt-1.5 block text-attention">Not saved. The old line still applies.</span>}
                 </p>
