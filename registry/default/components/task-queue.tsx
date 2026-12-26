@@ -201,7 +201,7 @@ export function TaskQueue({ tasks, onReorder, onResolve, limit, className, ...pr
       wanted < limits.min && limits.above
         ? `Needs “${limits.above.title}” first`
         : wanted > limits.max && limits.below
-          ? `“${limits.below.title}” needs this first`
+          ? `Needed by “${limits.below.title}”`
           : undefined
     const order = moveTo(ids, moving.id, index)
     // Moving an element in the page can drop its focus.
@@ -235,7 +235,7 @@ export function TaskQueue({ tasks, onReorder, onResolve, limit, className, ...pr
       wanted < top - 10 && limits.above
         ? `Needs “${limits.above.title}” first`
         : wanted > bottom + 10 && limits.below
-          ? `“${limits.below.title}” needs this first`
+          ? `Needed by “${limits.below.title}”`
           : undefined
     const now = { id: held.id, dy, to, height: row.offsetHeight, stop }
     setDrag(now)
@@ -477,7 +477,7 @@ export function TaskQueue({ tasks, onReorder, onResolve, limit, className, ...pr
                 {index <= limits.min && limits.above
                   ? `Needs “${limits.above.title}” first.`
                   : index >= limits.max && limits.below
-                    ? `“${limits.below.title}” needs this first.`
+                    ? `Needed by “${limits.below.title}”.`
                     : "Not saved yet."}
               </span>
               <div className="flex items-center gap-1 max-sm:w-full">
