@@ -431,6 +431,18 @@
       ]
     },
     {
+      "name": "shared-document",
+      "type": "registry:component",
+      "title": "Shared Document",
+      "description": "Agents and people write in one document at the same time. Every sentence shows who wrote it and if anyone checked it, edits wait for a person, and two edits of the same sentence are shown as a clash.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/shared-document.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/shared-document.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "live-table",
       "type": "registry:component",
       "title": "Live Table",

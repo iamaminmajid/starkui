@@ -869,7 +869,7 @@ export function SharedDocument({ title, document: doc, writers, you, onAction, c
           onKeyDown={(event) => {
             if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) stopFollowing()
           }}
-          className="absolute inset-0 overflow-y-auto overscroll-contain rounded-b-2xl [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-b-2xl [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <div
             ref={page}

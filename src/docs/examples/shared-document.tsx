@@ -1,4 +1,4 @@
-// docs: working
+// docs: working | Shared document
 import { useState } from "react"
 
 import { SharedDocument, type DocumentWriter } from "@/registry/default/components/shared-document"
@@ -7,18 +7,18 @@ import { applyAction, type SharedText } from "@/registry/default/lib/shared-docu
 const writers: DocumentWriter[] = [
   { id: "prices", name: "Prices", kind: "agent", doing: "Waiting for you", cursor: { suggestionId: "supplier" } },
   { id: "sales", name: "Sales", kind: "agent", doing: "Waiting for you", cursor: { suggestionId: "oslo" } },
-  { id: "mara", name: "Mara", kind: "person", doing: "Reading", cursor: { passageId: "oak", offset: 21 } },
+  { id: "lena", name: "Lena", kind: "person", doing: "Reading", cursor: { passageId: "oak", offset: 21 } },
   { id: "you", name: "You", kind: "person" },
 ]
 
 const start: SharedText = {
   blocks: [
-    { id: "b1", kind: "heading", passages: [{ id: "title", text: "New prices", by: ["mara"] }] },
+    { id: "b1", kind: "heading", passages: [{ id: "title", text: "New prices", by: ["lena"] }] },
     {
       id: "b2",
       passages: [
-        { id: "oak", text: "The oak storage set goes from €129.00 to €139.00.", by: ["prices"], check: { by: "mara" } },
-        { id: "old", text: "Orders placed before 1 February keep the old price.", by: ["mara"] },
+        { id: "oak", text: "The oak storage set goes from €129.00 to €139.00.", by: ["prices"], check: { by: "lena" } },
+        { id: "old", text: "Orders placed before 1 February keep the old price.", by: ["lena"] },
         { id: "lids", text: "Bamboo lids stay at €2.80.", by: ["prices"], doubt: "If this also holds after March." },
       ],
     },

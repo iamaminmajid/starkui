@@ -15,41 +15,41 @@ const startWriters: DocumentWriter[] = [
   { id: "prices", name: "Prices", kind: "agent", doing: "Reading the supplier’s list", cursor: { passageId: "lids" } },
   { id: "sales", name: "Sales", kind: "agent", doing: "Reading the letter", cursor: { passageId: "thanks" } },
   { id: "delivery", name: "Delivery", kind: "agent", doing: "Asking the warehouse", cursor: { passageId: "delivery" } },
-  { id: "mara", name: "Mara", kind: "person", doing: "Reading", cursor: { passageId: "title" } },
+  { id: "lena", name: "Lena", kind: "person", doing: "Reading", cursor: { passageId: "title" } },
   { id: you, name: "Amin", kind: "person" },
 ]
 
 const startText: SharedText = {
   blocks: [
-    { id: "b1", kind: "heading", passages: [{ id: "title", text: "What changes on 1 February", by: ["mara"] }] },
+    { id: "b1", kind: "heading", passages: [{ id: "title", text: "What changes on 1 February", by: ["lena"] }] },
     {
       id: "b2",
       passages: [
-        { id: "thanks", text: "Thank you for a strong year with us.", by: ["mara"] },
-        { id: "intro", text: "From 1 February we have new prices for oak, and most orders will reach you sooner.", by: ["mara"] },
+        { id: "thanks", text: "Thank you for a strong year with us.", by: ["lena"] },
+        { id: "intro", text: "From 1 February we have new prices for oak, and most orders will reach you sooner.", by: ["lena"] },
       ],
     },
-    { id: "b3", kind: "heading", passages: [{ id: "prices", text: "Prices", by: ["mara"] }] },
+    { id: "b3", kind: "heading", passages: [{ id: "prices", text: "Prices", by: ["lena"] }] },
     {
       id: "b4",
       passages: [
-        { id: "oak", text: "The oak storage set goes from €129.00 to €139.00.", by: ["prices"], check: { by: "mara" } },
+        { id: "oak", text: "The oak storage set goes from €129.00 to €139.00.", by: ["prices"], check: { by: "lena" } },
         { id: "lids", text: "Bamboo lids stay at €2.80.", by: ["prices"], check: { by: "sales" } },
-        { id: "old-price", text: "Orders placed before 1 February keep the old price.", by: ["mara"] },
+        { id: "old-price", text: "Orders placed before 1 February keep the old price.", by: ["lena"] },
       ],
     },
-    { id: "b5", kind: "heading", passages: [{ id: "delivery", text: "Delivery", by: ["mara"] }] },
-    { id: "b6", passages: [{ id: "bremen", text: "Everything still ships from Bremen.", by: ["delivery"], check: { by: "mara" } }] },
-    { id: "b7", kind: "heading", passages: [{ id: "broken", text: "If something arrives broken", by: ["mara"] }] },
+    { id: "b5", kind: "heading", passages: [{ id: "delivery", text: "Delivery", by: ["lena"] }] },
+    { id: "b6", passages: [{ id: "bremen", text: "Everything still ships from Bremen.", by: ["delivery"], check: { by: "lena" } }] },
+    { id: "b7", kind: "heading", passages: [{ id: "broken", text: "If something arrives broken", by: ["lena"] }] },
     {
       id: "b8",
       passages: [
-        { id: "photo", text: "Send us a photo within 14 days and we replace it.", by: ["mara"] },
-        { id: "return", text: "You don’t have to send the broken piece back.", by: ["sales"], check: { by: "mara" } },
+        { id: "photo", text: "Send us a photo within 14 days and we replace it.", by: ["lena"] },
+        { id: "return", text: "You don’t have to send the broken piece back.", by: ["sales"], check: { by: "lena" } },
       ],
     },
-    { id: "b9", kind: "heading", passages: [{ id: "questions", text: "Questions", by: ["mara"] }] },
-    { id: "b10", passages: [{ id: "jonas", text: "Write to Jonas or call the number you always use.", by: ["mara"] }] },
+    { id: "b9", kind: "heading", passages: [{ id: "questions", text: "Questions", by: ["lena"] }] },
+    { id: "b10", passages: [{ id: "jonas", text: "Write to Jonas or call the number you always use.", by: ["lena"] }] },
   ],
   suggestions: [],
 }
@@ -169,7 +169,7 @@ function play(update: (change: (scene: Scene) => Scene) => void, latest: () => S
         passageId: "old-price",
         replace: "before 1 February",
         text: "before 1 March",
-        reason: "Mara promised this to the shops in Oslo.",
+        reason: "Lena promised this to the shops in Oslo.",
         doubt: "If the promise is for every shop.",
       },
       "Changing the date"
@@ -199,25 +199,25 @@ function play(update: (change: (scene: Scene) => Scene) => void, latest: () => S
     me.be("Waiting for the carrier", { passageId: "shelves" })
   }
 
-  const mara = async () => {
-    const me = as("mara")
+  const lena = async () => {
+    const me = as("lena")
     await wait(1800)
     me.be("Reading", { passageId: "photo", offset: 22 })
     await wait(3800)
     me.be("Reading", { passageId: "return" })
     await wait(2600)
-    await me.write("b10", { id: "until-six", text: "He answers until six, also on 1 February.", by: ["mara"] }, "Writing")
+    await me.write("b10", { id: "until-six", text: "He answers until six, also on 1 February.", by: ["lena"] }, "Writing")
     await wait(1500)
     me.be("Reading", { passageId: "bremen" })
   }
 
-  for (const actor of [prices, sales, delivery, mara]) void actor()
+  for (const actor of [prices, sales, delivery, lena]) void actor()
   return () => {
     stopped = true
   }
 }
 
-/** A made-up letter that three agents and Mara write while you watch. */
+/** A made-up letter that three agents and Lena write while you watch. */
 export function SharedDocumentDemo({ className }: { className?: string }) {
   const [scene, setScene] = useState<Scene>({ text: startText, writers: startWriters })
   const latest = useRef(scene)
