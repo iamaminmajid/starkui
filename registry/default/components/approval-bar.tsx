@@ -17,6 +17,8 @@ export type ApprovalBarProps = Omit<React.ComponentProps<"div">, "title" | "chil
   approveLabel: string
   runningTitle?: string
   doneTitle?: string
+  /** Shown after rejecting. Change it if the agent already did something before asking. */
+  rejectedText?: string
   /**
    * Runs once the countdown ends. Return a promise to show progress; if it rejects, the person can try again.
    * It never runs if the bar is stopped or removed from the page during the countdown.
@@ -54,6 +56,7 @@ export function ApprovalBar({
   approveLabel,
   runningTitle = `${title}: in progress`,
   doneTitle = `${title}: done`,
+  rejectedText = "Nothing was changed.",
   onApprove,
   onReject,
   undoSeconds = 6,
@@ -130,7 +133,7 @@ export function ApprovalBar({
     running: { title: runningTitle, text: "This can no longer be stopped." },
     done: { title: doneTitle, text: "Approved by you" },
     failed: { title: "That didn’t work", text: `${title} was not confirmed. Check before you try again.` },
-    rejected: { title: "Rejected", text: "Nothing was changed." },
+    rejected: { title: "Rejected", text: rejectedText },
   }
 
   return (

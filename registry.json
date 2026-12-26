@@ -156,6 +156,15 @@
       "files": [{ "path": "registry/default/components/approval-bar.tsx", "type": "registry:component" }]
     },
     {
+      "name": "agent-question",
+      "type": "registry:component",
+      "title": "Agent Question",
+      "description": "The agent stops to ask a person, and shows what each answer leads to before they pick one.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [{ "path": "registry/default/components/agent-question.tsx", "type": "registry:component" }]
+    },
+    {
       "name": "draft-review",
       "type": "registry:component",
       "title": "Draft Review",

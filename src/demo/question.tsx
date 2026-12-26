@@ -215,6 +215,7 @@ function FollowUpView({ followUp, instant, outcome, onSources, onOutcome }: Foll
           approveLabel="Refund"
           runningTitle="Refunding €129.00"
           doneTitle="€129.00 refunded"
+          rejectedText="The order is still canceled, but Lena did not get her money back."
           defaultStatus={outcome}
           onApprove={() => wait(1200)}
           onReject={() => onOutcome("rejected")}

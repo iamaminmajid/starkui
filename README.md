@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, drafts, permissions, run history and the streaming answer |
+| `npm test` | Tests approvals, questions, drafts, permissions, run history and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -28,6 +28,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `sources` | Source tags and the list with the exact passages |
 | `draft-review` | Reading and changing what the agent wants to send, before approving |
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
+| `agent-question` | The agent stops to ask, and shows what each answer leads to |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
 | `run-list` | A sidebar of runs, grouped by what needs a person |
 | `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
@@ -78,6 +79,7 @@ The demo uses the Onest font. Add `@fontsource-variable/onest` yourself if you w
 - `onApprove` runs **after** the countdown. If the bar leaves the page before then, the action does not run.
 - The countdown is only in the browser. Your server must still check permissions and ignore repeated requests.
 - If `onApprove` fails, the bar says it was not confirmed, because the action may still have gone through.
+- Set `rejectedText` if the agent already did something before it asked. The default says nothing was changed.
 - Use `shortcut` on one approval bar per page.
 - `disabled` blocks approving, for example while the subject of an email is empty.
 
@@ -126,6 +128,36 @@ const [status, setStatus] = useState<ApprovalStatus>("waiting")
 - A doubt closes when the person changes those words. That means they changed them, not that the new words are right.
 - `lib/draft-changes.ts` has no React in it, so your server can store what was changed.
 - Plain text only. Formatting, attachments and names filled in per person are not supported yet.
+
+## Questions
+
+For when the agent can't decide alone. Every answer shows its result and its doubts before the person picks one.
+
+```tsx
+<AgentQuestion
+  question="How should the present get to Graz?"
+  reason="On time costs extra, and I have no rule for that."
+  options={[
+    {
+      id: "new",
+      label: "Send a second parcel",
+      outcome: "Arrives 30 December. Costs us €6.90.",
+      steps: [{ label: "Send a new set to Graz" }, { label: "Refund the shipping", asksFirst: true }],
+      unchecked: "if the first parcel can still be stopped.",
+      suggestedBecause: "it is the only way to be there in time.",
+    },
+    { id: "redirect", label: "Redirect the parcel", outcome: "Arrives 4 January. Free." },
+  ]}
+  untilAnswered="Until you answer, the parcel keeps going to Vienna."
+  onAnswer={({ optionId, text }) => sendToAgent(optionId, text)}
+/>
+```
+
+- **An answer is not an approval.** Mark steps that can't be undone with `asksFirst`, and really ask again with an approval bar. The label alone stops nothing.
+- The suggestion is never picked for the person.
+- With an own answer, `optionId` is `null` and `text` holds the person's words. Turn this off with `allowOwnAnswer={false}`.
+- If `onAnswer` fails, the answer may still have arrived, so your server should ignore a second answer to the same question.
+- `steps` is what the agent plans, not a promise. Show what it really did afterwards, for example with `AgentSteps`.
 
 ## Permissions
 

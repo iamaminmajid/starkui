@@ -3,6 +3,7 @@ import { History, Moon, RotateCcw, ShieldCheck, Sun } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
+import type { AgentAnswer } from "@/registry/default/components/agent-question"
 import { ApprovalBar, type ApprovalStatus } from "@/registry/default/components/approval-bar"
 import { DraftReview } from "@/registry/default/components/draft-review"
 import { RunGroup, RunItem, RunList } from "@/registry/default/components/run-list"
@@ -13,10 +14,13 @@ import { countChanges, isDoubtOpen, type DraftText } from "@/registry/default/li
 import { cn } from "@/lib/utils"
 import { HistoryDemo } from "@/demo/history"
 import { groups, startRules } from "@/demo/permissions"
+import { questionRun, QuestionView } from "@/demo/question"
 import { runs, type DemoRun } from "@/demo/runs"
 import { useDemoRun } from "@/demo/use-demo-run"
 
 type Outcome = "done" | "rejected"
+
+const allRuns = [...runs, questionRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -35,14 +39,16 @@ export function App() {
   const [seen, setSeen] = useState<string[]>([])
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
   const [drafts, setDrafts] = useState<Record<string, DraftText>>({})
+  const [answer, setAnswer] = useState<AgentAnswer>()
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  const run = runs.find((item) => item.id === currentId)!
-  const open = runs.filter((item) => !outcomes[item.id])
-  const handled = runs.filter((item) => outcomes[item.id])
+  // Empty while the run with a question is open. That one has its own view.
+  const run = runs.find((item) => item.id === currentId)
+  const open = allRuns.filter((item) => !outcomes[item.id])
+  const handled = allRuns.filter((item) => outcomes[item.id])
 
   const select = (id: string) => {
     setSeen((ids) => [...ids, currentId])
@@ -55,10 +61,12 @@ export function App() {
     setPage(next)
   }
 
-  const action = groups.flatMap((group) => group.actions).find((entry) => entry.id === run.permission.id)!
-  const reason = whyAsked(action, savedRules[action.id], run.permission.amount)
+  const setOutcome = (outcome: Outcome) => setOutcomes((all) => ({ ...all, [currentId]: outcome }))
 
-  const item = (entry: DemoRun) => {
+  const action = groups.flatMap((group) => group.actions).find((entry) => entry.id === run?.permission.id)
+  const reason = action ? whyAsked(action, savedRules[action.id], run?.permission.amount) : null
+
+  const item = (entry: (typeof allRuns)[number]) => {
     const outcome = outcomes[entry.id]
     return (
       <RunItem
@@ -107,13 +115,18 @@ export function App() {
       </aside>
       <div className="m-2 flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-background shadow-xs max-md:mt-0 md:ml-0">
         <header className="flex h-13 shrink-0 items-center gap-1 border-b pr-3 pl-5.5">
-          <h1 className="mr-auto truncate text-sm font-semibold">{page ? pages[page].title : run.title}</h1>
+          <h1 className="mr-auto truncate text-sm font-semibold">{page ? pages[page].title : (run ?? questionRun).title}</h1>
           <button
             type="button"
             className={cn(tool, page && "hidden")}
             onClick={() => {
               setSeen((ids) => ids.filter((id) => id !== currentId))
               setReplays((count) => count + 1)
+              if (!run) {
+                // Asks again, so the other answers can be tried too.
+                setAnswer(undefined)
+                setOutcomes(({ [questionRun.id]: _, ...rest }) => rest)
+              }
             }}
           >
             <RotateCcw /> Replay
@@ -153,13 +166,22 @@ export function App() {
               />
             </div>
           </main>
+        ) : !run ? (
+          <QuestionView
+            key={replays}
+            instant={seen.includes(questionRun.id)}
+            answer={answer}
+            onAnswered={setAnswer}
+            outcome={outcomes[questionRun.id]}
+            onOutcome={setOutcome}
+          />
         ) : (
           <Run
             key={`${run.id}-${replays}`}
             run={run}
             instant={seen.includes(run.id)}
             outcome={outcomes[run.id]}
-            onOutcome={(outcome) => setOutcomes((all) => ({ ...all, [run.id]: outcome }))}
+            onOutcome={setOutcome}
             draftText={drafts[run.id] ?? run.draft?.original}
             onDraftTextChange={(text) => setDrafts((all) => ({ ...all, [run.id]: text }))}
             reason={reason}
