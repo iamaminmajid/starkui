@@ -135,7 +135,7 @@ export function DocumentDemo({ instant = false }: { instant?: boolean }) {
   }, [reading, count])
 
   const values = finalValues(fields, answers)
-  const ready = !reading && openFields(fields, answers).length === 0
+  const left = openFields(fields, answers).length
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
@@ -149,11 +149,12 @@ export function DocumentDemo({ instant = false }: { instant?: boolean }) {
         locked={status !== "waiting"}
         className="flex-1"
       />
-      {ready && (
+      {!reading && (
         <div className="border-t px-2.5 py-3 max-md:sticky max-md:bottom-0 max-md:bg-background md:px-5">
           <ApprovalBar
             title={`Pay ${values.total}`}
-            description={`To ${values.supplier}, by ${values.due}`}
+            description={left > 0 ? `Check ${left} ${left === 1 ? "field" : "fields"} first.` : `To ${values.supplier}, by ${values.due}`}
+            disabled={left > 0}
             approveLabel="Pay"
             runningTitle={`Paying ${values.total}`}
             doneTitle={`${values.total} paid`}
