@@ -154,7 +154,7 @@ export function App() {
   const [plan, setPlan] = useState(planStart)
   const [access, setAccess] = useState(accessStart)
   const [teamChecks, setTeamChecks] = useState<string[]>([])
-  const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
+  const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {} })
   const [spotCheck, setSpotCheck] = useState<SpotCheckState>(startSpotCheck)
   const changeTests = useCallback((change: Partial<TestRunState>) => setTests((all) => ({ ...all, ...change })), [])
   const [checkpoints, setCheckpoints] = useState(startCheckpoints)

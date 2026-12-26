@@ -31,7 +31,7 @@ const dollars = new Intl.NumberFormat("en", { style: "currency", currency: "USD"
 const defaultFormatCost = (cost: number) => (cost > 0 && cost < 0.01 ? `<${dollars.format(0.01)}` : dollars.format(cost))
 
 function formatSeconds(seconds: number) {
-  if (seconds < 120) return `${Math.round(seconds)} s`
+  if (seconds < 120) return `${Math.round(seconds)}s`
   return `${Math.round(seconds / 60)} min`
 }
 

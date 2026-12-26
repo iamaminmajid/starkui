@@ -191,6 +191,7 @@ export type SpendingLimitProps = Omit<React.ComponentProps<"div">, "children" | 
   state?: SpendingState
   /** The highest limit this person may set. */
   maxLimit?: number
+  /** A currency code such as "EUR". US dollars if left out. */
   currency?: string
   /**
    * Each of these sends the request. Return a promise, and reject it if the request failed.

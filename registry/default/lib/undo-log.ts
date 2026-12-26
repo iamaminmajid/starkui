@@ -86,10 +86,10 @@ export function formatLeft(milliseconds: number) {
   const minutes = Math.floor(seconds / 60)
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
-  if (minutes < 1) return `${seconds} s`
-  if (minutes < 10) return `${minutes} min ${seconds % 60} s`
+  if (minutes < 1) return `${seconds}s`
+  if (minutes < 10) return `${minutes} min ${seconds % 60}s`
   if (hours < 1) return `${minutes} min`
-  if (days < 1) return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`
+  if (days < 1) return minutes % 60 ? `${hours} hr ${minutes % 60} min` : `${hours} hr`
   return `${days} ${days === 1 ? "day" : "days"}`
 }
 

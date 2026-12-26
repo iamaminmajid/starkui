@@ -244,7 +244,7 @@ function SteeredRun({ onRestart }: { onRestart: () => void }) {
           <div className="relative flex-1 overflow-auto px-4 pt-7 pb-5 md:px-6">
             <div className="mx-auto max-w-155">
               <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
-                Your task
+                You
                 <button
                   type="button"
                   onClick={onRestart}
@@ -253,7 +253,7 @@ function SteeredRun({ onRestart }: { onRestart: () => void }) {
                   <RotateCcw aria-hidden className="size-3.5" /> Start again
                 </button>
               </div>
-              <p className="mb-6.5 text-sm/5.5">{task}</p>
+              <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">{task}</p>
               <AgentSteps steps={steps} working={working} className="mb-4.5" />
               <SteerNotes
                 notes={notes}

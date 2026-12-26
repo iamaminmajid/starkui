@@ -147,5 +147,5 @@ test("notices silence by itself, without new data", () => {
   render(<AgentBoard agents={[agent("a", { quietLimit: 10 })]} updatedAt={before(-60)} />)
   expect(screen.getByText("Working")).toBeTruthy()
   act(() => void vi.advanceTimersByTime(7000))
-  expect(screen.getByText(/No sign of life for 12 s/)).toBeTruthy()
+  expect(screen.getByText(/No sign of life for 12s/)).toBeTruthy()
 })

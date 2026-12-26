@@ -33,8 +33,8 @@ const maxCharacters = 900
 const maxFields = 8
 
 function formatSeconds(seconds: number) {
-  if (seconds < 1) return "<1 s"
-  if (seconds < 120) return `${Math.round(seconds)} s`
+  if (seconds < 1) return "<1s"
+  if (seconds < 120) return `${Math.round(seconds)}s`
   return `${Math.round(seconds / 60)} min`
 }
 

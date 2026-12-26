@@ -35,7 +35,7 @@ function formatLeft(ms: number) {
   const days = Math.floor(minutes / 1440)
   const hours = Math.floor((minutes % 1440) / 60)
   const rest = days > 0 ? 0 : minutes % 60
-  return [days > 0 && plural(days, "day"), hours > 0 && `${hours} h`, rest > 0 && `${rest} min`].filter(Boolean).join(" ")
+  return [days > 0 && plural(days, "day"), hours > 0 && `${hours} hr`, rest > 0 && `${rest} min`].filter(Boolean).join(" ")
 }
 
 const isDate = (value: DateValue) => !Number.isNaN(new Date(value).getTime())

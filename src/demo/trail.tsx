@@ -197,7 +197,9 @@ export function TrailDemo({ instant = false }: { instant?: boolean }) {
             approveLabel="Book"
             runningTitle="Booking the van"
             doneTitle="Van booked"
+            rejectedText="No van was booked."
             onApprove={() => wait(1200)}
+            onReject={() => {}}
             onStatusChange={setStatus}
             className="mx-auto max-w-176"
           />

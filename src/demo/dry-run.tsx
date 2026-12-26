@@ -165,8 +165,10 @@ export function DryRunDemo({ className }: { className?: string }) {
         approveLabel="Close accounts"
         runningTitle="Closing 14 accounts"
         doneTitle="14 accounts closed"
+        rejectedText="No account was closed."
         disabled={review.running.length > 0 || review.outdated.length > 0 || review.notTried.length > 0}
         onApprove={() => wait(1200)}
+        onReject={() => {}}
         onStatusChange={(next) => setState((all) => ({ ...all, status: next }))}
       />
     </div>

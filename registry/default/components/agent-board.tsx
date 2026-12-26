@@ -31,7 +31,7 @@ function formatDuration(from: Date, to: Date) {
 }
 
 function formatSeconds(seconds: number) {
-  if (seconds < 120) return `${Math.round(seconds)} s`
+  if (seconds < 120) return `${Math.round(seconds)}s`
   const minutes = Math.floor(seconds / 60)
   if (minutes < 60) return `${minutes} min`
   const rest = minutes % 60

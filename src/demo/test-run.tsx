@@ -12,7 +12,7 @@ const formatCost = (cost: number) => `€${cost.toFixed(4)}`
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Kept by the demo, so it is still there when you come back to this screen. */
-export type TestRunState = { finished: boolean; grades: Grades; switched: boolean }
+export type TestRunState = { finished: boolean; grades: Grades; decision?: "done" | "rejected" }
 
 export type TestRunProps = {
   state: TestRunState
@@ -63,9 +63,11 @@ export function TestRun({ state, onStateChange }: TestRunProps) {
             approveLabel="Switch"
             runningTitle="Switching to Prompt 12"
             doneTitle="Prompt 12 is live"
-            defaultStatus={state.switched ? "done" : "waiting"}
+            defaultStatus={state.decision}
+            rejectedText="Prompt 11 stays live."
+            onReject={() => {}}
             onApprove={() => wait(1000)}
-            onStatusChange={(status) => status === "done" && onStateChange({ switched: true })}
+            onStatusChange={(status) => (status === "done" || status === "rejected") && onStateChange({ decision: status })}
             className="mx-auto max-w-206"
           />
         </div>

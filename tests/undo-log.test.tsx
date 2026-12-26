@@ -48,12 +48,12 @@ test("an undo without proof can be tried again, a proven one can't", () => {
 })
 
 test("time left is rounded down and never negative", () => {
-  expect(formatLeft(59_999)).toBe("59 s")
-  expect(formatLeft(61_000)).toBe("1 min 1 s")
+  expect(formatLeft(59_999)).toBe("59s")
+  expect(formatLeft(61_000)).toBe("1 min 1s")
   expect(formatLeft(59.9 * minute)).toBe("59 min")
-  expect(formatLeft(125 * minute)).toBe("2 h 5 min")
+  expect(formatLeft(125 * minute)).toBe("2 hr 5 min")
   expect(formatLeft(47 * 60 * minute)).toBe("1 day")
-  expect(formatLeft(-5)).toBe("0 s")
+  expect(formatLeft(-5)).toBe("0s")
   expect(shareLeft(make("a"), now)).toBe(0.5)
   expect(shareLeft(make("a", { undo: { can: "yes" } }), now)).toBeNull()
 })
@@ -117,9 +117,9 @@ test("says so when nobody recorded what stays", () => {
 
 test("counts down, and moves an action once its time is over", async () => {
   render(<Log start={[make("a", { instead: "Send a correction." })]} onUndo={vi.fn()} />)
-  expect(screen.getByText("1 min 0 s left")).toBeTruthy()
+  expect(screen.getByText("1 min 0s left")).toBeTruthy()
   await pass(30_000)
-  expect(screen.getByText("30 s left")).toBeTruthy()
+  expect(screen.getByText("30s left")).toBeTruthy()
   await pass(30_000)
   expect(within(group("Can’t be undone")!).getByText(/Send a correction/)).toBeTruthy()
   expect(screen.queryByRole("button")).toBeNull()
@@ -187,7 +187,7 @@ test("a second click while it is running does nothing", async () => {
 
 test("goes by the server's clock when the device is wrong", () => {
   render(<Log start={[make("a")]} serverTime={now + 45_000} onUndo={vi.fn()} />)
-  expect(screen.getByText("15 s left")).toBeTruthy()
+  expect(screen.getByText("15s left")).toBeTruthy()
 })
 
 test("shows doubts, unknown limits and unknown actions in orange", () => {
@@ -209,5 +209,5 @@ test("shows doubts, unknown limits and unknown actions in orange", () => {
 test("without onUndo it only shows", () => {
   render(<Log start={[make("a")]} />)
   expect(screen.queryByRole("button")).toBeNull()
-  expect(screen.getByText("1 min 0 s left")).toBeTruthy()
+  expect(screen.getByText("1 min 0s left")).toBeTruthy()
 })
