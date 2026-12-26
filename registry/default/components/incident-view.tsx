@@ -194,8 +194,8 @@ function answersFor(effect: IncidentEffect): { name: string; state: EffectState;
     ]
   if (isClaim(effect))
     return [
-      { name: "It isn’t", state: "wrong" },
-      { name: "I checked, it is", state: effect.state },
+      { name: "Not true", state: "wrong" },
+      { name: "Confirm", state: effect.state },
     ]
   return [{ name: "Undo", state: effect.state === "fixed" ? "wrong" : "unknown", quiet: true }]
 }
@@ -390,7 +390,7 @@ function Event({ event, run, time }: { event: IncidentEvent; run?: IncidentRun; 
   return (
     <li
       data-slot="incident-event"
-      className="relative grid animate-agent-in grid-cols-[1rem_minmax(0,1fr)] gap-3 py-2 not-first:before:absolute not-first:before:-top-2 not-first:before:left-[7.5px] not-first:before:h-4 not-first:before:border-l motion-reduce:animate-none"
+      className="relative grid animate-agent-in grid-cols-[1rem_minmax(0,1fr)] gap-3 py-2 not-last:after:absolute not-last:after:top-8 not-last:after:-bottom-1 not-last:after:left-[7.5px] not-last:after:border-l not-last:after:border-border motion-reduce:animate-none"
     >
       <span aria-hidden className={rowIcon}>
         {event.kind ? eventIcons[event.kind] : <span className="size-1.5 rounded-full bg-muted-foreground/50" />}
@@ -549,7 +549,7 @@ export function IncidentView({
       </header>
 
       <div className="space-y-7">
-        <Section title="What was stopped" order={1} note={stopsLeft > 0 && `${stopsLeft} not stopped for sure`}>
+        <Section title="What was stopped" order={1} note={stopsLeft > 0 && `${stopsLeft} need${stopsLeft === 1 ? "s" : ""} you`}>
           {!stops?.length ? (
             <Unknown>{unknownStops}</Unknown>
           ) : (
@@ -641,7 +641,7 @@ export function IncidentView({
               className={cn(button, solid, "h-9 px-3.5 text-sm disabled:pointer-events-none disabled:opacity-50 max-sm:w-full")}
             >
               {closing.busy && <LoaderCircle aria-hidden className="animate-spin" />}
-              {openCount > 0 ? "Close anyway" : "Close incident"}
+              {state === "stopped" && openCount > 0 ? "Close anyway" : "Close incident"}
             </button>
           )}
         </div>

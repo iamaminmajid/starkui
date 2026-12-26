@@ -28,13 +28,13 @@ export const startIncident: Incident = {
       state: "unconfirmed",
     },
     { id: "retry", label: "Run “Retry failed payments”", detail: "By Lea Brandt. 31 invoices were left untouched.", state: "stopped" },
-    { id: "alone", label: "Billing agent may charge alone", detail: "It now has to ask every time.", state: "stopped" },
+    { id: "alone", label: "The billing agent’s right to charge alone", detail: "It now has to ask every time.", state: "stopped" },
   ],
   effects: [
     {
       id: "double",
       label: "Customers charged twice",
-      detail: "€2,914.00 too much in total. Nobody got it back yet.",
+      detail: "€2,914.00 too much in total.",
       state: "wrong",
       count: 23,
       items: [
@@ -106,7 +106,7 @@ export function IncidentDemo({ incident, onIncidentChange }: IncidentDemoProps) 
   const setEffect = (effect: IncidentEffect, state: IncidentEffect["state"]) =>
     onIncidentChange((old) => ({
       ...old,
-      effects: old.effects?.map((item) => (item.id === effect.id ? { ...item, state, checkedBy: "you" } : item)),
+      effects: old.effects?.map((item) => (item.id === effect.id ? { ...item, state, checkedBy: "you", detail: state === "unaffected" ? undefined : item.detail } : item)),
     }))
 
   return (
