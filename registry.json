@@ -270,6 +270,18 @@
       "files": [{ "path": "registry/default/components/run-list.tsx", "type": "registry:component" }]
     },
     {
+      "name": "agent-board",
+      "type": "registry:component",
+      "title": "Agent Board",
+      "description": "All running agents at once, with the ones that need a person or are stuck at the top. Notices when an agent goes quiet.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/agent-board.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/agent-board.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "run-history",
       "type": "registry:component",
       "title": "Run History",

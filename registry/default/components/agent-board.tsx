@@ -447,7 +447,7 @@ export function AgentBoard({
   const firstWithMarks = (["stuck", "working"] as const).find((group) => rows.some((row) => row.group === group))
 
   return (
-    <div data-slot="agent-board" className={cn("@container text-sm", className)} {...props}>
+    <div data-slot="agent-board" className={cn("relative @container text-sm", className)} {...props}>
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-3.5">
         <p role="status" className="text-base/6 font-semibold tracking-tight">
           {agents.length === 0 ? "No agents running" : `${agents.length} ${agents.length === 1 ? "agent" : "agents"} running`}

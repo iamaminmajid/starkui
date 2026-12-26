@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react"
-import { FlaskConical, History, Inbox, ListChecks, Moon, NotebookPen, Pause, RotateCcw, ShieldCheck, Sun, Undo2, Wrench } from "lucide-react"
+import { Activity, FlaskConical, History, Inbox, ListChecks, Moon, NotebookPen, Pause, RotateCcw, ShieldCheck, Sun, Undo2, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -16,6 +16,7 @@ import type { DocumentAnswers } from "@/registry/default/lib/document-check"
 import type { HandoffAnswers } from "@/registry/default/lib/human-handoff"
 import type { RecordDecisions } from "@/registry/default/lib/record-changes"
 import { cn } from "@/lib/utils"
+import { BoardDemo } from "@/demo/board"
 import { CheckpointsDemo, startCheckpoints } from "@/demo/checkpoints"
 import { CorrectionsDemo } from "@/demo/corrections"
 import { CustomerUpdate, customerUpdate } from "@/demo/customer-update"
@@ -45,6 +46,7 @@ const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
   inbox: { label: "Approvals", title: "Waiting for your approval", icon: Inbox },
+  board: { label: "Agent board", title: "Agents running now", icon: Activity },
   history: { label: "Run history", title: "Run history", icon: History },
   tools: { label: "Tool calls", title: "What the agent did for Mira Osei", icon: Wrench },
   controls: { label: "Run controls", title: "Move deliveries to 29 December", icon: Pause },
@@ -78,6 +80,7 @@ export function App() {
   const [calls, setCalls] = useState(startCalls)
   const [controlled, setControlled] = useState(startControlledRun)
   const [steerOpened, setSteerOpened] = useState(false)
+  const [boardOpened, setBoardOpened] = useState(false)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -98,6 +101,7 @@ export function App() {
     setSeen((ids) => [...ids, currentId])
     setPage(next)
     if (next === "steer") setSteerOpened(true)
+    if (next === "board") setBoardOpened(true)
   }
 
   const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
@@ -199,13 +203,18 @@ export function App() {
         <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6", page !== "corrections" && "hidden")}>
           <CorrectionsDemo className="mx-auto max-w-180" />
         </main>
-        {/* Starts when it is first opened, then keeps running while you look at something else. */}
+        {/* These two start when they are first opened, then keep running while you look at something else. */}
+        {boardOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "board" && "hidden")}>
+            <BoardDemo openRuns={open.map((entry) => entry.id)} onOpenRun={select} className="mx-auto max-w-240" />
+          </main>
+        )}
         {steerOpened && (
           <div className={cn("flex min-h-0 flex-1 flex-col", page !== "steer" && "hidden")}>
             <SteerDemo />
           </div>
         )}
-        {page === "history" || page === "corrections" || page === "steer" ? null : page === "inbox" ? (
+        {page === "history" || page === "corrections" || page === "steer" || page === "board" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

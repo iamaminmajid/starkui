@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, questions, handoffs, drafts, documents, record changes, permissions, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, questions, handoffs, drafts, documents, record changes, permissions, the agent board, run history, run controls, steering, checkpoints, test results, corrections and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -37,6 +37,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `human-handoff` | The agent gives up and a person takes over: what is open, changed, known and tried |
 | `agent-permissions` | What an agent may do alone, must ask for, or never does |
 | `run-list` | A sidebar of runs, grouped by what needs a person |
+| `agent-board` | All running agents at once, with the ones that need you or are stuck at the top |
 | `run-history` | Every past run: how it ended, what it cost, who approved it, what nobody checked |
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
 | `steer-run` | Correcting the agent while it works, and seeing whether it followed |
@@ -383,6 +384,41 @@ const decision = decide(rules.refund, 84) // "allow", "ask" or "never"
 - `whyAsked()` returns the reason for the approval bar, such as "€84 is over the limit of €50."
 - Check on the server that the person may change permissions, and refuse changes to locked actions there too.
 - A limit counts per action. Ten refunds of €50 all pass a €50 limit, so add your own daily limit if that matters.
+
+## Agent board
+
+Every agent that is running now. Installs two files: the screen, and `lib/agent-board.ts` with the rules. The rules file has no React in it, so your server can use the same one, for example to send an alert.
+
+```tsx
+<AgentBoard
+  agents={[
+    {
+      id: "a1",
+      task: "Match payments to invoices",
+      agent: "Billing",
+      startedAt: "2026-12-26T09:00:00Z",
+      step: "Matching payments from 18 December",
+      signals: ["2026-12-26T09:03:10Z", "2026-12-26T09:03:18Z"],
+      unchecked: ["3 payments have no invoice number"],
+    },
+    { id: "a2", task: "Close the books", agent: "Billing", waitsFor: "a1" },
+    { id: "a3", task: "Refund Mira Osei", agent: "Support", asks: { question: "May I refund €84.00?", action: "Review" } },
+  ]}
+  updatedAt={lastMessageFromServer}
+  onAnswer={(agent) => openRun(agent.id)}
+  onGiveTime={(agent, until) => saveGivenUntil(agent.id, until)}
+/>
+```
+
+- **An agent that hangs can’t say so.** The board calls it stuck when it is quiet for more than 2 minutes, tries the same step 4 times, waits for an agent that is gone, or waits in a circle. Change the first two with `quietLimit` and `attemptLimit`, and set `quietLimit` on an agent whose step is slow.
+- **Send `signals` for real activity only**, such as a tool call or new text. A timer that says “still here” hides a stuck agent.
+- Set `updatedAt` on every message from your server, also when nothing changed. Without news for 30 seconds the board says it is not live, and it stops calling quiet agents stuck.
+- Times are compared with the clock of the person’s computer. If that clock is wrong, the board is too.
+- `onAnswer` only opens something. Ask there with an approval bar or an agent question.
+- `givenUntil` hides a stuck agent until that time. It does not change what the agent does.
+- Rows stay in place while the pointer moves over them, so nothing jumps away under a click.
+- Take an agent out of the list when it ends, and show it in the run history.
+- Add your own buttons with `renderActions`, and what opens below a working agent with `renderDetails`.
 
 ## Run history
 
