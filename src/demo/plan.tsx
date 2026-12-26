@@ -136,7 +136,7 @@ export function PlanDemo({ instant = false, state, onStateChange, outcome, onOut
   }, [finished, outcome])
 
   useEffect(() => {
-    if (started && !finished) progress.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    if (started) progress.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
   }, [started, finished, over.length])
 
   const shown: AgentStep[] = plan
@@ -184,7 +184,7 @@ export function PlanDemo({ instant = false, state, onStateChange, outcome, onOut
             />
           )}
           {started && (
-            <div ref={progress} className="mt-6 scroll-mb-5">
+            <div ref={progress} className="mt-6 scroll-mb-5 max-md:scroll-mb-48">
               <AgentSteps steps={shown} working={!finished} workingLabel={asking ? "Waiting for you" : "Working"} />
               {finished && <StreamingAnswer text={ending} streaming={false} className="mt-4.5" />}
             </div>
@@ -228,7 +228,11 @@ export function PlanDemo({ instant = false, state, onStateChange, outcome, onOut
                 key={asking.id}
                 title={askTitle!}
                 description={
-                  asking.changed ? "You changed this step." : asking.canUndo === false ? `${asking.changes} Can’t be undone.` : asking.changes
+                  asking.changed
+                    ? "You changed this step."
+                    : asking.id === "pay"
+                      ? `€6.90 each to ${refund(asking).people} people. Can’t be undone.`
+                      : asking.canUndo === false ? `${asking.changes} Can’t be undone.` : asking.changes
                 }
                 warning={asking.id === "pay" && asking.without.includes("skip") ? "Some people may already have their money back." : undefined}
                 approveLabel="Continue"

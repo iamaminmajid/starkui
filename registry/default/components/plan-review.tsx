@@ -141,8 +141,8 @@ function Step({ step, number, numbers, edits, editable, onEdit }: StepProps) {
           <>
             {/* Takes exactly the room of the text it replaces. If rows moved when typing ends, a click below would miss.
                 The hidden copy gives the text field its height. Below 16px, phones zoom in on a text field. */}
-            <div className="-mx-2.5 -my-1.5 grid rounded-lg bg-background text-base/5 font-medium inset-ring inset-ring-foreground md:text-sm/5">
-              <div aria-hidden className="invisible px-2.5 py-1.5 wrap-anywhere whitespace-pre-wrap [grid-area:1/1]">
+            <div className="-mx-2 -my-1 grid rounded-lg bg-background text-base/5 font-medium inset-ring inset-ring-foreground md:text-sm/5">
+              <div aria-hidden className="invisible px-2 py-1 wrap-anywhere whitespace-pre-wrap [grid-area:1/1]">
                 {text}{" "}
               </div>
               <textarea
@@ -167,7 +167,7 @@ function Step({ step, number, numbers, edits, editable, onEdit }: StepProps) {
                     keepFocus(event)
                   }
                 }}
-                className="size-full resize-none overflow-hidden bg-transparent px-2.5 py-1.5 wrap-anywhere outline-none [grid-area:1/1]"
+                className="size-full resize-none overflow-hidden bg-transparent px-2 py-1 wrap-anywhere outline-none [grid-area:1/1]"
               />
             </div>
             <span id={`${id}-keys`} className="sr-only">
@@ -186,13 +186,13 @@ function Step({ step, number, numbers, edits, editable, onEdit }: StepProps) {
         )}
 
         {removed ? (
-          <p className="mt-0.5 animate-agent-in text-muted-foreground motion-reduce:animate-none">
+          <p className="mt-1 animate-agent-in text-muted-foreground motion-reduce:animate-none">
             Won’t run.{step.ifRemoved && ` ${step.ifRemoved}`}
           </p>
         ) : (
           <>
             {changed && (
-              <p className="mt-0.5 text-muted-foreground">
+              <p className="mt-1 text-muted-foreground">
                 The agent wrote: “{step.label}”{" "}
                 {editable && (
                   <button
@@ -209,15 +209,15 @@ function Step({ step, number, numbers, edits, editable, onEdit }: StepProps) {
                 )}
               </p>
             )}
-            {!changed && step.changes !== undefined && (
-              <p className="mt-0.5 text-muted-foreground">
-                {step.changes === null ? "Only reads, changes nothing." : step.changes}
-                {step.changes !== null && step.canUndo === false && (
+            {((!changed && step.changes !== undefined) || uses.length > 0) && (
+              <p className="mt-1 text-muted-foreground">
+                {!changed && (step.changes === null ? "Only reads, changes nothing. " : step.changes)}
+                {!changed && typeof step.changes === "string" && step.canUndo === false && (
                   <span className="font-medium text-foreground"> Can’t be undone.</span>
                 )}
+                {uses.length > 0 && ` Uses ${names(uses)}.`}
               </p>
             )}
-            {uses.length > 0 && <p className="text-muted-foreground">Uses {names(uses)}.</p>}
             {accepted.length > 0 && (
               <p className="text-muted-foreground">
                 Runs without {names(accepted)}.{" "}
@@ -251,7 +251,7 @@ function Step({ step, number, numbers, edits, editable, onEdit }: StepProps) {
                   <span className="font-medium">Needs you:</span> this uses {names(missing)}, which you removed.
                 </p>
                 {editable && (
-                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1.5">
                     <button
                       type="button"
                       className={link}
@@ -407,7 +407,11 @@ export function PlanReview({
                 </span>
                 {counts.acting > 0 && `, ${counts.acting} ${counts.acting === 1 ? "changes" : "change"} something`}
                 {counts.permanent > 0 && `, ${counts.permanent} can’t be undone`}
-                {counts.unclear > 0 && <span className="text-attention">, {counts.unclear} unclear</span>}
+                {counts.unclear > 0 && (
+                  <>
+                    , <span className="text-attention">{counts.unclear} unclear</span>
+                  </>
+                )}
               </span>
               {changes > 0 && (
                 <span className="ml-auto">
