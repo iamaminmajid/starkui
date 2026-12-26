@@ -307,7 +307,7 @@ export function DontKnow({
               </ul>
             )}
             {answer.terms && answer.terms.length > 0 && (
-              <p className={cn(small, "border-t pt-3")}>
+              <p className={cn(small, "border-t py-3")}>
                 Searched for {answer.terms.map((term) => `“${term}”`).join(", ")}
               </p>
             )}

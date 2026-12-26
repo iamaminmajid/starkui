@@ -33,7 +33,7 @@ export const startAnswer: DontKnowAnswer = {
       name: "Jonas Weber",
       role: "Account manager",
       because: "Signed the current agreement.",
-      unchecked: "he may be away until 5 January.",
+      unchecked: "may be away until 5 January.",
       contact: "jonas.weber@example.com",
     },
     { id: "lea", name: "Lea Brandt", role: "Head of sales", because: "Has to approve every discount over 5%.", contact: "lea.brandt@example.com" },

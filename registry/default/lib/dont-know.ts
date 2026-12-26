@@ -23,7 +23,7 @@ export type PersonToAsk = {
   role?: string
   /** Why this person might know, such as "Signed the current agreement". */
   because: string
-  /** What the agent could not check about this person, such as "He may be away until 5 January." */
+  /** What the agent could not check about this person, such as "may be away until 5 January." */
   unchecked?: string
   /** Where the question goes, such as "jonas@example.com". Shown before it is sent. */
   contact?: string
@@ -112,7 +112,7 @@ export function toHandoff({ question, places, missing, people }: DontKnowAnswer)
     known: [
       ...replies.map(({ id, name, reply }) => ({
         id: `reply-${id}`,
-        text: reply!.text,
+        text: `${name} replied: “${reply!.text}”`,
         source: { title: name, checked: reply!.checked === true, excerpt: reply!.checked ? undefined : `Only ${name} says so.` },
       })),
       ...places

@@ -154,6 +154,7 @@ test("hands over what was searched, what is missing and who to ask", async () =>
   expect(handoff.changes).toBeUndefined()
   expect(handoff.open[0]).toMatchObject({ question: answer.question, why: "Missing: The new agreement", who: "Jonas or Lea" })
   expect(handoff.known.map(isChecked)).toEqual([false, true])
+  expect(handoff.known[0].text).toBe("Jonas replied: “Until March.”")
   expect(handoff.tried.map((item: { outcome: string }) => item.outcome)).toEqual(["worked", "worked", "unfinished", "failed", "worked"])
   expect(handoffToText(handoff)).toContain("Searched Folder: Didn’t work. No answer.")
 })
