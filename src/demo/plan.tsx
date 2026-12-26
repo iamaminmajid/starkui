@@ -66,6 +66,9 @@ export type PlanDemoState = {
 }
 export const planStart: PlanDemoState = { edits: noEdits, started: false, over: [], refused: [] }
 
+/** Started, and not waiting for a person right now. */
+export const isPlanWorking = ({ edits, started, over }: PlanDemoState) => started && !finalPlan(steps, edits)[over.length]?.asksFirst
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const seconds: Record<string, number> = { list: 9, skip: 7, mail: 21, pay: 16, page: 5 }
 
@@ -164,7 +167,7 @@ export function PlanDemo({ instant = false, state, onStateChange, outcome, onOut
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 px-4 pt-7 pb-5 md:overflow-auto md:px-6">
-        <div className="mx-auto max-w-155">
+        <div className="relative mx-auto max-w-155">
           <div className="mb-1.5 text-xs text-muted-foreground">Jonas in the warehouse</div>
           <p className="mb-6.5 w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 text-sm/5.5">
             The carrier is running late. Can you tell everyone who is waiting and give them their shipping back?

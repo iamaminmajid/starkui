@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, test results, spot checks, corrections, claim checks, number traces and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, plan reviews, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, the agent profile, the agent board, the task queue, run history, decision receipts, incidents, run controls, steering, checkpoints, test results, spot checks, corrections, claim checks, number traces and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -36,6 +36,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `record-changes` | Accepting or rejecting each value the agent wants to change in your data |
 | `approval-bar` | Asking a person before the agent acts, with time to stop it |
 | `approval-inbox` | Everything that waits for a person, by deadline and risk, with safe requests approved together |
+| `plan-review` | What the agent intends to do: changing or removing steps before it starts |
 | `agent-question` | The agent stops to ask, and shows what each answer leads to |
 | `agents-disagree` | Several agents on one question: where they differ, and what each answer rests on |
 | `conflicting-sources` | Two documents that disagree: both passages, what each one leads to, and which one counts |
@@ -333,6 +334,42 @@ For when several requests wait for the same person. Installs the screen and `lib
 - Nothing happens by itself when a deadline passes. `ifMissed` only tells the person what your app will do.
 - Leaving the page during a countdown cancels it.
 - Use a new `id` when the agent asks again. A handled `id` stays hidden.
+
+## Plan review
+
+For the time before the agent starts. The person sees each step, what it changes and what the agent couldn't check, then removes steps, rewrites them or asks to be asked first. Installs two files: the screen, and `lib/plan-review.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+const [edits, setEdits] = useState(noEdits)
+
+<PlanReview
+  title="Refund the shipping for late parcels"
+  goal="I understood “late” as past the promised date."
+  steps={[
+    { id: "list", label: "List the late parcels", changes: null },
+    {
+      id: "skip",
+      label: "Leave out people already refunded",
+      changes: null,
+      needs: ["list"],
+      unchecked: "refunds promised by phone.",
+      ifRemoved: "Some people could then be refunded twice.",
+    },
+    { id: "pay", label: "Refund the shipping", changes: "Pays back €6.90 each.", canUndo: false, asksFirst: true, needs: ["skip"] },
+  ]}
+  edits={edits}
+  onEditsChange={setEdits}
+  locked={status !== "waiting"}
+/>
+<ApprovalBar title="Start the plan" approveLabel="Start" disabled={!canStart(steps, edits)} onStatusChange={setStatus} onApprove={() => start(edits)} />
+```
+
+- **Run `finalPlan(steps, edits)`, never `steps`.** Send only `edits` from the browser. Your server builds the plan from the steps it stored, and checks `canStart()` again.
+- **Leave out `changes` or `canUndo` if you don't know them.** They then show as not checked. `changes: null` means the step only reads.
+- Fill in `needs`, or removing a step can break a later one without anyone noticing. A step whose input was removed blocks the start until the person puts it back, removes that step too, or runs it without.
+- A rewritten step shows as not checked, and `finalPlan()` drops what the agent said about it. To have the agent check it, let it write a new plan and start again with `noEdits`.
+- `asksFirst` is only a label. Really stop there and ask, for example with an approval bar. A person can add it to a step, but can't take away the agent's own.
+- Steps can't be added or reordered yet.
 
 ## Questions
 

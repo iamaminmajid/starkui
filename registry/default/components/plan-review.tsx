@@ -384,7 +384,7 @@ export function PlanReview({
       aria-busy={planning}
       data-slot="plan-review"
       className={cn(
-        "animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs motion-reduce:animate-none",
+        "relative animate-agent-in rounded-2xl border bg-card text-sm text-card-foreground shadow-xs motion-reduce:animate-none",
         className
       )}
       {...props}

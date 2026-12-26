@@ -33,6 +33,7 @@ import { InboxDemo } from "@/demo/inbox"
 import { IncidentDemo, incidentRun, startIncident } from "@/demo/incident"
 import { NumbersDemo, numbersRun } from "@/demo/numbers"
 import { groups, startRules } from "@/demo/permissions"
+import { isPlanWorking, PlanDemo, planRun, planStart } from "@/demo/plan"
 import { ProfileDemo } from "@/demo/profile"
 import { questionRun, QuestionView } from "@/demo/question"
 import { RunControlsDemo, startControlledRun } from "@/demo/run-controls"
@@ -56,7 +57,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -99,6 +100,7 @@ export function App() {
   const [checkedText, setCheckedText] = useState<CheckedText>()
   const [numbersText, setNumbersText] = useState<string>()
   const [incident, setIncident] = useState(startIncident)
+  const [plan, setPlan] = useState(planStart)
   const [teamChecks, setTeamChecks] = useState<string[]>([])
   const [tests, setTests] = useState<TestRunState>({ finished: false, grades: {}, switched: false })
   const [spotCheck, setSpotCheck] = useState<SpotCheckState>(startSpotCheck)
@@ -119,7 +121,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers or the incident is open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident or the plan is open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -159,6 +161,7 @@ export function App() {
         {...(outcome && outcomeItems[outcome])}
         {...(entry.id === handoffRun.id && handoffStatus === "returned" && { detail: "Given back to the agent", status: "working" })}
         {...(entry.id === collisionRun.id && collisionDecision && !outcome && { detail: "Working in your order", status: "working" })}
+        {...(entry.id === planRun.id && isPlanWorking(plan) && !outcome && { detail: "Working on your plan", status: "working" })}
         {...(entry.id === incidentRun.id && incidentFacts.state === "stopped" && {
           // Closed is not the same as solved, so it keeps saying what is left.
           detail: `${outcome ? "Closed" : "Stopped"}${incidentFacts.openCount > 0 ? `, ${incidentFacts.openCount} still open` : ""}`,
@@ -222,6 +225,7 @@ export function App() {
                 if (currentId === claimsRun.id) setCheckedText(undefined)
                 if (currentId === numbersRun.id) setNumbersText(undefined)
                 if (currentId === incidentRun.id) setIncident(startIncident)
+                if (currentId === planRun.id) setPlan(planStart)
                 if (currentId === handoffRun.id) {
                   setHandoffStatus(undefined)
                   setHandoffAnswers(undefined)
@@ -392,6 +396,15 @@ export function App() {
           />
         ) : currentId === incidentRun.id ? (
           <IncidentDemo key={replays} incident={incident} onIncidentChange={setIncident} onClosed={() => setOutcomeOf(incidentRun.id, "done")} />
+        ) : currentId === planRun.id ? (
+          <PlanDemo
+            key={replays}
+            instant={seen.includes(planRun.id)}
+            state={plan}
+            onStateChange={(change) => setPlan((all) => ({ ...all, ...change }))}
+            outcome={outcomes[planRun.id]}
+            onOutcome={(outcome) => setOutcomeOf(planRun.id, outcome)}
+          />
         ) : currentId === documentRun.id ? (
           <DocumentDemo
             key={replays}

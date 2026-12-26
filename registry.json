@@ -228,6 +228,18 @@
       ]
     },
     {
+      "name": "plan-review",
+      "type": "registry:component",
+      "title": "Plan Review",
+      "description": "Shows what an agent intends to do before it starts. A person changes or removes steps, and decides about later steps that relied on them.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@agent-ui/tokens"],
+      "files": [
+        { "path": "registry/default/components/plan-review.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/plan-review.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-question",
       "type": "registry:component",
       "title": "Agent Question",
