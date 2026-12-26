@@ -46,13 +46,14 @@ const initials = (name: string) => {
 type SeatProps = {
   place: string
   /** Leave it out while nobody is here yet. */
-  name?: string
+  person?: Person
+  you?: boolean
   text: React.ReactNode
   state: "approved" | "rejected" | "yours" | "empty"
 }
 
 /** One of the two places. The request only goes ahead when both are taken. */
-function Seat({ place, name, text, state }: SeatProps) {
+function Seat({ place, person, you, text, state }: SeatProps) {
   return (
     <li data-state={state} className="flex min-w-0 items-center gap-3 px-4 py-3.5 @lg:px-5">
       <span
@@ -63,7 +64,7 @@ function Seat({ place, name, text, state }: SeatProps) {
           state === "yours" && "border-attention text-attention"
         )}
       >
-        {name ? initials(name) : place === "First" ? "1" : "2"}
+        {person ? initials(person.name) : place === "First" ? "1" : "2"}
         {(state === "approved" || state === "rejected") && (
           <span className="absolute -right-1 -bottom-1 grid size-4 animate-agent-in place-items-center rounded-full border bg-card motion-reduce:animate-none">
             {state === "approved" ? <Check className="size-2.5 stroke-3 text-success" /> : <Ban className="size-2.5 stroke-3" />}
@@ -73,7 +74,7 @@ function Seat({ place, name, text, state }: SeatProps) {
       <div className="min-w-0">
         <div className="wrap-anywhere">
           <span className="sr-only">{place} person: </span>
-          <span className={cn("font-medium", !name && "text-muted-foreground")}>{name ?? `${place} person`}</span>
+          <span className={cn("font-medium", !person && "text-muted-foreground")}>{person ? (you ? "You" : person.name) : `${place} person`}</span>
         </div>
         <div className={cn("text-[0.8125rem]/5", state === "yours" ? "text-attention" : "text-muted-foreground")}>{text}</div>
       </div>
@@ -109,7 +110,7 @@ function Source({ point, unsettled }: { point: ApprovalPoint; unsettled: boolean
         id={id}
         inert={!open}
         className={cn(
-          "grid basis-full transition-[grid-template-rows] duration-400 ease-out motion-reduce:transition-none",
+          "order-2 grid basis-full transition-[grid-template-rows] duration-400 ease-out motion-reduce:transition-none",
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
         )}
       >
@@ -140,7 +141,7 @@ function Finding({ name, check }: { name: string; check: PointCheck }) {
         <span className="font-medium">
           {name} {wrong ? "found a problem" : "checked this"}
         </span>
-        {check.note?.trim() ? <span className="text-muted-foreground">: {check.note}</span> : <span className="text-muted-foreground">, but didn’t say how</span>}
+        {check.note?.trim() ? <span className="text-muted-foreground">: {check.note}</span> : <span className="text-muted-foreground">, but didn’t say {wrong ? "what" : "how"}</span>}
       </p>
     </div>
   )
@@ -148,6 +149,7 @@ function Finding({ name, check }: { name: string; check: PointCheck }) {
 
 type PointRowProps = {
   point: ApprovalPoint
+  meId: string
   decisions: PersonDecision[]
   mine?: PointCheck
   /** Leave it out when this person can't check anything. */
@@ -155,11 +157,11 @@ type PointRowProps = {
   locked: boolean
 }
 
-function PointRow({ point, decisions, mine, onMineChange, locked }: PointRowProps) {
+function PointRow({ point, meId, decisions, mine, onMineChange, locked }: PointRowProps) {
   const row = React.useRef<HTMLLIElement>(null)
   const found = decisions.flatMap((decision) => {
     const check = checkOf(decision, point)
-    return check ? [{ name: decision.person.name, id: decision.person.id, check }] : []
+    return check ? [{ name: decision.person.id === meId ? "You" : decision.person.name, id: decision.person.id, check }] : []
   })
   const unsettled = !agentChecked(point) && mine?.result !== "right" && !found.some(({ check }) => check.result === "right")
 
@@ -175,7 +177,7 @@ function PointRow({ point, decisions, mine, onMineChange, locked }: PointRowProp
       <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
         <Source point={point} unsettled={unsettled} />
         {onMineChange && !mine && (
-          <div className="ml-auto flex">
+          <div className="order-1 ml-auto flex">
             <button
               type="button"
               aria-disabled={locked}
@@ -220,7 +222,7 @@ function PointRow({ point, decisions, mine, onMineChange, locked }: PointRowProp
           <input
             type="text"
             aria-label={`${mine.result === "right" ? "How you checked" : "What is wrong"}: ${point.text}`}
-            placeholder={mine.result === "right" ? "How did you check? The other person sees this." : "What is wrong?"}
+            placeholder={mine.result === "right" ? "How did you check?" : "What is wrong?"}
             value={mine.note ?? ""}
             readOnly={locked}
             onChange={(event) => onMineChange({ ...mine, note: event.target.value })}
@@ -298,7 +300,7 @@ function Review({ request, me, approvals, rejection, result, onApprove, onReject
   const status = bar?.key === barKey ? bar.status : "waiting"
   const locked = status !== "waiting"
 
-  const others = first && !closed ? counted : rejection ? [...counted, rejection] : counted
+  const others = rejection ? [...counted, rejection] : counted
   const unchecked = uncheckedPoints(request, [...others.map((decision) => decision.checks), ...(canAct ? [checks] : [])])
   const wrong = wrongPoints(request, checks)
   const next = possibleApprovers(request, approvals)?.filter((person) => person.id !== me.id)
@@ -342,7 +344,8 @@ function Review({ request, me, approvals, rejection, result, onApprove, onReject
       return (
         <Seat
           place={name}
-          name={decision.person.id === me.id ? "You" : decision.person.name}
+          person={decision.person}
+          you={decision.person.id === me.id}
           text={
             <>
               Approved {formatTime(decision.at)}
@@ -359,9 +362,9 @@ function Review({ request, me, approvals, rejection, result, onApprove, onReject
     if (index !== counted.length) return <Seat place={name} text={rejection ? "Not asked" : "After the first person"} state="empty" />
     if (rejection)
       return (
-        <Seat place={name} name={rejection.person.id === me.id ? "You" : rejection.person.name} text={`Rejected ${formatTime(rejection.at)}`} state="rejected" />
+        <Seat place={name} person={rejection.person} you={rejection.person.id === me.id} text={`Rejected ${formatTime(rejection.at)}`} state="rejected" />
       )
-    return canAct ? <Seat place={name} name="You" text="Your turn" state="yours" /> : <Seat place={name} text="Waiting" state="empty" />
+    return canAct ? <Seat place={name} person={me} you text="Your turn" state="yours" /> : <Seat place={name} text="Waiting" state="empty" />
   }
 
   const quote = (decision: PersonDecision) =>
@@ -430,12 +433,13 @@ function Review({ request, me, approvals, rejection, result, onApprove, onReject
         )}
         {groups.map(({ title, points }) => (
           <section key={title} aria-label={title} className="border-t px-4 pt-3.5 @lg:px-5">
-            <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+            <h3 className="text-[0.8125rem] font-semibold">{title}</h3>
             <ul className="divide-y">
               {points.map((point) => (
                 <PointRow
                   key={point.id}
                   point={point}
+                  meId={me.id}
                   decisions={others}
                   mine={canAct && Object.hasOwn(checks, point.id) ? checks[point.id] : undefined}
                   onMineChange={

@@ -167,7 +167,8 @@ test("a rejection that was not saved can be tried again", async () => {
 })
 
 test("the first person can't approve twice, but can take it back", async () => {
-  const { onWithdraw } = setup({ me: ann, approvals: [approval(ann)] })
+  const { onWithdraw } = setup({ me: ann, approvals: [approval(ann, { amount: { result: "right" } })] })
+  shows("You checked this, but didn’t say how")
   missing("Pay")
   missing(/^I checked/)
   shows("The second approval has to come from someone else.")
