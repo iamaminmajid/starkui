@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 
-import { ApprovalBar } from "@/registry/default/components/approval-bar"
+import { ApprovalBar, type ApprovalStatus } from "@/registry/default/components/approval-bar"
 import { SourceList, SourcesProvider } from "@/registry/default/components/sources"
 import { DatedAnswer, StaleSources, StaleSourcesProvider, type StaleSourceAction } from "@/registry/default/components/stale-sources"
 import { reviewSources, type AcceptedSources, type DatedSource, type LatestLook } from "@/registry/default/lib/source-freshness"
@@ -9,9 +9,11 @@ import { reviewSources, type AcceptedSources, type DatedSource, type LatestLook 
 const now = new Date("2026-12-26T10:12:00Z")
 const readAt = "2026-12-22T09:41:00Z"
 
-type DemoState = { sources: DatedSource[]; price: string; total: string; accepted: AcceptedSources; handled?: "done" | "rejected" }
+export const quoteRun = { id: "oslo-quote", title: "Ship 24 lamps to Oslo", detail: "Sales, 22 December" }
 
-export const startOldAnswer: DemoState = {
+export type OldAnswerState = { sources: DatedSource[]; price: string; total: string; accepted: AcceptedSources }
+
+export const startOldAnswer: OldAnswerState = {
   price: "€18.40",
   total: "€441.60",
   accepted: {},
@@ -74,12 +76,15 @@ const looks: [string, LatestLook][] = [
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 type OldAnswerDemoProps = {
-  state: DemoState
-  onStateChange: (change: (state: DemoState) => DemoState) => void
+  state: OldAnswerState
+  onStateChange: (change: (state: OldAnswerState) => OldAnswerState) => void
+  outcome?: "done" | "rejected"
+  onOutcome: (outcome: "done" | "rejected") => void
 }
 
-export function OldAnswerDemo({ state, onStateChange }: OldAnswerDemoProps) {
-  const { sources, price, total, accepted, handled } = state
+export function OldAnswerDemo({ state, onStateChange, outcome, onOutcome }: OldAnswerDemoProps) {
+  const { sources, price, total, accepted } = state
+  const [status, setStatus] = useState<ApprovalStatus>(outcome ?? "waiting")
   const [activeId, setActiveId] = useState<string | null>(null)
   const change = (id: string, next: Partial<DatedSource>) =>
     onStateChange((all) => ({ ...all, sources: all.sources.map((source) => (source.id === id ? { ...source, ...next } : source)) }))
@@ -133,6 +138,7 @@ export function OldAnswerDemo({ state, onStateChange }: OldAnswerDemoProps) {
         onAcceptedChange={(next) => onStateChange((all) => ({ ...all, accepted: next }))}
         onResolve={resolve}
         checking={next !== undefined}
+        locked={status !== "waiting"}
         now={now}
       >
         <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_19.75rem]">
@@ -154,10 +160,12 @@ export function OldAnswerDemo({ state, onStateChange }: OldAnswerDemoProps) {
                 warning={next ? "The sources are still being checked." : open > 0 ? `${open} ${open === 1 ? "source needs" : "sources need"} you first.` : undefined}
                 approveLabel="Send"
                 disabled={open > 0}
-                defaultStatus={handled}
+                defaultStatus={outcome}
+                onReject={() => onOutcome("rejected")}
                 onApprove={() => wait(1200)}
-                onStatusChange={(status) => {
-                  if (status === "done" || status === "rejected") onStateChange((all) => ({ ...all, handled: status }))
+                onStatusChange={(next) => {
+                  setStatus(next)
+                  if (next === "done") onOutcome("done")
                 }}
                 className="mx-auto max-w-161"
               />

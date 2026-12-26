@@ -186,3 +186,10 @@ test("lists the sources that still say the same, also when other parts changed",
   press(/1 source still says what the agent read/)
   expect(within(screen.getByRole("region", { name: /still say the same/ })).getByText(/Other parts of it changed/)).toBeTruthy()
 })
+
+test("locked keeps the warnings readable but takes the buttons away", () => {
+  render(<Setup sources={[changed]} onResolve={async () => {}} locked />)
+  expect(screen.getByText("Parts of this answer may be out of date")).toBeTruthy()
+  expect(document.querySelector("ins")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: /Update the answer|still right/ })).toBeNull()
+})

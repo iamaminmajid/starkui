@@ -38,6 +38,7 @@ import { InboxDemo } from "@/demo/inbox"
 import { IncidentDemo, incidentRun, startIncident } from "@/demo/incident"
 import { MemoryDemo } from "@/demo/memory"
 import { NumbersDemo, numbersRun } from "@/demo/numbers"
+import { OldAnswerDemo, quoteRun, startOldAnswer } from "@/demo/old-answer"
 import { groups, startRules } from "@/demo/permissions"
 import { isPlanWorking, PlanDemo, planRun, planStart } from "@/demo/plan"
 import { ProfileDemo } from "@/demo/profile"
@@ -66,7 +67,7 @@ const outcomeItems = {
   rejected: { detail: "Rejected", status: "stopped" },
 } as const
 
-const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun, accessRun, spendingRun, dontKnowRun, priceRun]
+const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, teamRun, collisionRun, returnRun, claimsRun, numbersRun, incidentRun, planRun, accessRun, spendingRun, dontKnowRun, priceRun, quoteRun]
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
@@ -107,6 +108,7 @@ export function App() {
   const [documentAnswers, setDocumentAnswers] = useState<DocumentAnswers>({})
   const [recordDecisions, setRecordDecisions] = useState<RecordDecisions>({})
   const [affectedDecisions, setAffectedDecisions] = useState<AffectedDecisions>({})
+  const [oldAnswer, setOldAnswer] = useState(startOldAnswer)
   const [handoffStatus, setHandoffStatus] = useState<HandoffStatus>()
   const [handoffAnswers, setHandoffAnswers] = useState<HandoffAnswers>()
   const [collisionDecision, setCollisionDecision] = useState<CollisionDecision>()
@@ -139,7 +141,7 @@ export function App() {
   const [savedRules, setSavedRules] = useState(startRules)
   const [rules, setRules] = useState(startRules)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
-  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request, the box suppliers, the unanswered question or the Team price are open. Those have their own views.
+  // Empty while the invoice, the customer update, the question, the handoff, the team, the collision, the return request, the help page, the December numbers, the incident, the plan, the access request, the box suppliers, the unanswered question, the Team price or the Oslo quote are open. Those have their own views.
   const run = runs.find((item) => item.id === currentId)
   const open = allRuns.filter((item) => !outcomes[item.id])
   const handled = allRuns.filter((item) => outcomes[item.id])
@@ -249,6 +251,7 @@ export function App() {
                 if (currentId === documentRun.id) setDocumentAnswers({})
                 if (currentId === customerUpdate.id) setRecordDecisions({})
                 if (currentId === priceRun.id) setAffectedDecisions({})
+                if (currentId === quoteRun.id) setOldAnswer(startOldAnswer)
                 if (currentId === teamRun.id) setTeamChecks([])
                 if (currentId === collisionRun.id) setCollisionDecision(undefined)
                 if (currentId === returnRun.id) setDocumentChoice(noChoice)
@@ -500,6 +503,14 @@ export function App() {
             outcome={outcomes[priceRun.id]}
             onOutcome={setOutcome}
             onApprove={() => wait(1200)}
+          />
+        ) : currentId === quoteRun.id ? (
+          <OldAnswerDemo
+            key={replays}
+            state={oldAnswer}
+            onStateChange={setOldAnswer}
+            outcome={outcomes[quoteRun.id]}
+            onOutcome={setOutcome}
           />
         ) : currentId === customerUpdate.id ? (
           <CustomerUpdate

@@ -33,6 +33,7 @@ type StaleSourcesContextValue = {
   onAcceptedChange: (accepted: AcceptedSources) => void
   onResolve?: (source: DatedSource, action: StaleSourceAction) => Promise<string | void>
   checking: boolean
+  locked: boolean
   now: Date
   timeZone?: string
   openId: string | null
@@ -64,6 +65,8 @@ export type StaleSourcesProviderProps = {
   onResolve?: (source: DatedSource, action: StaleSourceAction) => Promise<string | void>
   /** True while your app looks at the sources again. Each one appears once its `latest` is there. */
   checking?: boolean
+  /** Stops changes, for example once the answer was sent. The warnings stay readable. */
+  locked?: boolean
   /** The time used for ages. Defaults to when the component first showed. */
   now?: Date
   timeZone?: string
@@ -76,6 +79,7 @@ export function StaleSourcesProvider({
   onAcceptedChange,
   onResolve,
   checking = false,
+  locked = false,
   now,
   timeZone,
   children,
@@ -95,7 +99,7 @@ export function StaleSourcesProvider({
 
   return (
     <StaleSourcesContext
-      value={{ sources, accepted, onAcceptedChange, onResolve, checking, now: time, timeZone, openId, setOpenId: setPicked, baseId }}
+      value={{ sources, accepted, onAcceptedChange, onResolve, checking, locked, now: time, timeZone, openId, setOpenId: setPicked, baseId }}
     >
       {children}
     </StaleSourcesContext>
@@ -338,7 +342,7 @@ type RowProps = {
 }
 
 function Row({ source, onHandled }: RowProps) {
-  const { accepted, onAcceptedChange, onResolve, now, openId, setOpenId, baseId } = useStaleSources()
+  const { accepted, onAcceptedChange, onResolve, locked, now, openId, setOpenId, baseId } = useStaleSources()
   const [busy, setBusy] = React.useState(false)
   const [message, setMessage] = React.useState<string>()
   const reasons = staleReasons(source, now)
@@ -421,49 +425,51 @@ function Row({ source, onHandled }: RowProps) {
                 {message}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-2">
-              {kept ? (
-                <button
-                  type="button"
-                  aria-label={`Undo: ${source.title}`}
-                  onClick={() => {
-                    setOpenId(source.id)
-                    onAcceptedChange(undoAccept(accepted, source.id))
-                    onHandled()
-                  }}
-                  className={cn(button, "border bg-background shadow-xs hover:bg-muted dark:bg-foreground/5 dark:hover:bg-foreground/10")}
-                >
-                  Undo
-                </button>
-              ) : (
-                <>
-                  {onResolve && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      aria-label={`${fix.label}: ${source.title}`}
-                      onClick={() => void resolve()}
-                      className={cn(button, "bg-primary text-primary-foreground hover:opacity-90")}
-                    >
-                      {fix.label}
-                    </button>
-                  )}
+            {!locked && (
+              <div className="flex flex-wrap items-center gap-2">
+                {kept ? (
                   <button
                     type="button"
-                    disabled={busy}
-                    aria-label={`The answer is still right: ${source.title}`}
+                    aria-label={`Undo: ${source.title}`}
                     onClick={() => {
-                      setOpenId(undefined)
-                      onAcceptedChange(acceptSource(accepted, source, now))
+                      setOpenId(source.id)
+                      onAcceptedChange(undoAccept(accepted, source.id))
                       onHandled()
                     }}
                     className={cn(button, "border bg-background shadow-xs hover:bg-muted dark:bg-foreground/5 dark:hover:bg-foreground/10")}
                   >
-                    The answer is still right
+                    Undo
                   </button>
-                </>
-              )}
-            </div>
+                ) : (
+                  <>
+                    {onResolve && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={`${fix.label}: ${source.title}`}
+                        onClick={() => void resolve()}
+                        className={cn(button, "bg-primary text-primary-foreground hover:opacity-90")}
+                      >
+                        {fix.label}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`The answer is still right: ${source.title}`}
+                      onClick={() => {
+                        setOpenId(undefined)
+                        onAcceptedChange(acceptSource(accepted, source, now))
+                        onHandled()
+                      }}
+                      className={cn(button, "border bg-background shadow-xs hover:bg-muted dark:bg-foreground/5 dark:hover:bg-foreground/10")}
+                    >
+                      The answer is still right
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -541,7 +547,7 @@ export function StaleSources({ className, ...props }: StaleSourcesProps) {
       data-slot="stale-sources"
       data-status={checking ? "checking" : open > 0 || sources.length === 0 ? "open" : "done"}
       className={cn(
-        "animate-agent-in overflow-clip rounded-2xl border bg-card text-sm text-card-foreground shadow-xs motion-reduce:animate-none",
+        "relative animate-agent-in overflow-clip rounded-2xl border bg-card text-sm text-card-foreground shadow-xs motion-reduce:animate-none",
         className
       )}
       {...props}

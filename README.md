@@ -15,7 +15,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, number traces, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, plan reviews, dry runs, who an action affects, tool calls, agent teams, context trails, disagreeing agents, conflicting sources, collisions, questions, handoffs, drafts, documents, record changes, permissions, access requests, the agent profile, the agent board, the task queue, the away recap, run history, decision receipts, incidents, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, claim checks, stale sources, number traces, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo |
 | `npm run registry` | Rebuilds the installable files in `public/r` |
 
@@ -31,6 +31,7 @@ Open http://localhost:5173. The demo is built only from the components below, wi
 | `sources` | Source tags and the list with the exact passages |
 | `dont-know` | The AI has no answer: what it searched, what is missing and who might know |
 | `claim-check` | Every claim in an AI-written text, marked as backed up, contradicted or not checked |
+| `stale-sources` | An answer that relies on something old, or on something that changed since: what is different and what it affects |
 | `number-trace` | Any number in an answer: the calculation, the rows behind it, and whether it is right |
 | `draft-review` | Reading and changing what the agent wants to send, before approving |
 | `document-check` | Checking what the agent read in an invoice or contract, next to where it read it |
@@ -198,6 +199,51 @@ const [page, setPage] = useState({ text, claims })
 - `onChange` returns the text **and** the claims. Store both, and take the person's name from your server's login.
 - Set `checking` while claims are still coming in. If the check breaks off, set it to `false`: the rest then shows as not checked.
 - Before publishing, check on the server that `readClaims(page, { sources, sourceTexts }).open` is empty.
+
+## Stale sources
+
+For an answer that is read again later, or that relies on something old. Every claim with such a source gets a flag, and a card shows what changed. Installs two files: the screen, and `lib/source-freshness.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+const [accepted, setAccepted] = useState<AcceptedSources>({})
+
+<SourcesProvider sources={sources}>
+  <StaleSourcesProvider
+    sources={[
+      {
+        id: "prices", // the same id as in `sources`
+        title: "Price list",
+        passage: "Up to 15 kg: €18.40 each.",
+        readAt: "2026-12-22T09:41:00Z",
+        updatedAt: "2026-10-01",
+        goodForDays: 365,
+        latest: { status: "changed", at: "2026-12-26T10:11:00Z", changedAt: "2026-12-24T07:00:00Z", passage: "Up to 15 kg: €21.90 each." },
+        usedFor: [{ text: "Each parcel costs €18.40.", wouldSay: "Each parcel costs €21.90." }],
+      },
+    ]}
+    accepted={accepted}
+    onAcceptedChange={setAccepted}
+    onResolve={(source, action) => fixAnswer(source.id, action)}
+  >
+    <DatedAnswer text="Each parcel costs €18.40. [[prices]]" />
+    <StaleSources />
+  </StaleSourcesProvider>
+</SourcesProvider>
+```
+
+```ts
+// On the server, before acting on the answer.
+const { open } = reviewSources(sources, accepted, new Date())
+```
+
+- **It doesn't look for changes itself.** Your app opens each source again and puts the result in `latest`. Set `checking` while that runs.
+- Without a look after `readAt`, a source shows as "Changes not known". It is never shown as fine.
+- A new version only gives a warning if the words in `passage` are different, or if you leave out the new `passage`. A new exception somewhere else in the document isn't noticed.
+- **Age only gives a warning with `goodForDays`.** You decide how long each kind of source can be trusted. If its date is missing then, it shows as "No date".
+- "The answer is still right" only counts for what the person saw. If the source or the sentences change again, the warning comes back.
+- `onResolve` gets `"update"`, `"replace"` or `"recheck"`. Change the sources and the answer before it resolves. If it didn't help, return a sentence that says why.
+- `wouldSay` is the agent's suggestion. The answer only changes when your app changes it.
+- Set `locked` once the answer was sent, or it can still be changed.
 
 ## Number trace
 

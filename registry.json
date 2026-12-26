@@ -207,6 +207,18 @@
       ]
     },
     {
+      "name": "stale-sources",
+      "type": "registry:component",
+      "title": "Stale Sources",
+      "description": "Warns when an answer relies on something old, or on something that changed after the agent read it.",
+      "dependencies": ["diff", "lucide-react", "react-markdown"],
+      "registryDependencies": ["@agent-ui/tokens", "@agent-ui/sources", "@agent-ui/streaming-answer"],
+      "files": [
+        { "path": "registry/default/components/stale-sources.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/source-freshness.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "number-trace",
       "type": "registry:component",
       "title": "Number Trace",
