@@ -770,6 +770,18 @@
       ]
     },
     {
+      "name": "in-view",
+      "type": "registry:component",
+      "title": "In View",
+      "description": "Everything an agent had in view at each step, drawn to scale. Shows what came in, was shortened or dropped out, and what was gone when it answered.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/in-view.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/in-view.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "call-review",
       "type": "registry:component",
       "title": "Call Review",

@@ -17,7 +17,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 
 | Command | What it does |
 |---|---|
-| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, photo checks, record changes, permissions, the autonomy setting, how sure an agent is against how often it is right, access requests, the agent profile, the agent board, request sorting, the agent map, the fleet overview, live lanes, the agent org chart, the task queue, the away recap, run history, run timelines, screen replays, call reviews, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, live tables, shared documents, the “I don’t know” answer and the streaming answer |
+| `npm test` | Tests approvals, the approval inbox, two-person approvals, plan reviews, plans compared with reality, dry runs, who an action affects, tool calls, agent teams, context trails, agent votes, disagreeing agents, compared attempts, conflicting sources, collisions, questions, handoffs, drafts, documents, photo checks, record changes, permissions, the autonomy setting, how sure an agent is against how often it is right, access requests, the agent profile, the agent board, request sorting, the agent map, the fleet overview, live lanes, the agent org chart, the task queue, the away recap, run history, run timelines, screen replays, what an agent had in view, call reviews, decision receipts, incidents, mistake traces, run controls, spending limits, steering, checkpoints, the undo log, test results, spot checks, corrections, memories, assumptions, claim checks, evidence maps, changes of mind, stale sources, number traces, live tables, shared documents, the “I don’t know” answer and the streaming answer |
 | `npm run build` | Builds the registry, checks types, builds the demo and the documentation |
 | `npm run registry` | Rebuilds the installable files in `public/r`, and fails if one is missing a file, a package or another component |
 
@@ -79,6 +79,7 @@ The documentation is at http://localhost:5173/docs/ while `npm run dev` runs. It
 | `mistake-trace` | A wrong answer followed back to the step it started in, and on to everything else that used it |
 | `run-timeline` | One run on a time axis: what ran at the same time, what was slow, what failed and what it cost |
 | `screen-replay` | A recording of the agent’s screen: every click and keystroke, the moments worth checking, and where nothing was recorded |
+| `in-view` | Everything the agent had in view at each step, drawn to scale, and what was gone when it answered |
 | `call-review` | A phone call of a voice agent: who spoke when, what it promised or got wrong, where it talked over the person, and what nobody could hear |
 | `run-controls` | Pausing, stopping or retrying a run from a step, next to what it already did for good |
 | `spending-limit` | What a run has cost so far, and a pause before the step that could take it over the limit |
@@ -1926,6 +1927,42 @@ For looking back at what an agent did on a screen: where it clicked, what it typ
 - `check` marks a moment worth a look, such as sending a form. `doubt` is what the agent could not verify.
 - Waiting is skipped in about a second, and the player says how much. A gap is never skipped without being shown.
 - `openAt` opens it at a step, such as from a run history. `autoPlay` does nothing for people who asked for less motion.
+
+## What it had in view
+
+For finding out why an answer missed something. An AI model can only hold so much at once, so in a long run early things are shortened or dropped. For what an agent remembers between runs use memory review, and for what an answer rests on use sources. Installs two files: the view, and `lib/in-view.ts` with the rules. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<InView
+  title="Offer for Nordhafen Clinic"
+  limit={200000}
+  items={[
+    { id: "no-price", kind: "instruction", name: "Leave the price out of the email", from: "Lena", text: "Leave the price out of the email." },
+    { id: "tender", kind: "file", name: "Tender from the clinic" },
+  ]}
+  steps={[
+    { id: "read", label: "Read the tender", inView: [{ id: "no-price", size: 24 }, { id: "tender", size: 68200 }] },
+    {
+      id: "email",
+      label: "Wrote the email",
+      answer: true,
+      inView: [{ id: "tender", size: 21400, shortened: true, text: "Section 4: deliveries before 6:30." }],
+      removed: [{ id: "no-price", reason: "To make room for the stock." }],
+    },
+  ]}
+  kept={kept}
+  onKeptChange={setKept}
+/>
+```
+
+- **In view doesn’t mean used.** It shows what the agent could read. Nothing here can tell if it did, and the component says so.
+- **Send what the model was really sent.** Save the list for each step on your server at the time. If you don’t have it, leave out `inView`: the step then shows as not recorded, and a change around it is dated to a range of steps.
+- Set `answer: true` on every step where the agent answered or did something for good. Only those are checked for missing things.
+- Instructions count as important. Set `matters` to change that for any item. An important item that is in no step at all is reported as never in view.
+- Sizes come from your app, in the same unit as `limit`. Set `estimated` on guesses, so they show with a ~. Pass `used` with the counted total if your model reports one: what the items don’t explain then shows as a part nobody named.
+- If a counted item gets smaller, it shows as shortened, even if you didn’t say so. An estimate is not enough for that.
+- `into` names the summary that replaced an item. An instruction that is only in a summary still counts as missed, because the summary may leave it out. The person can read both.
+- `onKeptChange` only tells your app what to keep. Your app has to put it in the next step. Once that step is there, the component says if it was kept.
 
 ## Call review
 

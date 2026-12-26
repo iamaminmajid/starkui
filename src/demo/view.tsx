@@ -6,14 +6,14 @@ import type { ItemInView, KeptItem, ViewItem, ViewStep } from "@/registry/defaul
 
 const items: ViewItem[] = [
   { id: "rules", kind: "instruction", name: "How Tally writes offers", from: "Tally", text: "Write in plain English. Quote prices in euros without tax. Name the person who signs." },
-  { id: "no-price", kind: "instruction", name: "Leave the price out of the email", from: "Ida", text: "Leave the price out of the email. Jonas wants to tell them himself on Tuesday." },
-  { id: "ask", kind: "message", name: "Write the offer for Nordhafen Clinic", from: "Ida", text: "Write the offer for Nordhafen Clinic, and an email to go with it. They want 1,200 cups a day from March." },
+  { id: "no-price", kind: "instruction", name: "Leave the price out of the email", from: "Lena", text: "Leave the price out of the email. Jonas wants to tell them himself on Tuesday." },
+  { id: "ask", kind: "message", name: "Write the offer for Nordhafen Clinic", from: "Lena", text: "Write the offer for Nordhafen Clinic, and an email to go with it. They want 1,200 cups a day from March." },
   { id: "pays", kind: "memory", name: "Nordhafen pays within 60 days", text: "Nordhafen Clinic pays invoices within 60 days, not 30." },
   { id: "tender", kind: "file", name: "Tender from the clinic", from: "nordhafen-tender.pdf", text: "48 pages. Section 4: deliveries before 6:30. Section 9: cups must be compostable at home." },
   { id: "orders", kind: "tool", name: "Orders from other clinics", from: "Order search", text: "214 orders from 6 clinics since January." },
   { id: "outline", kind: "message", name: "Outline of the offer", from: "the agent" },
   { id: "prices", kind: "file", name: "Price list 2027", from: "prices-2027.xlsx", text: "Cup, 300 ml, compostable: €0.11 from 25,000 a month." },
-  { id: "summary", kind: "memory", name: "Summary of the talk so far", from: "the agent", text: "Ida wants an offer and an email for Nordhafen Clinic, 1,200 cups a day from March. The outline is approved. Jonas talks to them on Tuesday." },
+  { id: "summary", kind: "memory", name: "Summary of the talk so far", from: "the agent", text: "Lena wants an offer and an email for Nordhafen Clinic, 1,200 cups a day from March. The outline is approved. Jonas talks to them on Tuesday." },
   { id: "stock", kind: "tool", name: "Stock until March", from: "Warehouse", text: "Compostable cups, 300 ml: 90,000 in stock, 160,000 ordered." },
 ]
 
@@ -31,7 +31,7 @@ const steps: ViewStep[] = [
   { id: "task", label: "Got the task", inView: start },
   { id: "tender", label: "Read the tender", inView: [...start, tender] },
   { id: "orders", label: "Looked up other clinics", inView: [...start, tender, orders] },
-  { id: "outline", label: "Sent Ida an outline", answer: true, inView: [...start, tender, orders] },
+  { id: "outline", label: "Sent Lena an outline", answer: true, inView: [...start, tender, orders] },
   { id: "prices", label: "Read the price list", inView: [...start, tender, orders, outline, { id: "prices", size: 46500 }] },
   { id: "retry", label: "Tried the warehouse again" },
   {
@@ -70,7 +70,7 @@ const steps: ViewStep[] = [
 
 const wholeSizes: Record<string, number> = { "no-price": 24, ask: 41, pays: 18, tender: 68200, orders: 31000, outline: 5200 }
 
-/** A made-up run that writes an offer. Ida's instruction drops out before the email is written. */
+/** A made-up run that writes an offer. Lena's instruction drops out before the email is written. */
 export function InViewDemo({ className }: { className?: string }) {
   const [kept, setKept] = useState<KeptItem[]>([])
   const [extra, setExtra] = useState<ViewStep | null>(null)
