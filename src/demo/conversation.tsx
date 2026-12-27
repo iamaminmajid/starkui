@@ -5,13 +5,15 @@ import { AgentSteps, type AgentStep } from "@/registry/default/components/agent-
 import { Conversation } from "@/registry/default/components/conversation"
 import { AttachButton, AttachmentRow, FileAttachments } from "@/registry/default/components/file-attachments"
 import { ModelPicker } from "@/registry/default/components/model-picker"
-import { PromptBox } from "@/registry/default/components/prompt-box"
+import { PromptBox, type PromptBoxHandle } from "@/registry/default/components/prompt-box"
 import { SourceList, SourcesProvider, type Source } from "@/registry/default/components/sources"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
+import { FollowUpPrompts, SuggestedPrompts } from "@/registry/default/components/suggested-prompts"
 import { isAnswering, parentOf, readThread, type AnswerStatus, type ConversationMessage, type ShownVersions } from "@/registry/default/lib/conversation"
 import { describeAttachment, describeWaiting, keepProgress, type Attachment } from "@/registry/default/lib/file-attachments"
 import type { ModelChoice } from "@/registry/default/lib/model-picker"
 import { draftToText, newDraft, type PromptDraft } from "@/registry/default/lib/prompt-draft"
+import type { PromptBlank, SuggestedPrompt } from "@/registry/default/lib/suggested-prompts"
 import { demoLevels, demoModels } from "@/demo/models"
 import { demoRules, usePlayedFiles } from "@/demo/play-files"
 
@@ -39,10 +41,31 @@ const start: ChatMessage[] = [
 
 type Script = { text: string; steps?: Omit<AgentStep, "status">[]; sources?: Source[]; stopsAt?: number; status?: AnswerStatus; reason?: string }
 
-const suggestions = ["Compare our three jars", "Write that as a short email", "Is it in stock in Bremen?"]
+const compare: SuggestedPrompt = { id: "compare", text: "Compare our three jars", looksAt: ["product data", "prices of today"] }
+
+const firstIdeas: SuggestedPrompt[] = [
+  compare,
+  { id: "first-stock", text: "Is the 3-litre jar in stock in [shop]?", looksAt: ["the warehouse system"] },
+  { id: "reviews", text: "What do people say about the clip lid?", looksAt: ["reviews in the web shop"], missing: { text: "It can’t read the reviews yet.", blocks: true } },
+]
+
+const followUps: SuggestedPrompt[] = [
+  { id: "email", text: "Write that as a short email", looksAt: ["this answer"] },
+  { id: "stock", text: "Is it in stock in [shop]?", looksAt: ["the warehouse system"] },
+  compare,
+]
+
+const blanks: Record<string, PromptBlank> = {
+  shop: { options: [{ id: "bremen", label: "Bremen" }, { id: "graz", label: "Graz" }, { id: "linz", label: "Linz" }] },
+}
+
+const inStock = (shop: string, jars: number, note: string): Script => ({
+  text: `Yes. ${shop} has **${jars} of the 3-litre jars**, ${note}.`,
+  steps: [{ id: "stock", label: "Asked the warehouse system", detail: `${jars} jars`, seconds: 3 }],
+})
 
 const scripts: Record<string, Script[]> = {
-  [suggestions[0]!]: [
+  "Compare our three jars": [
     {
       text: "Here are the three we sell:\n\n| Jar | Lid | Flour | Price |\n|---|---|---|---|\n| 1 litre | Bamboo | 600 g | €9.50 |\n| 2 litres | Beech | 1.2 kg | €12.90 |\n| 3 litres | Clip, with a seal | 1.8 kg | €16.40 |\n\nThe **clip lid** is the only one with a seal. The two wooden lids keep dust out, but not moisture, so flour can clump in a damp kitchen.\n\nFor someone who bakes every week, the 3-litre jar is worth the extra €3.50. For sugar or pasta, the 2-litre one is enough.",
       stopsAt: 330,
@@ -50,15 +73,20 @@ const scripts: Record<string, Script[]> = {
       reason: "It reached the length limit.",
     },
   ],
-  [suggestions[1]!]: [
+  "Write that as a short email": [
     { text: "Hello Ida,\n\nfor a 2 kg bag of flour I’d take our 3-litre jar with the clip lid. It holds about 1.8 kg, and its seal keeps the flour dry. It costs €16.40.\n\nKind regards,\nLea" },
     { text: "Hello Ida,\n\ntake the 3-litre jar with the clip lid. It fits most of a 2 kg bag and keeps it dry.\n\nLea" },
   ],
-  [suggestions[2]!]: [
+  Bremen: [
     { text: "", steps: [{ id: "stock", label: "Asked the warehouse system", detail: "no answer after 3 tries", seconds: 12 }], status: "failed", reason: "The warehouse system did not respond." },
-    { text: "Yes. Bremen has **23 of the 3-litre jars**, enough for about two weeks.", steps: [{ id: "stock", label: "Asked the warehouse system", detail: "23 jars", seconds: 3 }] },
+    inStock("Bremen", 23, "enough for about two weeks"),
   ],
+  Graz: [inStock("Graz", 4, "so there may be none left by Friday")],
+  Linz: [inStock("Linz", 11, "enough for about a week")],
 }
+
+/** The demo's answers to the suggestions. Questions about stock are found by their shop. */
+const scriptsFor = (question = "") => scripts[question] ?? scripts[/in stock in (\w+)\?$/.exec(question)?.[1] ?? ""] ?? fallback
 
 const fallback: Script[] = [
   { text: "This demo has no model behind it, so I can’t answer that. Your message, its versions and this answer still behave like real ones: try editing it, or ask me to answer again." },
@@ -122,7 +150,7 @@ function useDemoChat() {
   }
 
   const answer = async (questionId: string | null, question: string, attempt: number) => {
-    const list = scripts[question] ?? fallback
+    const list = scriptsFor(question)
     const script = list[Math.min(attempt, list.length - 1)]!
     const id = crypto.randomUUID()
     running.current = id
@@ -154,7 +182,7 @@ function useDemoChat() {
 
   const goOn = (message: ChatMessage) => {
     const question = messages.find((item) => item.id === parentOf(messages, message.id))
-    const script = (scripts[question?.text ?? ""] ?? fallback).find((item) => item.text.startsWith(message.text))
+    const script = scriptsFor(question?.text).find((item) => item.text.startsWith(message.text))
     if (!script) throw new Error("Nothing to continue.")
     running.current = message.id
     void write(message.id, script, message.text.length)
@@ -183,6 +211,11 @@ export function ConversationDemo({ className }: { className?: string }) {
   const { messages, shown, setShown, ask, retry, goOn, stop, change, reset } = useDemoChat()
   const thread = readThread(messages, shown)
   const last = thread.at(-1)?.message
+  const box = useRef<PromptBoxHandle>(null)
+  const [dismissedAt, setDismissedAt] = useState<string>()
+  const [hidden, setHidden] = useState<string[]>([])
+  const asked = thread.map((item) => item.message.text)
+  const next = last?.from === "ai" && (last.status ?? "done") === "done" && last.id !== dismissedAt ? followUps.filter((item) => !asked.includes(item.text)).slice(0, 2) : []
   const busy = isAnswering(last)
   const rate = useCallback((message: ChatMessage, rating: ChatMessage["rating"]) => change(message.id, () => ({ rating })), [])
 
@@ -207,17 +240,26 @@ export function ConversationDemo({ className }: { className?: string }) {
       onContinue={goOn}
       onStop={stop}
       onRate={rate}
-      empty={<p className="text-muted-foreground">Ask something, or pick one of the questions below.</p>}
+      empty={
+        <SuggestedPrompts
+          prompts={firstIdeas}
+          blanks={blanks}
+          hiddenIds={hidden}
+          onHiddenChange={setHidden}
+          onPick={({ text }) => {
+            setDraft((now) => ({ ...now, ...newDraft(text), attachments: now.attachments }))
+            box.current?.focus()
+          }}
+        />
+      }
       prompt={
         <>
           <div className="mb-2 flex gap-1.5 max-md:-mx-2.5 max-md:overflow-x-auto max-md:px-2.5 max-md:py-0.5 md:flex-wrap">
-            {suggestions.map((suggestion) => (
-              <button key={suggestion} type="button" disabled={busy} onClick={() => ask(suggestion, last?.id ?? null)} className={chip}>
-                {suggestion}
-              </button>
-            ))}
-            <button type="button" onClick={() => (long ? open(start, false) : open(longHistory(), true))} className={`${chip} sm:ml-auto`}>
-              {long ? "Back to the short one" : "Open one with 400 messages"}
+            <button type="button" onClick={() => open([], false)} className={chip}>
+              Start a new one
+            </button>
+            <button type="button" onClick={() => (long || messages.length === 0 ? open(start, false) : open(longHistory(), true))} className={chip}>
+              {long || messages.length === 0 ? "Back to the short one" : "Open one with 400 messages"}
             </button>
           </div>
           <FileAttachments files={draft.attachments} {...handlers} rules={demoRules} className="rounded-2xl">
@@ -232,6 +274,23 @@ export function ConversationDemo({ className }: { className?: string }) {
               holdQueue={last?.from === "ai" && last.status !== undefined && last.status !== "done"}
               onSend={(message) => ask(withFiles(message), last?.id ?? null)}
               placeholder="Ask something"
+              handle={box}
+              suggestions={
+                next.length > 0 && (
+                  <FollowUpPrompts
+                    prompts={next}
+                    blanks={blanks}
+                    onPick={({ text }) => {
+                      ask(text, last?.id ?? null)
+                      box.current?.focus()
+                    }}
+                    onDismiss={() => {
+                      setDismissedAt(last?.id)
+                      box.current?.focus()
+                    }}
+                  />
+                )
+              }
               modelPicker={
                 <ModelPicker models={demoModels} levels={demoLevels} value={model} onValueChange={setModel} formatCost={(cost) => `€${cost.toFixed(2)}`} basis="Cost for 100 answers" />
               }

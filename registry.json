@@ -146,6 +146,18 @@
       ]
     },
     {
+      "name": "suggested-prompts",
+      "type": "registry:component",
+      "title": "Suggested Prompts",
+      "description": "Ideas for what to ask an AI. Each one says what it will look at and what is missing, and can have blanks to fill in. With small follow-up questions for after an answer.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/suggested-prompts.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/suggested-prompts.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "file-attachments",
       "type": "registry:component",
       "title": "File Attachments",
