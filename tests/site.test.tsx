@@ -46,6 +46,7 @@ test("the front page links to every component and says how many there are", asyn
   await act(async () => void render(<FrontPage />))
   for (const item of ordered) expect(document.querySelector(`a[href="${pathTo(`components/${item.name}`)}"]`), item.name).not.toBeNull()
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`A whole AI product. In ${ordered.length} free parts.`)
+  expect(screen.getByLabelText("Install command").textContent).toBe(installCommand("npm", "all"))
 })
 
 test("the license is in the repository, in package.json and one click away", async () => {

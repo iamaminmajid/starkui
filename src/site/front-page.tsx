@@ -45,10 +45,10 @@ function Header() {
 }
 
 function Install() {
-  const command = installCommand("npm", "approval-bar")
+  const command = installCommand("npm", "all")
   return (
     <div className="flex min-w-0 items-center rounded-xl border bg-background py-1 pr-1 pl-4 shadow-xs">
-      <code tabIndex={0} aria-label="Install command" className="min-w-0 flex-1 overflow-x-auto font-mono text-[0.8125rem] whitespace-nowrap outline-ring [scrollbar-width:none]">
+      <code tabIndex={0} aria-label="Install command" className="min-w-0 flex-1 overflow-x-auto font-mono text-[0.8125rem] outline-ring max-sm:py-1.5 sm:whitespace-nowrap [scrollbar-width:none]">
         {command}
       </code>
       <CopyButton text={command} label="Copy the install command" />
