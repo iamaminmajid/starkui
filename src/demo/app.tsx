@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Network, NotebookPen, Orbit, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, ChevronsUpDown, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Network, NotebookPen, Orbit, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -46,6 +46,7 @@ import { MapDemo } from "@/demo/map"
 import { OrgDemo } from "@/demo/org"
 import { MemoryDemo } from "@/demo/memory"
 import { MindDemo } from "@/demo/mind"
+import { ModelsDemo } from "@/demo/models"
 import { MistakeDemo } from "@/demo/mistake"
 import { NumbersDemo, numbersRun } from "@/demo/numbers"
 import { OldAnswerDemo, quoteRun, startOldAnswer } from "@/demo/old-answer"
@@ -96,6 +97,7 @@ const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, 
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
+  models: { label: "Model picker", title: "Choose a model", component: "Model Picker", icon: ChevronsUpDown },
   recap: { label: "Away recap", title: "While you were away", component: "Away Recap", icon: CalendarClock },
   inbox: { label: "Approvals", title: "Waiting for your approval", component: "Approval Inbox", icon: Inbox },
   board: { label: "Agent board", title: "Agents running now", component: "Agent Board", icon: Activity },
@@ -142,6 +144,7 @@ const pages = {
 type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
+  { label: "Everyday parts", ids: ["models"] },
   { label: "Right now", ids: ["recap", "inbox", "board", "fleet", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "search", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "replay", "view", "call", "receipt", "mistake", "checkpoints", "undo"] },
@@ -596,6 +599,10 @@ export function App() {
         ) : page === "sureness" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <SurenessDemo saved={reviewLine} onSaved={setReviewLine} className="mx-auto max-w-180" />
+          </main>
+        ) : page === "models" ? (
+          <main className="min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6">
+            <ModelsDemo className="mx-auto max-w-180" />
           </main>
         ) : page === "autonomy" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">

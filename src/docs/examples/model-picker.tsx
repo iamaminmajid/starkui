@@ -1,4 +1,4 @@
-// docs: answers | Model picker
+// docs: basics | Model picker
 import { useState } from "react"
 
 import { ModelPicker } from "@/registry/default/components/model-picker"

@@ -112,10 +112,10 @@ export function findModels(models: PickerModel[], { search = "", goodAt, sort, w
   return found.toSorted((a, b) => number(a) - number(b))
 }
 
-/** "2.4 s", "38 s" or "1 min 20 s". */
+/** "2.4s", "38s" or "1 min 20s". */
 export function formatSeconds(seconds: number): string {
-  if (seconds < 9.95) return `${Number(seconds.toFixed(1))} s`
+  if (seconds < 9.95) return `${Number(seconds.toFixed(1))}s`
   const whole = Math.round(seconds)
-  if (whole < 60) return `${whole} s`
-  return `${Math.floor(whole / 60)} min${whole % 60 ? ` ${whole % 60} s` : ""}`
+  if (whole < 60) return `${whole}s`
+  return `${Math.floor(whole / 60)} min${whole % 60 ? ` ${whole % 60}s` : ""}`
 }

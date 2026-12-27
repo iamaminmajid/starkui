@@ -56,7 +56,7 @@ test("searches, filters and sorts with missing numbers last", () => {
 })
 
 test("writes seconds without odd carry-overs", () => {
-  expect([0.94, 9.96, 38, 59.7, 80, 120].map(formatSeconds)).toEqual(["0.9 s", "10 s", "38 s", "1 min", "1 min 20 s", "2 min"])
+  expect([0.94, 9.96, 38, 59.7, 80, 120].map(formatSeconds)).toEqual(["0.9s", "10s", "38s", "1 min", "1 min 20s", "2 min"])
 })
 
 const changed = vi.fn<(value: ModelChoice) => void>()
@@ -100,11 +100,11 @@ test("remembers the thinking level after a model without one", () => {
 test("changing how much it thinks keeps the list open and changes the numbers", () => {
   render(<Picker />)
   openList()
-  expect(option(/Hard problems/).textContent).toContain("14 s")
+  expect(option(/Hard problems/).textContent).toContain("14s")
   expect(screen.getByRole<HTMLInputElement>("radio", { name: "Off" }).disabled).toBe(true)
   fireEvent.click(screen.getByRole("radio", { name: "Long" }))
   expect(changed).toHaveBeenCalledWith({ model: "deep", thinking: "long" })
-  expect(option(/Hard problems/).textContent).toMatch(/40 s.*Not known/)
+  expect(option(/Hard problems/).textContent).toMatch(/40s.*Not known/)
   expect(trigger().textContent).toContain("Long")
 })
 
@@ -186,4 +186,16 @@ test("closes on a click outside", () => {
   openList()
   fireEvent.pointerDown(document.body)
   expect(screen.queryByRole("dialog")).toBeNull()
+})
+
+test("moves to the bottom when the window becomes as narrow as a phone", () => {
+  const width = window.innerWidth
+  render(<Picker />)
+  openList()
+  const panel = screen.getByRole("dialog")
+  expect(panel.style.bottom).toBe("auto")
+  window.innerWidth = 375
+  fireEvent(window, new Event("resize"))
+  expect([panel.style.top, panel.style.bottom]).toEqual(["auto", "8px"])
+  window.innerWidth = width
 })

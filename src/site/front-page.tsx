@@ -19,6 +19,7 @@ const Autonomy = lazy(async () => {
     },
   }
 })
+const Models = lazy(async () => ({ default: (await import("@/demo/models")).ModelsDemo }))
 const Timeline = lazy(async () => ({ default: (await import("@/demo/timeline")).TimelineDemo }))
 const Trail = lazy(async () => ({ default: (await import("@/demo/search-trail")).SearchTrailDemo }))
 const Draft = lazy(() => import("@/docs/examples/draft-review"))
@@ -28,6 +29,7 @@ const Replay = lazy(async () => ({ default: (await import("@/demo/replay")).Repl
 
 /** The component each group shows live. The height keeps the page steady while it loads. */
 const shown: Record<string, { name: string; content: ReactNode; height: number }> = {
+  basics: { name: "model-picker", content: <Models />, height: 200 },
   working: { name: "run-timeline", content: <Timeline />, height: 520 },
   together: { name: "fleet-overview", content: <Fleet />, height: 540 },
   answers: { name: "search-trail", content: <Trail />, height: 440 },
@@ -78,7 +80,7 @@ export function FrontPage() {
           </h1>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-7">
             <p className="max-w-140 text-base/6.5 text-muted-foreground sm:text-lg/7.5">
-  {site.name} is {ordered.length} free React components for what happens around the chat: agents at work, teams of agents, answers with
+              {site.name} is {ordered.length} free React components for AI products: everyday parts, agents at work, teams of agents, answers with
               sources, approvals, history and settings.
             </p>
             <div className="flex flex-wrap gap-2.5 text-sm font-medium">

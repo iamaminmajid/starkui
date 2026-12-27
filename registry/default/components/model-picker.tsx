@@ -118,7 +118,7 @@ function Row({ id, title, name, notes, active, selected, disabled, onPoint, onPi
       data-active={active || undefined}
       onPointerMove={active ? undefined : onPoint}
       onClick={disabled ? undefined : onPick}
-      className={cn("flex scroll-mt-12 scroll-mb-2 items-stretch gap-2 rounded-xl px-2.5 transition-colors", active && "bg-muted dark:bg-foreground/6", disabled ? "cursor-default" : "cursor-pointer")}
+      className={cn("relative flex scroll-mt-12 scroll-mb-2 items-stretch gap-2 rounded-xl px-2.5 transition-colors", active && "bg-muted dark:bg-foreground/6", disabled ? "cursor-default" : "cursor-pointer")}
     >
       <span aria-hidden className="w-4 shrink-0 pt-2.5">{selected && <Check className="size-4" />}</span>
       <span className="min-w-0 flex-1 py-2">
@@ -378,7 +378,8 @@ export function ModelPicker({
             const to = event.relatedTarget as Node | null
             if (to && !event.currentTarget.contains(to) && !button.current?.contains(to)) close(false)
           }}
-          style={{ position: "fixed", inset: "auto", margin: 0, ...place }}
+          // Every side by name: a side that goes missing falls back to the browser's own 0 for popovers.
+          style={{ position: "fixed", top: "auto", right: "auto", bottom: "auto", left: "auto", margin: 0, ...place }}
           className="flex animate-agent-in flex-col overflow-hidden rounded-2xl border bg-card p-0 text-left text-sm font-normal text-card-foreground shadow-lift motion-reduce:animate-none max-sm:backdrop:bg-black/30"
         >
           <div className="flex items-center gap-2 border-b px-4">
@@ -435,7 +436,7 @@ export function ModelPicker({
           )}
 
           {/* The column names scroll along with the list, so they stay above their bars next to a wide scrollbar. */}
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="sticky top-0 z-10 flex items-end justify-between gap-2 bg-card px-4 pt-2 pb-1 text-xs/5 text-muted-foreground">
               <p>{basis}.{hasEstimates && " ~ is estimated."}</p>
               <div role="group" aria-label="Sort by" className={cn("flex", pairWidth)}>

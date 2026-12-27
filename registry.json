@@ -122,6 +122,18 @@
       }
     },
     {
+      "name": "model-picker",
+      "type": "registry:component",
+      "title": "Model Picker",
+      "description": "A small button for a prompt box. Opens a list to choose a model by what it is good for, how long it takes and what it costs.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/model-picker.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/model-picker.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-steps",
       "type": "registry:component",
       "title": "Agent Steps",

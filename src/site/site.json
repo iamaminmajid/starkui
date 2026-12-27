@@ -1,7 +1,7 @@
 {
   "name": "StarkUI",
   "tagline": "React components for AI products.",
-  "summary": "Free React components for AI products: live agents, teams of agents, answers with sources, approvals, run history and settings. Built on shadcn and Tailwind.",
+  "summary": "Free React components for AI products: everyday parts, live agents, teams of agents, answers with sources, approvals, run history and settings. Built on shadcn and Tailwind.",
   "guides": [
     { "path": "", "title": "Introduction", "description": "What StarkUI has for AI products, the ideas behind it, and what it does not do." },
     { "path": "installation", "title": "Installation", "description": "Add StarkUI components to a React project with shadcn, in three steps." },

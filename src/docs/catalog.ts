@@ -6,6 +6,7 @@ export type Group = { id: string; label: string; about: string; names: string[] 
 
 /** The order of the menu. The first line of each example says which group its component belongs to. */
 const labels: Omit<Group, "names">[] = [
+  { id: "basics", label: "Everyday parts", about: "What almost every AI product needs around its model." },
   { id: "working", label: "Agents at work", about: "What an agent does right now, and how people steer it." },
   { id: "together", label: "Agents working together", about: "Teams, handovers, votes and shared documents." },
   { id: "answers", label: "Answers and sources", about: "Answers that stream in, with everything they are based on." },
