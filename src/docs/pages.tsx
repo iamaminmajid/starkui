@@ -14,7 +14,7 @@ export function Introduction() {
     <>
       <PageTitle title="Introduction">{site.tagline}</PageTitle>
       <Text>
-        {`AI products need more than a chat window. Agents work for minutes or hours, share tasks, ask questions and leave results behind, and all of that needs a screen. ${site.name} has ${ordered.length} free components for it. You install them with shadcn, and the code is then yours to change.`}
+        {`An AI product is a conversation and everything that grows out of it. People write, attach files and pick a model. Agents work for minutes or hours, share tasks, ask questions and leave results behind. All of that needs a screen. ${site.name} has ${ordered.length} free components for it. You install them with shadcn, and the code is then yours to change.`}
       </Text>
       <div className="mt-7 rounded-2xl border bg-sidebar/60 px-3 py-6 sm:p-7">
         <LanesExample />
@@ -57,6 +57,16 @@ What has to happen after that is on one page: what your server has to do.`}
           Your server’s part <ArrowRight aria-hidden className="size-4 stroke-[1.75]" />
         </PageLink>
       </Section>
+      <Section id="license" title="License">
+        <p className="text-[0.9375rem]/6.5">
+          {site.name} is under the{" "}
+          <a href="/license.txt" className={link}>
+            MIT license
+          </a>
+          . You can use it in your own products, also commercial ones, as long as you keep the license text with it.
+        </p>
+      </Section>
+
       <Section id="start" title="Where to start">
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {[

@@ -3,6 +3,7 @@ import { Activity, lazy, Suspense, useState, type KeyboardEvent, type ReactNode 
 import { HeroRun } from "@/site/hero-run"
 import { cn } from "@/lib/utils"
 
+const Conversation = lazy(async () => ({ default: (await import("@/demo/conversation")).ConversationDemo }))
 const Lanes = lazy(async () => ({ default: (await import("@/demo/lanes")).LanesDemo }))
 const Document = lazy(async () => ({ default: (await import("@/demo/shared-document")).SharedDocumentDemo }))
 const Table = lazy(async () => ({ default: (await import("@/demo/live-table")).LiveTableDemo }))
@@ -10,16 +11,17 @@ const Table = lazy(async () => ({ default: (await import("@/demo/live-table")).L
 const padded = (content: ReactNode) => <div className="px-2 py-4 sm:p-6">{content}</div>
 
 const views = [
+  { id: "chat", label: "A conversation", content: <Conversation className="h-160 lg:h-150" /> },
   { id: "run", label: "One agent", content: <HeroRun /> },
   { id: "lanes", label: "A team of agents", content: padded(<Lanes />) },
   { id: "table", label: "Research", content: padded(<Table />) },
   { id: "document", label: "Writing together", content: padded(<Document />) },
 ]
 
-/** The first thing a visitor sees: four kinds of AI work, live. Only the open one runs, and each keeps its place. */
+/** The first thing a visitor sees: a conversation and four kinds of agent work, live. Only the open one runs, and each keeps its place. */
 export function Hero() {
-  const [current, setCurrent] = useState("run")
-  const [opened, setOpened] = useState(["run"])
+  const [current, setCurrent] = useState("chat")
+  const [opened, setOpened] = useState(["chat"])
 
   const open = (id: string) => {
     setCurrent(id)
@@ -61,7 +63,7 @@ export function Hero() {
         <span className="ml-auto shrink-0 pr-2 pl-4 text-[0.8125rem] text-muted-foreground max-sm:hidden">Live, with made-up data</span>
       </div>
       {views.map(({ id, content }) => (
-        <div key={id} id={`hero-${id}`} role="tabpanel" aria-labelledby={`hero-tab-${id}`} hidden={id !== current} className="lg:min-h-132">
+        <div key={id} id={`hero-${id}`} role="tabpanel" aria-labelledby={`hero-tab-${id}`} hidden={id !== current} className="lg:min-h-150">
           {opened.includes(id) && (
             <Activity mode={id === current ? "visible" : "hidden"}>
               <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">Loading</p>}>{content}</Suspense>

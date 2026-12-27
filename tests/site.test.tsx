@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { useEffect } from "react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
@@ -42,12 +43,20 @@ test("the front page links to every component and says how many there are", asyn
   expect(document.querySelector("main")!.textContent).toContain(`${ordered.length} free React components`)
 })
 
+test("the license is in the repository, in package.json and one click away", async () => {
+  const license = readFileSync("LICENSE", "utf8")
+  expect(license).toMatch(/^MIT License\n\nCopyright \(c\) \d{4} \S/)
+  expect(JSON.parse(readFileSync("package.json", "utf8")).license).toBe("MIT")
+  await act(async () => void render(<FrontPage />))
+  expect(screen.getByRole("link", { name: "MIT license" }).getAttribute("href")).toBe("/license.txt")
+})
+
 test("the tabs at the top open one example at a time, also with the arrow keys", async () => {
   await act(async () => void render(<FrontPage />))
   const tab = (name: string) => screen.getByRole("tab", { name })
   expect(screen.getAllByRole("tabpanel")).toHaveLength(1)
-  tab("One agent").focus()
-  await act(async () => void fireEvent.keyDown(tab("One agent"), { key: "ArrowLeft" }))
+  tab("A conversation").focus()
+  await act(async () => void fireEvent.keyDown(tab("A conversation"), { key: "ArrowLeft" }))
   expect(tab("Writing together").getAttribute("aria-selected")).toBe("true")
   expect(document.activeElement).toBe(tab("Writing together"))
   expect(screen.getAllByRole("tabpanel").map((panel) => panel.id)).toEqual(["hero-document"])

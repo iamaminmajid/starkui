@@ -1,6 +1,6 @@
 // What the website needs from Vite: the props read from the source, a real file for every page,
 // and what search engines and link previews read.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { readReference } from "./docs-reference.mjs"
 
@@ -10,9 +10,10 @@ const read = (root, file) => JSON.parse(readFileSync(join(root, file), "utf8"))
 const isComponent = (item) => item.type === "registry:component"
 
 // Every page of the documentation is the same file. The browser picks the page from the address.
-function serveDocs(request, _response, next) {
+function serveDocs(request, response, next) {
   const [path] = (request.url ?? "").split("?")
   if (/^\/docs(\/[\w-]+)*\/?$/.test(path)) request.url = "/docs/index.html"
+  else if (path === "/license.txt") return void response.setHeader("Content-Type", "text/plain; charset=utf-8").end(readFileSync("LICENSE"))
   else if (path === "/demo") request.url = "/demo/index.html"
   next()
 }
@@ -58,7 +59,7 @@ export function headOf(page, homepage) {
           `<meta property="og:image" content="${image}" />`,
           `<meta property="og:image:width" content="1200" />`,
           `<meta property="og:image:height" content="630" />`,
-          `<meta property="og:image:alt" content="Build AI products people can follow. Next to it, a live picture of agents and their helpers" />`,
+          `<meta property="og:image:alt" content="Build AI products people can follow. Next to it, a conversation with an answer, its sources and a prompt box" />`,
           `<meta name="twitter:card" content="summary_large_image" />`,
         ]
       : [`<meta name="robots" content="noindex" />`]),
@@ -132,6 +133,7 @@ export function docs() {
         join(outDir, "sitemap.xml"),
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(({ path }) => `  <url><loc>${homepage()}${path}</loc></url>`).join("\n")}\n</urlset>\n`
       )
+      copyFileSync(join(root, "LICENSE"), join(outDir, "license.txt"))
       writeFileSync(join(outDir, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${homepage()}/sitemap.xml\n`)
     },
   }

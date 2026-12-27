@@ -43,7 +43,7 @@ function Playing() {
 
   return (
     <SourcesProvider sources={sources} activeId={picked === undefined ? (ready ? "hotel" : null) : picked} onActiveIdChange={setPicked}>
-      <div className="grid lg:h-132 lg:grid-cols-[minmax(0,1fr)_19.75rem]">
+      <div className="grid lg:h-150 lg:grid-cols-[minmax(0,1fr)_19.75rem]">
         <div className="flex min-h-0 flex-col">
           <div className="flex-1 px-4 pt-6 pb-5 max-lg:min-h-120 sm:px-6 lg:overflow-auto">
             <div className="mx-auto max-w-155">

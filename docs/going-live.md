@@ -17,6 +17,7 @@ Everything is then in `dist`:
 | `/docs/` | Documentation, with one file per page |
 | `/demo/` | The example app |
 | `/r/<name>.json` | What `npx shadcn add @starkui/<name>` downloads. **Keep these addresses**, because every project that uses StarkUI has them saved |
+| `/license.txt` | The MIT license, copied from `LICENSE` |
 | `/404.html` | Shown for unknown addresses |
 
 `npm run preview` shows the result on your computer. Install commands there already say https://starkui.com, so they only work once the site is online.

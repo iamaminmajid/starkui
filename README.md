@@ -2,7 +2,7 @@
 
 Free React components for AI products: everyday parts, agents at work, agents working together, answers with sources, approvals, inboxes, history and settings. Built on shadcn and Tailwind v4.
 
-They go beyond the chat window and share one calm look: neutral grays, light and dark, and motion that shows the AI working. The one accent, orange, only means **needs you** or **not checked**.
+They cover the whole product, from the prompt box to the run history, and share one calm look: neutral grays, light and dark, and motion that shows the AI working. The one accent, orange, only means **needs you** or **not checked**.
 
 These are screens. They don't run a model or an agent, and they can't protect anything. **Your server has to enforce approvals, access and limits.**
 
@@ -2690,3 +2690,7 @@ One agent on one page. It sums up `agent-permissions` and `corrections-log`, and
 - An action that the agent does alone is pointed out when one in five checks needed a correction. Change that with `oftenFrom`. With fewer than 5 checks (`minChecked`) it isn't judged at all.
 - **Take `access` from the systems themselves**, not from what the agent says about itself. The profile only shows it and blocks nothing.
 - It shows one agent's rules. If your agents have different rules, pass the ones for this agent.
+
+## License
+
+The code in this repository is under the [MIT license](LICENSE). You can use it in your own products, also commercial ones, as long as you keep the license text with it.

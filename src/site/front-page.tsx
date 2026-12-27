@@ -19,7 +19,7 @@ const Autonomy = lazy(async () => {
     },
   }
 })
-const Conversation = lazy(async () => ({ default: (await import("@/demo/conversation")).ConversationDemo }))
+const Models = lazy(async () => ({ default: (await import("@/demo/models")).ModelsDemo }))
 const Timeline = lazy(async () => ({ default: (await import("@/demo/timeline")).TimelineDemo }))
 const Trail = lazy(async () => ({ default: (await import("@/demo/search-trail")).SearchTrailDemo }))
 const Draft = lazy(() => import("@/docs/examples/draft-review"))
@@ -29,7 +29,7 @@ const Replay = lazy(async () => ({ default: (await import("@/demo/replay")).Repl
 
 /** The component each group shows live. The height keeps the page steady while it loads. */
 const shown: Record<string, { name: string; content: ReactNode; height: number }> = {
-  basics: { name: "conversation", content: <Conversation className="h-170" />, height: 680 },
+  basics: { name: "model-picker", content: <Models />, height: 240 },
   working: { name: "run-timeline", content: <Timeline />, height: 520 },
   together: { name: "fleet-overview", content: <Fleet />, height: 540 },
   answers: { name: "search-trail", content: <Trail />, height: 440 },
@@ -161,7 +161,7 @@ export function FrontPage() {
             <div className="max-w-155 space-y-3 pt-2 text-[0.9375rem]/6.5 text-muted-foreground">
               <p>
                 <span className="font-medium text-foreground">The code is then yours.</span> shadcn copies the files into your project, and you
-                change what you like.
+                change what you like, under the MIT license.
               </p>
               <p>
                 <span className="font-medium text-foreground">Orange has one job.</span> It marks what needs a person or what nobody checked.
@@ -181,6 +181,9 @@ export function FrontPage() {
       <footer className={`${wide} pb-8`}>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t pt-6 text-sm text-muted-foreground">
           <p className="mr-auto">All people, companies and numbers in the examples are made up.</p>
+          <a href="/license.txt" className={`rounded-sm hover:text-foreground ${focus}`}>
+            MIT license
+          </a>
           <a href={pathTo("")} className={`rounded-sm hover:text-foreground ${focus}`}>
             Docs
           </a>

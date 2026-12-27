@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowUp, ImagePlus, X } from "lucide-react"
 
+import { AttachButton, AttachmentRow, FileAttachments } from "@/registry/default/components/file-attachments"
 import { ModelPicker, type AutoChoice } from "@/registry/default/components/model-picker"
 import { AUTO, fitOf, type ModelChoice, type PickerModel, type RequestNeed, type ThinkingLevel } from "@/registry/default/lib/model-picker"
+import { PromptBox } from "@/registry/default/components/prompt-box"
+import { describeWaiting, keepProgress, type Attachment } from "@/registry/default/lib/file-attachments"
+import { newDraft, type PromptDraft } from "@/registry/default/lib/prompt-draft"
+import { demoRules, usePlayedFiles } from "@/demo/play-files"
 import { cn } from "@/lib/utils"
 
 // Invented models with invented numbers.
@@ -50,31 +54,52 @@ export const demoLevels: ThinkingLevel[] = [
 const picture: RequestNeed = { id: "picture", label: "read the attached picture" }
 const euros = (cost: number) => `€${cost.toFixed(2)}`
 
+const receipt: Attachment = {
+  id: "receipt",
+  name: "receipt-0412.jpg",
+  size: 1_900_000,
+  upload: { state: "done" },
+  preview: (
+    <svg viewBox="0 0 160 210" role="img" aria-label="Photo of a receipt for €48.60" fontFamily="Helvetica, Arial, sans-serif" fill="#26262a">
+      <rect width="160" height="210" fill="#b7b2a8" />
+      <path d="M30 14h100v182l-10-6-10 6-10-6-10 6-10-6-10 6-10-6-10 6-10-6-10 6Z" fill="#fff" />
+      <text x="80" y="40" textAnchor="middle" fontSize="12" fontWeight="700">Café Lindgren</text>
+      <path d="M42 62h46M42 78h38M42 94h50M42 110h32M104 62h14M104 78h14M104 94h14M104 110h14" stroke="#c9c9ce" strokeWidth="4" />
+      <path d="M42 128h76" stroke="#26262a" />
+      <text x="42" y="148" fontSize="12" fontWeight="700">Total</text>
+      <text x="118" y="148" textAnchor="end" fontSize="12" fontWeight="700">€48.60</text>
+    </svg>
+  ),
+}
+const isPicture = ({ name, file }: Attachment) => file?.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|avif|heic)$/i.test(name)
+
 export function ModelsDemo({ className }: { className?: string }) {
   const [choice, setChoice] = useState<ModelChoice>({ model: "tern-code", thinking: "short" })
-  const [attached, setAttached] = useState(true)
-  const [text, setText] = useState("Why does the total on this receipt not match our booking?")
+  const [draft, setDraft] = useState<PromptDraft<Attachment>>(() => ({ ...newDraft<Attachment>(), text: "Why does the total on this receipt not match our booking?", attachments: [receipt] }))
+  const { handlers } = usePlayedFiles((next) => setDraft((now) => ({ ...now, attachments: next(now.attachments) })))
   const [auto, setAuto] = useState<AutoChoice>({ description: "Picks the cheapest one that can do it" })
   const [message, setMessage] = useState("")
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const needs = attached ? [picture] : []
+  const needs = draft.attachments.some(isPicture) ? [picture] : []
   const chosen = demoModels.find((model) => model.id === choice.model)
-  const blocked = chosen !== undefined && fitOf(chosen, needs).state !== "ready"
+  const fit = chosen && fitOf(chosen, needs)
+  const problem = fit && fit.state !== "ready" ? `${fit.problems.join(". ")}. Choose another model${needs.length > 0 ? " or remove the picture" : ""}.` : undefined
 
-  const send = () => {
+  const send = ({ attachments }: PromptDraft<Attachment>) => {
     if (choice.model !== AUTO) {
       setMessage(`Sent to ${chosen?.name}. This demo gives no answers.`)
       return
     }
+    const withPicture = attachments.some(isPicture)
     setMessage("")
     setAuto((now) => ({ ...now, choosing: true, used: undefined }))
     timer.current = setTimeout(() => {
       setAuto((now) => ({
         ...now,
         choosing: false,
-        used: attached ? { model: "alder", thinking: "off", why: "the cheapest one that reads pictures." } : { model: "wren", why: "it is a short question." },
+        used: withPicture ? { model: "alder", thinking: "off", why: "the cheapest one that reads pictures." } : { model: "wren", why: "it is a short question." },
       }))
       setMessage("Auto has chosen. This demo gives no answers.")
     }, 1800)
@@ -82,44 +107,41 @@ export function ModelsDemo({ className }: { className?: string }) {
 
   return (
     <div className={cn("text-sm", className)}>
-      <div className="rounded-2xl border bg-card p-3 text-card-foreground shadow-lift">
-        {attached && (
-          <div className="mb-2 inline-flex items-center gap-2 rounded-lg border py-1 pr-1 pl-2.5 text-[0.8125rem]">
-            receipt-0412.jpg
-            <button type="button" aria-label="Remove receipt-0412.jpg" onClick={() => setAttached(false)} className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
-              <X aria-hidden className="size-3.5" />
-            </button>
-          </div>
-        )}
-        <textarea aria-label="Your question" rows={2} value={text} onChange={(event) => setText(event.target.value)} className="block w-full resize-none bg-transparent px-1 text-[0.9375rem]/6 outline-none max-sm:text-base" />
-        <div className="mt-2 flex items-center gap-1">
-          <button type="button" aria-label="Attach a picture" disabled={attached} onClick={() => setAttached(true)} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40">
-            <ImagePlus aria-hidden className="size-4" />
-          </button>
-          <ModelPicker
-            models={demoModels}
-            value={choice}
-            onValueChange={setChoice}
-            auto={auto}
-            levels={demoLevels}
-            needs={needs}
-            onNeedsPlan={(model) => setMessage(`Your app would show the plans that include ${model.name}.`)}
-            formatCost={euros}
-            basis="Cost for 100 answers"
-          />
-          <button
-            type="button"
-            aria-label="Send"
-            disabled={blocked || auto.choosing || !text.trim()}
-            onClick={send}
-            className="ml-auto grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-40"
-          >
-            <ArrowUp aria-hidden className="size-4" />
-          </button>
-        </div>
-      </div>
+      <FileAttachments files={draft.attachments} {...handlers} rules={demoRules} className="rounded-2xl">
+        <PromptBox<Attachment>
+          draft={draft}
+          onDraftChange={(next) => setDraft((now) => ({ ...next, attachments: keepProgress(next.attachments, now.attachments) }))}
+          attachments={<AttachmentRow />}
+          attachButton={<AttachButton />}
+          blocked={describeWaiting(draft.attachments) ?? problem}
+          answering={auto.choosing}
+          answeringText="Choosing a model"
+          canQueue={false}
+          onSend={send}
+          label="Your question"
+          placeholder="Ask something"
+          modelPicker={
+            <ModelPicker
+              models={demoModels}
+              value={choice}
+              onValueChange={setChoice}
+              auto={auto}
+              levels={demoLevels}
+              needs={needs}
+              onNeedsPlan={(model) => setMessage(`Your app would show the plans that include ${model.name}.`)}
+              formatCost={euros}
+              basis="Cost for 100 answers"
+            />
+          }
+        />
+      </FileAttachments>
       <p role="status" className="mt-3 min-h-5 px-1 text-[0.8125rem]/5 text-muted-foreground">
-        {blocked && chosen ? <span className="text-attention">{fitOf(chosen, needs).problems.join(". ")}. Choose another model or remove the picture.</span> : message}
+        {message}
+        {!message && draft.attachments.length === 0 && (
+          <button type="button" onClick={() => setDraft((now) => ({ ...now, attachments: [receipt] }))} className="rounded-sm underline underline-offset-3 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            Add the receipt again
+          </button>
+        )}
       </p>
     </div>
   )
