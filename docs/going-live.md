@@ -74,7 +74,11 @@ npx shadcn@latest add https://starkui.com/r/evidence-map.json
 
 The first one only needs GitHub. The second one checks the files on the website.
 
-## 5. Optional: get into shadcn’s directory
+## 5. Optional: count visitors
+
+On Vercel, open the project, choose **Analytics** in the sidebar and press **Enable**. It starts with the next deployment. The site only loads the script at the address in `homepage`, with or without `www.`, so previews and your own computer are not counted. On another host, remove `src/site/analytics.ts` and its three uses.
+
+## 6. Optional: get into shadcn’s directory
 
 shadcn has a [list of libraries](https://ui.shadcn.com/docs/directory). Once StarkUI is on it, `npx shadcn@latest add @starkui/approval-bar` works in every project without setup, and people can find it there. The shadcn team reviews each request. Do this only when https://starkui.com/r/registry.json opens, because they check it.
 

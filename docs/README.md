@@ -28,6 +28,7 @@ The main `README.md` stays short. It names the groups, not every component.
 - **Demo:** `src/demo`. A link such as `/demo/#agent-vote` opens one component there.
 - **Titles and descriptions:** `src/site/site.json` for the guides, `registry.json` for the components. `scripts/docs-plugin.mjs` puts them into every page, together with the icons, the share image, `sitemap.xml` and `robots.txt`.
 - **Share image:** `public/share.png`, a picture of `src/site/share-image.html` at 1200 × 630. Open that page with `npm run dev` and take a new one if the look changes.
+- **Visitor count:** `src/site/analytics.ts` starts Vercel Web Analytics on the front page, the documentation and the demo, only at the public address. Never use it in `registry`.
 
 ## Try the install files before they are online
 
