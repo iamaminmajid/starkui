@@ -742,7 +742,7 @@ export function AttachmentRow({ className, ...props }: AttachmentRowProps) {
       <RefusedFiles />
       {files.length > 0 && (
         <>
-          <ul ref={order.list} aria-label="Files" className="relative -mx-1 -mt-1 flex snap-x scroll-px-1 gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:thin] @lg:grid @lg:max-h-50 @lg:snap-none @lg:grid-cols-[repeat(auto-fill,minmax(14.5rem,1fr))] @lg:overflow-x-hidden @lg:overflow-y-auto dark:scheme-dark">
+          <ul ref={order.list} aria-label="Files" className="relative -mx-1 -mt-1 -mb-1 flex snap-x scroll-px-1 gap-2 overflow-x-auto overscroll-x-contain p-1 pb-2 [scrollbar-width:thin] @lg:grid @lg:max-h-50 @lg:snap-none @lg:grid-cols-[repeat(auto-fill,minmax(14.5rem,1fr))] @lg:overflow-x-hidden @lg:overflow-y-auto dark:scheme-dark">
             {order.files.map((file) => {
               const state = attachmentStatus(file)
               const isOpen = open?.id === file.id
@@ -951,6 +951,13 @@ export function FileAttachments({
     document.addEventListener("paste", paste)
     return () => document.removeEventListener("paste", paste)
   }, [hasArea])
+
+  // An emptied list means that the message went out, and the note about its files with it.
+  const hadFiles = React.useRef(false)
+  React.useEffect(() => {
+    if (hadFiles.current && files.length === 0) setRefused([])
+    hadFiles.current = files.length > 0
+  }, [files.length])
 
   // Says what changed, but not every percent.
   const statuses = React.useRef(new Map<string, AttachmentStatus>())

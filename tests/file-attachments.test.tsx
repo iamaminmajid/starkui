@@ -285,6 +285,15 @@ test("the row in a prompt box names the problem, and opens it", () => {
   expect(screen.getByText("Not read")).toBeTruthy()
 })
 
+test("the note about refused files goes with the message", async () => {
+  const view = (files: Attachment[]) => <FileAttachments files={files} onAdd={vi.fn()} onRemove={vi.fn()} rules={rules} />
+  const { container, rerender } = render(view([stock]))
+  fireEvent.drop(container.querySelector("[data-slot=file-attachments]")!, { dataTransfer: transfer([file("b.exe")]) })
+  await screen.findByRole("group", { name: "Not added" })
+  rerender(view([]))
+  expect(screen.queryByRole("group", { name: "Not added" })).toBeNull()
+})
+
 test("nothing can be changed once it is locked", async () => {
   const { container } = open({ start: [lease, terms], locked: true })
   expect(screen.queryByRole("button", { name: /Remove|Move|Try again|Drop/ })).toBeNull()
