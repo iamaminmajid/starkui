@@ -7,6 +7,7 @@ import { toWeb } from "../scripts/web-dependencies.mjs"
 
 type Item = {
   name: string
+  type?: string
   dependencies?: string[]
   registryDependencies?: string[]
   files: { path: string }[]
@@ -22,8 +23,9 @@ function check(change: (project: { items: Item[]; sources: Record<string, string
   const project = {
     items: [
       { name: "tokens", files: [], cssVars: { theme: { "color-attention": "red" }, light: { "lift-near": "red" } } },
-      { name: "bar", dependencies: ["lucide-react"], registryDependencies: ["me/kit/tokens"], files: [{ path: bar }] },
-      { name: "note", registryDependencies: ["me/kit/bar"], files: [{ path: note }, { path: rules }] },
+      { name: "bar", type: "registry:component", dependencies: ["lucide-react"], registryDependencies: ["me/kit/tokens"], files: [{ path: bar }] },
+      { name: "note", type: "registry:component", registryDependencies: ["me/kit/bar"], files: [{ path: note }, { path: rules }] },
+      { name: "all", type: "registry:block", registryDependencies: ["me/kit/bar", "me/kit/note"], files: [] },
     ] as Item[],
     sources: {
       [bar]: `"use client"\nimport { useState } from "react"\nimport { Check } from "lucide-react"\nconst look = "text-attention"`,
@@ -54,6 +56,11 @@ test("finds a component that is not listed", () => {
   expect(check(({ items }) => { item(items, "note").registryDependencies = [] })).toEqual([
     `note: ${note} needs me/kit/bar in registryDependencies`,
   ])
+})
+
+test("finds a component that is not installed with all the others", () => {
+  expect(check(({ items }) => { item(items, "all").registryDependencies!.pop() })).toEqual(["all: me/kit/note is missing in registryDependencies"])
+  expect(check(({ items }) => { items.pop() })).toHaveLength(2)
 })
 
 test("finds a file that is not listed", () => {

@@ -14,6 +14,8 @@ Your project needs React 19, Tailwind CSS v4 and [shadcn](https://ui.shadcn.com/
 npx shadcn@latest add iamaminmajid/starkui/approval-bar
 ```
 
+Or add all of them at once with `iamaminmajid/starkui/all`.
+
 The code is copied into your project, and it is yours to change:
 
 ```tsx

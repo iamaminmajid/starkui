@@ -111,6 +111,12 @@ export function Installation() {
         </Text>
         <Code code={byUsage} />
       </Section>
+      <Section id="all" title="Or add all of them">
+        <Text>
+          {`One command for all ${ordered.length} components. It copies every file into your project, so add single ones if you only need a few. It can take a minute or two. Your shadcn colors stay as they are.`}
+        </Text>
+        <Command add="all" />
+      </Section>
       <Section id="look" title="Optional: the full look">
         <Text>
           {`Components use your own shadcn colors. To get the grays you see here, install the theme too. **It replaces your current shadcn colors**, so commit your work first.`}

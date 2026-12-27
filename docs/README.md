@@ -4,7 +4,7 @@ Run `npm run dev` and open the address that the terminal shows, with `/docs/` at
 
 ## Add a component
 
-1. Add it to `registry.json`, as usual. The menu, search, props, types, functions, files and install command come from there and from its source.
+1. Add it to `registry.json`, as usual, and to the list of the `all` item at its end, which installs everything. The menu, search, props, types, functions, files and install command come from there and from its source.
 2. Add one file, `src/docs/examples/<name>.tsx`, with a default export. It is both the live preview and the code people copy. Its first line is not shown and picks the group in the menu:
 
    ```tsx
@@ -18,7 +18,7 @@ Run `npm run dev` and open the address that the terminal shows, with `/docs/` at
 
 The main `README.md` stays short. It names the groups, not every component.
 
-`tests/docs.test.tsx` fails if any of this is missing.
+`npm run registry` fails if a component is missing in `all`, and `tests/docs.test.tsx` if anything else is missing.
 
 ## The rest of the website
 

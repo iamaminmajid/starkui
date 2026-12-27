@@ -57,7 +57,7 @@ export function KeepIt() {
           <h3 className="mb-2.5 text-sm font-medium" aria-live="polite">
             {all ? `Take all ${ordered.length} with one command` : kept.length === 0 ? "Pick at least one" : `Take ${kept.length === 1 ? "this one" : `these ${kept.length}`} with one command`}
           </h3>
-          {kept.length > 0 && <Command run={`add ${kept.map((item) => addressOf(item.name)).join(" ")}`} />}
+          {kept.length > 0 && <Command run={`add ${all ? addressOf("all") : kept.map((item) => addressOf(item.name)).join(" ")}`} />}
           <p className="mt-3 text-[0.8125rem]/5 text-muted-foreground">
             You need React 19, Tailwind v4 and shadcn.{" "}
             <a href={pathTo("installation")} className={cn("rounded-sm font-medium text-foreground underline decoration-muted-foreground/50 underline-offset-3", focus)}>

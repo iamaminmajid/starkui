@@ -107,6 +107,12 @@ export function checkRegistry({ registry, repository, sources, built, readme }) 
     }
   }
 
+  // `all` installs everything with one command, so it has to list every component.
+  const listed = items.get("all")?.registryDependencies ?? []
+  for (const { name, type } of registry.items) {
+    if (type === "registry:component" && !listed.includes(prefix + name)) problems.push(`all: ${prefix}${name} is missing in registryDependencies`)
+  }
+
   // The address lives in `repository` in package.json. The README has to say the same.
   if (!readme.includes(`shadcn@latest add ${prefix}`)) problems.push(`README.md does not show the install address "${prefix}"`)
 

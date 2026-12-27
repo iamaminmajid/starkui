@@ -9,6 +9,7 @@ import { App } from "@/demo/app"
 import { pages } from "@/docs/app"
 import { ordered } from "@/docs/catalog"
 import { pathTo } from "@/docs/router"
+import { addressOf, installCommand } from "@/docs/site"
 import { FrontPage } from "@/site/front-page"
 import { Stage } from "@/site/stage"
 import { answer, at, momentAt } from "@/site/story"
@@ -118,9 +119,10 @@ test("the bill gives one command for exactly what is left on it", async () => {
   await act(async () => void render(<FrontPage />))
   const bill = screen.getByRole("region", { name: "Keep it." })
   const command = () => bill.querySelector("code, pre")!.textContent!
-  for (const item of ordered) expect(command()).toContain(`/${item.name}`)
+  expect(command()).toBe(installCommand("npm", "all"))
   await act(async () => void fireEvent.click(within(bill).getByRole("checkbox", { name: "Approval Bar" })))
-  expect(command()).not.toContain("/approval-bar")
+  const names = command().split(" ").slice(3)
+  expect(names).toEqual(ordered.filter((item) => item.name !== "approval-bar").map((item) => addressOf(item.name)))
   expect(within(bill).getByText(`Take these ${ordered.length - 1} with one command`)).toBeTruthy()
 })
 
