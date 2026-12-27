@@ -1,0 +1,134 @@
+/* Only for the front page. Nothing here goes into the installable components. */
+
+.site-verb {
+  font-size: clamp(4rem, 8vw, 7rem);
+  line-height: 0.9;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+
+/* Only while the camera moves. At rest the browser draws everything sharp at its real size. */
+[data-moving] [data-moves] {
+  will-change: transform, opacity;
+}
+/* A hint about opacity would flatten everything inside, and the parts would lose their height. */
+[data-moving] [data-moves="all"] {
+  will-change: transform;
+}
+
+/* A part comes down from above and clicks into its frame. */
+.site-land {
+  animation: site-land 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.04) backwards;
+}
+@keyframes site-land {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(1.16);
+  }
+}
+
+/* --near undoes the distance of the camera, so names and lines on the wall keep their size on the screen. */
+.site-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+:not([data-opened]) > * > .site-tile:hover::after {
+  box-shadow: 0 0 0 calc(1.5px * var(--near, 1)) var(--foreground);
+}
+.site-tile:focus-visible::after {
+  box-shadow: 0 0 0 calc(2.5px * var(--near, 1)) var(--ring);
+}
+.site-tile-name {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px * var(--near, 1));
+  translate: -50% 0;
+  visibility: hidden;
+  padding: 0.35em 0.75em;
+  border-radius: 0.6em;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: calc(13px * var(--near, 1));
+  font-weight: 500;
+  white-space: nowrap;
+}
+:not([data-opened]) > * > .site-tile:is(:hover, :focus-visible) .site-tile-name {
+  visibility: visible;
+}
+:not([data-opened]) > :has(> .site-tile:is(:hover, :focus-visible)) {
+  z-index: 2;
+  opacity: 1;
+}
+
+.site-panel {
+  animation: site-panel 0.6s 0.25s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+}
+@keyframes site-panel {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+.site-scrub {
+  appearance: none;
+  height: 1.25rem;
+  background: linear-gradient(var(--foreground), var(--foreground)) 0 50% / var(--done) 2px no-repeat, linear-gradient(var(--border), var(--border)) 0 50% / 100% 2px no-repeat;
+  cursor: pointer;
+}
+.site-scrub::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 1rem;
+  background: var(--foreground);
+}
+.site-scrub::-moz-range-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-land,
+  .site-panel {
+    animation: none;
+  }
+}
+
+/* A value in the code that can be typed over. */
+.site-edit {
+  min-width: 1ch;
+  background: transparent;
+  color: var(--foreground);
+  font-weight: 500;
+  border-bottom: 1px dashed color-mix(in oklab, var(--foreground) 35%, transparent);
+  outline: none;
+}
+.site-edit:is(:hover, :focus) {
+  background: var(--muted);
+}
+.site-edit:focus {
+  border-bottom: 1px solid var(--ring);
+}
+
+/* What --radius does in a project, shown on one component. */
+.site-radius [data-slot="approval-bar"] {
+  border-radius: calc(var(--shape) * 1.6);
+}
+.site-radius button {
+  border-radius: var(--shape);
+}
+
+/* Paper, torn off at the bottom. */
+.site-paper {
+  --tooth: 12px;
+  border-radius: 1.25rem 1.25rem 0 0;
+  mask:
+    linear-gradient(#000, #000) 0 0 / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, transparent 90deg, #000 0) 50% 100% / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+}

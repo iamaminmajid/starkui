@@ -1,0 +1,290 @@
+{
+  "conversation": {
+    "height": 482,
+    "source": "5454908c33c0"
+  },
+  "prompt-box": {
+    "height": 208,
+    "source": "cedd44cbded7"
+  },
+  "voice-input": {
+    "height": 192,
+    "source": "66793ca98693"
+  },
+  "suggested-prompts": {
+    "height": 425,
+    "source": "70d542113e4e"
+  },
+  "file-attachments": {
+    "height": 332,
+    "source": "63449e0c20ff"
+  },
+  "model-picker": {
+    "height": 74,
+    "source": "cf5d2969beca"
+  },
+  "image-results": {
+    "height": 702,
+    "source": "96f39cde3208"
+  },
+  "agent-steps": {
+    "height": 62,
+    "source": "6d786bdf6d0c"
+  },
+  "tool-call": {
+    "height": 451,
+    "source": "1d3494e39a59"
+  },
+  "agent-team": {
+    "height": 561,
+    "source": "86d7924a2a4c"
+  },
+  "context-trail": {
+    "height": 467,
+    "source": "6ed67b6fbc19"
+  },
+  "sources": {
+    "height": 244,
+    "source": "46e98e672288"
+  },
+  "streaming-answer": {
+    "height": 182,
+    "source": "6ce06888a561"
+  },
+  "dont-know": {
+    "height": 637,
+    "source": "2d8965da5259"
+  },
+  "assumptions": {
+    "height": 276,
+    "source": "bd601b0defe9"
+  },
+  "claim-check": {
+    "height": 166,
+    "source": "67d1e23bee5e"
+  },
+  "evidence-map": {
+    "height": 458,
+    "source": "8efb7526b290"
+  },
+  "search-trail": {
+    "height": 517,
+    "source": "25481a677e9c"
+  },
+  "change-of-mind": {
+    "height": 667,
+    "source": "fb12c3121efc"
+  },
+  "stale-sources": {
+    "height": 531,
+    "source": "395140c53ec3"
+  },
+  "number-trace": {
+    "height": 238,
+    "source": "5c8388bd7ec7"
+  },
+  "approval-bar": {
+    "height": 161,
+    "source": "06c1b61ee9ac"
+  },
+  "approval-inbox": {
+    "height": 354,
+    "source": "7324069a93c8"
+  },
+  "two-person-approval": {
+    "height": 813,
+    "source": "059448f7fc32"
+  },
+  "plan-review": {
+    "height": 514,
+    "source": "78796422d3eb"
+  },
+  "plan-and-reality": {
+    "height": 587,
+    "source": "33aae58642ed"
+  },
+  "dry-run": {
+    "height": 267,
+    "source": "d574ad896f80"
+  },
+  "affected-list": {
+    "height": 563,
+    "source": "251b9411e567"
+  },
+  "agent-question": {
+    "height": 421,
+    "source": "43fa16489780"
+  },
+  "agent-vote": {
+    "height": 619,
+    "source": "8a491cd85a2c"
+  },
+  "agents-disagree": {
+    "height": 642,
+    "source": "e302e0fd300a"
+  },
+  "compare-attempts": {
+    "height": 721,
+    "source": "c467058cd0f4"
+  },
+  "conflicting-sources": {
+    "height": 792,
+    "source": "4a6f03e6f5fa"
+  },
+  "collision-warning": {
+    "height": 524,
+    "source": "f6e5a60ba65f"
+  },
+  "human-handoff": {
+    "height": 731,
+    "source": "524dd8ef8069"
+  },
+  "shared-document": {
+    "height": 778,
+    "source": "6a068e0abd3c"
+  },
+  "live-table": {
+    "height": 475,
+    "source": "f7e3b01c13cf"
+  },
+  "draft-review": {
+    "height": 434,
+    "source": "933115555f0d"
+  },
+  "document-check": {
+    "height": 820,
+    "source": "d0418c4e7799"
+  },
+  "photo-check": {
+    "height": 672,
+    "source": "25dfa0c9c5a7"
+  },
+  "record-changes": {
+    "height": 391,
+    "source": "3c5c55511e2e"
+  },
+  "agent-permissions": {
+    "height": 400,
+    "source": "d595c4e5b829"
+  },
+  "autonomy-setting": {
+    "height": 820,
+    "source": "9d75ca5d5d25"
+  },
+  "sure-or-right": {
+    "height": 820,
+    "source": "4ee4f129f8ce"
+  },
+  "access-request": {
+    "height": 400,
+    "source": "f906a5c9170c"
+  },
+  "agent-profile": {
+    "height": 820,
+    "source": "9171e4da9468"
+  },
+  "run-list": {
+    "height": 424,
+    "source": "60b900622ab4"
+  },
+  "agent-board": {
+    "height": 758,
+    "source": "e090dc3441e5"
+  },
+  "agent-map": {
+    "height": 276,
+    "source": "4ea589fb8933"
+  },
+  "fleet-overview": {
+    "height": 662,
+    "source": "665591107c26"
+  },
+  "live-lanes": {
+    "height": 734,
+    "source": "0fc547e3a3b3"
+  },
+  "request-sorting": {
+    "height": 820,
+    "source": "b41f314c442c"
+  },
+  "agent-org-chart": {
+    "height": 700,
+    "source": "6515ef1fa677"
+  },
+  "task-queue": {
+    "height": 575,
+    "source": "22018627664c"
+  },
+  "away-recap": {
+    "height": 753,
+    "source": "f0320d9a7076"
+  },
+  "run-history": {
+    "height": 475,
+    "source": "23e4635f8636"
+  },
+  "decision-receipt": {
+    "height": 743,
+    "source": "2a8ebebc17fc"
+  },
+  "incident-view": {
+    "height": 820,
+    "source": "29bfb0124fc1"
+  },
+  "mistake-trace": {
+    "height": 683,
+    "source": "9dc6562a37f6"
+  },
+  "run-controls": {
+    "height": 353,
+    "source": "1210a8005ffe"
+  },
+  "run-timeline": {
+    "height": 640,
+    "source": "b109481d80d8"
+  },
+  "screen-replay": {
+    "height": 710,
+    "source": "8dc6451b34c6"
+  },
+  "in-view": {
+    "height": 820,
+    "source": "f3dc94449599"
+  },
+  "call-review": {
+    "height": 759,
+    "source": "460b41fbf373"
+  },
+  "spending-limit": {
+    "height": 303,
+    "source": "1cdbc226328e"
+  },
+  "steer-run": {
+    "height": 403,
+    "source": "dd9ef7abab1c"
+  },
+  "checkpoints": {
+    "height": 234,
+    "source": "355f282bd9f6"
+  },
+  "undo-log": {
+    "height": 438,
+    "source": "e4db4c74c398"
+  },
+  "test-results": {
+    "height": 575,
+    "source": "5f884c19f0e6"
+  },
+  "spot-check": {
+    "height": 624,
+    "source": "0ccda06a27f4"
+  },
+  "corrections-log": {
+    "height": 820,
+    "source": "fa9138f65ab9"
+  },
+  "memory-review": {
+    "height": 366,
+    "source": "606dad04cf3d"
+  }
+}

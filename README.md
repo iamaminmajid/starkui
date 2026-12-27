@@ -4,7 +4,7 @@ Free React components for AI products, from the prompt box to teams of agents. B
 
 [Website](https://starkui.com) · [Docs](https://starkui.com/docs/) · [Demo](https://starkui.com/demo/) · [All components](docs/components/README.md)
 
-![StarkUI: a conversation with an answer, its sources, suggested questions and a prompt box](public/share.png)
+![A whole AI product. In 72 free parts. Next to it, an AI product taken apart into its components](public/share.png)
 
 ## Install
 

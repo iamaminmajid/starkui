@@ -1,25 +1,27 @@
 // Only for making public/share.png. Not part of the website.
 import { createRoot } from "react-dom/client"
 
-import { ConversationDemo } from "@/demo/conversation"
+import { ordered } from "@/docs/catalog"
+import { ManagerProvider } from "@/docs/command"
 import { site } from "@/docs/site"
 import { Logo } from "@/site/logo"
+import { World } from "@/site/world"
 import "../index.css"
+import "./site.css"
 
 createRoot(document.getElementById("root")!).render(
-  <div className="relative h-157.5 w-300 overflow-hidden">
-    <div className="absolute top-15 left-16 flex origin-left scale-150 items-center gap-2.5 text-lg font-semibold">
-      <Logo />
-      {site.name}
-    </div>
-    <div className="absolute bottom-15 left-16 w-130">
-      <p className="text-[4rem]/[1.05] font-semibold tracking-[-0.03em]">
-        Build AI products people can follow.
+  <ManagerProvider>
+    <div className="relative h-157.5 w-300 overflow-hidden">
+      <div className="absolute inset-0 origin-bottom-right translate-x-26 translate-y-4 scale-92">
+        <World scene="picture" size="wide" />
+      </div>
+      <div className="absolute top-13 left-14 flex origin-left scale-150 items-center gap-2.5 text-lg font-semibold">
+        <Logo />
+        {site.name}
+      </div>
+      <p className="absolute top-32 left-14 text-[4.25rem]/[0.95] font-semibold tracking-[-0.055em]">
+        A whole <br /> AI product. <br /> In {ordered.length} free parts.
       </p>
-      <p className="mt-6 text-2xl/8 text-muted-foreground">Free React components for conversations, agents, answers and approvals.</p>
     </div>
-    <div className="absolute top-12 left-160 w-128 rounded-2xl border bg-background shadow-xs">
-      <ConversationDemo plain className="h-150" />
-    </div>
-  </div>
+  </ManagerProvider>
 )

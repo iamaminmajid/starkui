@@ -64,7 +64,7 @@ export function headOf(page, homepage) {
           `<meta property="og:image" content="${image}" />`,
           `<meta property="og:image:width" content="1200" />`,
           `<meta property="og:image:height" content="630" />`,
-          `<meta property="og:image:alt" content="Build AI products people can follow. Next to it, a conversation with an answer, its sources and a prompt box" />`,
+          `<meta property="og:image:alt" content="A whole AI product. In 72 free parts. Next to it, an AI product taken apart into its components" />`,
           `<meta name="twitter:card" content="summary_large_image" />`,
         ]
       : [`<meta name="robots" content="noindex" />`]),
