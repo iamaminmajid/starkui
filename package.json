@@ -10,6 +10,7 @@
     "build": "npm run registry && tsc --noEmit && vite build",
     "registry": "node scripts/theme-css.mjs && shadcn build && node scripts/web-dependencies.mjs && node scripts/check-registry.mjs",
     "pictures": "node scripts/wall-pictures.mjs",
+    "readme-picture": "node scripts/readme-picture.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

@@ -28,7 +28,7 @@ export function oldPictures() {
     .filter((item) => list[item.name]?.source !== sourceOf(item) || !["light", "dark"].every((theme) => existsSync(pictureOf(item.name, theme))))
 }
 
-async function openChrome() {
+export async function openChrome() {
   const usual = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium", "C:/Program Files/Google/Chrome/Application/chrome.exe"]
   const path = process.env.CHROME ?? usual.find((file) => existsSync(file))
   if (!path) throw new Error("Google Chrome was not found. Set CHROME to its path.")
@@ -69,7 +69,7 @@ async function openChrome() {
       socket.close()
       chrome.kill()
       await gone
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5 })
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
     },
   }
 }

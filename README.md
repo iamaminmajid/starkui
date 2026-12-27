@@ -4,7 +4,10 @@ Free React components for AI products, from the prompt box to teams of agents. B
 
 [Install](#install) · [Website](https://starkui.com) · [Docs](https://starkui.com/docs/) · [Demo](https://starkui.com/demo/) · [All components](docs/components/README.md)
 
-https://github.com/user-attachments/assets/8f5b539a-73df-4110-9e0e-56ff2ddc5af3
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iamaminmajid/starkui/main/docs/readme-dark.png">
+  <img alt="StarkUI, React components for AI products: a prompt box, voice input, the steps of a working agent, three agents sharing work, an approval bar and source tags" src="https://raw.githubusercontent.com/iamaminmajid/starkui/main/docs/readme-light.png">
+</picture>
 
 ## Install
 
@@ -30,7 +33,7 @@ import { ApprovalBar } from "@/components/approval-bar"
 />
 ```
 
-Components use your own shadcn colors. For the look in the trailer, add `iamaminmajid/starkui/theme`. **It replaces your current shadcn colors.**
+Components use your own shadcn colors. For the look in the picture, add `iamaminmajid/starkui/theme`. **It replaces your current shadcn colors.**
 
 ## What is in it
 
