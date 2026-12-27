@@ -77,12 +77,14 @@ function useGeometry(plot: React.RefObject<HTMLElement | null>, ids: string[]) {
   const measure = React.useCallback(() => {
     const box = plot.current?.getBoundingClientRect()
     if (!box?.width) return
+    // Inside something that is scaled, the screen size is not the size to draw with.
+    const scale = box.width / (plot.current!.offsetWidth || box.width)
     const next: Geometry = { left: 0, width: 0, centers: {} }
     plot.current!.querySelectorAll<HTMLElement>("[data-track]").forEach((track) => {
       const rect = track.getBoundingClientRect()
-      next.left = Math.round(rect.left - box.left)
-      next.width = Math.round(rect.width)
-      next.centers[track.dataset.track!] = Math.round(rect.top - box.top + rect.height / 2)
+      next.left = Math.round((rect.left - box.left) / scale)
+      next.width = Math.round(rect.width / scale)
+      next.centers[track.dataset.track!] = Math.round((rect.top - box.top + rect.height / 2) / scale)
     })
     setGeometry((before) => (JSON.stringify(before) === JSON.stringify(next) ? before : next))
   }, [plot])
