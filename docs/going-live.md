@@ -2,6 +2,20 @@
 
 The website is a folder of plain files. It needs no server code, no database and no environment variables, so any host for static sites works.
 
+## Before you start: put the code on GitHub
+
+Only needed if the host builds from GitHub. Create an empty repository there, without a README or license, because both are already here. Then push only `main`:
+
+```bash
+git remote add origin https://github.com/<you>/<repository>.git
+```
+
+```bash
+git push -u origin main
+```
+
+Don't use `git push --all` or `--mirror`. They would also publish every other branch on your computer.
+
 ## 1. Build it
 
 ```bash
@@ -28,14 +42,19 @@ If the host builds from GitHub, set:
 
 - **Build command:** `npm run build`
 - **Output folder:** `dist`
-- **Node version:** 22.18 or newer
+- **Node version:** the newest 22 or 24. The build works from 22.18, with warnings before 22.22.2
 - **Framework:** none, or Vite. If the host asks if this is a single-page app, say no. Otherwise it answers unknown addresses with the front page.
 
 Or upload the content of `dist` yourself.
 
 The site has to be at the top of a domain, not in a folder such as `example.com/starkui/`.
 
-Netlify, Cloudflare Pages, Vercel and GitHub Pages find `404.html` by themselves. On your own nginx, add `error_page 404 /404.html;`.
+Netlify, Cloudflare Pages, Vercel and GitHub Pages find `404.html` by themselves. Two hosts need one more thing:
+
+- **Cloudflare Workers**, which Cloudflare may offer instead of Pages, needs a `wrangler.jsonc` file with `"assets": { "directory": "./dist", "not_found_handling": "404-page" }`. Otherwise unknown addresses show an empty page.
+- **GitHub Pages** only builds this site with a GitHub Actions workflow that runs the two commands above and uploads `dist`. Without one it would publish the source files.
+
+On your own nginx, add `error_page 404 /404.html;`.
 
 ## 3. Connect starkui.com
 

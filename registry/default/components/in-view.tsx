@@ -234,7 +234,7 @@ export function InView({ title, items, steps, limit, openAt, kept = [], onKeptCh
 
   const count = run.steps.length
   const indexOf = (id: string | undefined) => run.steps.findIndex((step) => step.id === id)
-  const [stepId, setStepId] = React.useState(() => openAt ?? run.steps[misses.at(-1)?.index ?? count - 1]?.id)
+  const [stepId, setStepId] = React.useState<string | undefined>(() => openAt ?? run.steps[misses.at(-1)?.index ?? count - 1]?.id)
   const [picked, setPicked] = React.useState<string | null>(null)
   const [pointed, setPointed] = React.useState<string | null>(null)
   const [all, setAll] = React.useState(false)

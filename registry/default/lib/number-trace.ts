@@ -25,7 +25,7 @@ export type FigureRow = {
 }
 
 type FigureBase = {
-  /** Letters, digits and underscores. The answer links to it as [€84.00](#figure-id). */
+  /** Letters, digits and underscores. The answer links to it as `[€84.00](#figure-id)`. */
   id: string
   label: string
   /** How to show the value, such as { style: "currency", currency: "EUR" }. */

@@ -3,3 +3,6 @@ dist
 public/r
 .DS_Store
 *.local
+.env
+.env.*
+.claude/worktrees/

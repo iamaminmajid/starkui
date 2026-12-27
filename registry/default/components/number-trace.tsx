@@ -46,7 +46,7 @@ function useNumberTrace() {
 }
 
 export type NumberTraceProviderProps = {
-  /** The answer as Markdown, with numbers linked as [€84.00](#figure-id). Pass the same text to StreamingAnswer. */
+  /** The answer as Markdown, with numbers linked as `[€84.00](#figure-id)`. Pass the same text to StreamingAnswer. */
   text: string
   figures: Figure[]
   /** True while more is coming. Until it turns false, a number without its rows does not show as unchecked. */

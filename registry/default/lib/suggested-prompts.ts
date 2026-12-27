@@ -51,7 +51,7 @@ export type PickedPrompt = {
 
 export type PromptPart = { text: string; blank?: undefined } | { blank: string; text?: undefined }
 
-/** Cuts a text at its blanks. A Markdown link such as [this](https://…) is not a blank. */
+/** Cuts a text at its blanks. A Markdown link such as `[this](https://…)` is not a blank. */
 export function promptParts(text: string): PromptPart[] {
   const parts: PromptPart[] = []
   let end = 0

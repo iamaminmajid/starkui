@@ -59,7 +59,7 @@ export function AttachmentsDemo({ instant = false, className }: { instant?: bool
               type="button"
               disabled={waiting !== undefined || sent || !question.trim()}
               onClick={() => setSent(true)}
-              className="h-9 shrink-0 rounded-lg bg-primary px-3.5 text-[0.8125rem] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="h-9 min-w-19 shrink-0 rounded-lg bg-primary px-3.5 text-[0.8125rem] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Send
             </button>
