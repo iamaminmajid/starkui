@@ -1,4 +1,4 @@
-// docs: overview | Task queue
+// docs: overview
 import { useState } from "react"
 
 import { TaskQueue } from "@/registry/default/components/task-queue"

@@ -1,4 +1,4 @@
-// docs: working | Plan and reality
+// docs: working
 import { useEffect, useState } from "react"
 
 import { PlanAndReality } from "@/registry/default/components/plan-and-reality"

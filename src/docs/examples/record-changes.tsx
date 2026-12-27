@@ -1,4 +1,4 @@
-// docs: approving | Record changes
+// docs: approving
 import { useState } from "react"
 
 import { RecordChanges } from "@/registry/default/components/record-changes"

@@ -1,4 +1,4 @@
-// docs: answers | Stale sources
+// docs: answers
 import { useState } from "react"
 
 import { SourcesProvider } from "@/registry/default/components/sources"

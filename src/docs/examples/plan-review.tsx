@@ -1,4 +1,4 @@
-// docs: approving | Plan review
+// docs: approving
 import { useState } from "react"
 
 import { ApprovalBar, type ApprovalStatus } from "@/registry/default/components/approval-bar"

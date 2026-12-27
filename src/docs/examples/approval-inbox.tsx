@@ -1,4 +1,4 @@
-// docs: approving | Approval inbox
+// docs: approving
 import { ApprovalInbox } from "@/registry/default/components/approval-inbox"
 import type { ApprovalRequest } from "@/registry/default/lib/approval-inbox"
 

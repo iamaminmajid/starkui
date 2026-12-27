@@ -1,4 +1,4 @@
-// docs: approving | Photo check
+// docs: approving
 import { useState } from "react"
 
 import { PhotoCheck } from "@/registry/default/components/photo-check"

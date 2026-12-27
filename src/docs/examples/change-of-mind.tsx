@@ -1,4 +1,4 @@
-// docs: answers | Change of mind
+// docs: answers
 import { ChangeOfMind } from "@/registry/default/components/change-of-mind"
 
 export default function Example() {

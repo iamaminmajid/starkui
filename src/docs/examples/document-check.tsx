@@ -1,4 +1,4 @@
-// docs: approving | Documents
+// docs: approving
 import { useState } from "react"
 
 import { DocumentCheck } from "@/registry/default/components/document-check"

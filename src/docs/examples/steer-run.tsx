@@ -1,4 +1,4 @@
-// docs: working | Steering a run
+// docs: working
 import { useState } from "react"
 
 import { SteerBar, SteerNotes, type SteerNote } from "@/registry/default/components/steer-run"

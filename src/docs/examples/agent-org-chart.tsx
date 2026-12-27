@@ -1,4 +1,4 @@
-// docs: together | Agent org chart
+// docs: together
 import { useState } from "react"
 
 import { AgentOrgChart } from "@/registry/default/components/agent-org-chart"

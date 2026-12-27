@@ -1,4 +1,4 @@
-// docs: overview | Agent board
+// docs: overview
 import { useEffect, useState } from "react"
 
 import { AgentBoard } from "@/registry/default/components/agent-board"

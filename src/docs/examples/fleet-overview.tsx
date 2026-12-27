@@ -1,4 +1,4 @@
-// docs: together | Fleet overview
+// docs: together
 import { useEffect, useState } from "react"
 
 import { FleetOverview } from "@/registry/default/components/fleet-overview"

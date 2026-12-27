@@ -1,4 +1,4 @@
-// docs: together | Compare attempts
+// docs: together
 import { useState } from "react"
 
 import { CompareAttempts, type ComparedAttempt } from "@/registry/default/components/compare-attempts"

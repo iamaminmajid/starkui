@@ -1,4 +1,4 @@
-// docs: working | Run timeline
+// docs: working
 import { useState } from "react"
 
 import { RunTimeline } from "@/registry/default/components/run-timeline"

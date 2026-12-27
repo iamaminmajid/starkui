@@ -1,4 +1,4 @@
-// docs: approving | Who is affected
+// docs: approving
 import { useState } from "react"
 
 import { AffectedList } from "@/registry/default/components/affected-list"

@@ -1,4 +1,4 @@
-// docs: settings | Test results
+// docs: settings
 import { useState } from "react"
 
 import { TestResults, type TestCase } from "@/registry/default/components/test-results"

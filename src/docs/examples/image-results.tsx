@@ -1,4 +1,4 @@
-// docs: basics | Image results
+// docs: basics
 import { useState } from "react"
 
 import { ImageResults, type ImageChange } from "@/registry/default/components/image-results"

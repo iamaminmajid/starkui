@@ -1,4 +1,4 @@
-// docs: approving | Dry run
+// docs: approving
 import { useState } from "react"
 
 import { DryRun } from "@/registry/default/components/dry-run"

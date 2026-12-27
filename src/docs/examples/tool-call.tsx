@@ -1,4 +1,4 @@
-// docs: working | Tool calls
+// docs: working
 import { useState } from "react"
 
 import { ToolCall } from "@/registry/default/components/tool-call"

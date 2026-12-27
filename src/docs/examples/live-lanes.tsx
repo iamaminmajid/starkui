@@ -1,4 +1,4 @@
-// docs: together | Live lanes
+// docs: together
 import { useEffect, useState } from "react"
 
 import { LiveLanes } from "@/registry/default/components/live-lanes"

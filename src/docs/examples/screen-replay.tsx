@@ -1,4 +1,4 @@
-// docs: history | Screen replay
+// docs: history
 import { useState } from "react"
 
 import { ScreenReplay, type ScreenReplayFrame } from "@/registry/default/components/screen-replay"

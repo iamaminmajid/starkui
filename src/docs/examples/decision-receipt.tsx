@@ -1,4 +1,4 @@
-// docs: history | Decision receipt
+// docs: history
 import { useEffect, useState } from "react"
 
 import { DecisionReceipt } from "@/registry/default/components/decision-receipt"

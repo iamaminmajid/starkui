@@ -1,4 +1,4 @@
-// docs: answers | Search trail
+// docs: answers
 import { useState } from "react"
 
 import { SearchTrail } from "@/registry/default/components/search-trail"

@@ -1,4 +1,4 @@
-// docs: answers | Markdown in answers
+// docs: answers
 import { useEffect, useState } from "react"
 
 import { SourcesProvider, type Source } from "@/registry/default/components/sources"

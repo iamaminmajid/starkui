@@ -1,4 +1,4 @@
-// docs: approving | Two-person approval
+// docs: approving
 import { useState } from "react"
 
 import { TwoPersonApproval } from "@/registry/default/components/two-person-approval"

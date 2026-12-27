@@ -1,4 +1,4 @@
-// docs: working | Live table
+// docs: working
 import { useState } from "react"
 
 import { LiveTable } from "@/registry/default/components/live-table"

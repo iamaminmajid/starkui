@@ -59,7 +59,7 @@ function Preview({ item }: { item: RegistryItem }) {
   )
 }
 
-/** The imports the usage code needs. The README leaves them out to stay short. */
+/** The imports the usage code needs. The guides leave them out to stay short. */
 export function findImports(name: string, code: string) {
   const uses = (word: string) => new RegExp(`(?<![\\w."/@-])${word}\\b(?!["\\w:-])`).test(code)
   const lines: string[] = []

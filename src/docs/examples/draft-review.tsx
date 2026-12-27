@@ -1,4 +1,4 @@
-// docs: approving | Drafts
+// docs: approving
 import { useState } from "react"
 
 import { DraftReview } from "@/registry/default/components/draft-review"

@@ -1,4 +1,4 @@
-// docs: answers | Assumptions
+// docs: answers
 import { useState } from "react"
 
 import { AssumedAnswer, AssumptionList, AssumptionsProvider } from "@/registry/default/components/assumptions"

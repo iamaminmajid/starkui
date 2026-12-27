@@ -1,4 +1,4 @@
-// docs: answers | Evidence map
+// docs: answers
 import { EvidenceMap } from "@/registry/default/components/evidence-map"
 import type { Claim } from "@/registry/default/lib/claims"
 

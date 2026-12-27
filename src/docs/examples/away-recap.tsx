@@ -1,4 +1,4 @@
-// docs: overview | Away recap
+// docs: overview
 import { useState } from "react"
 
 import { AwayRecap } from "@/registry/default/components/away-recap"

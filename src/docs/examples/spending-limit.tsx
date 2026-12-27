@@ -1,4 +1,4 @@
-// docs: working | Spending limit
+// docs: working
 import { useState } from "react"
 
 import { SpendingLimit, type SpendingState } from "@/registry/default/components/spending-limit"

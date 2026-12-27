@@ -1,4 +1,4 @@
-// docs: together | Context trail
+// docs: together
 import { useState } from "react"
 
 import { ContextTrail } from "@/registry/default/components/context-trail"

@@ -1,4 +1,4 @@
-// docs: history | Call review
+// docs: history
 import { useState } from "react"
 
 import { CallReview } from "@/registry/default/components/call-review"

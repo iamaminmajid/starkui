@@ -1,4 +1,4 @@
-// docs: settings | Memory review
+// docs: settings
 import { useState } from "react"
 
 import { MemoryReview } from "@/registry/default/components/memory-review"

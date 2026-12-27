@@ -1,4 +1,4 @@
-// docs: settings | Agent profile
+// docs: settings
 import type { PermissionGroup } from "@/registry/default/components/agent-permissions"
 import { AgentProfile } from "@/registry/default/components/agent-profile"
 

@@ -1,4 +1,4 @@
-// docs: answers | Number trace
+// docs: answers
 import { useState } from "react"
 
 import { figureComponents, NumberTrace, NumberTraceProvider } from "@/registry/default/components/number-trace"

@@ -1,4 +1,4 @@
-// docs: settings | Autonomy setting
+// docs: settings
 import { useState } from "react"
 
 import { AutonomySetting } from "@/registry/default/components/autonomy-setting"

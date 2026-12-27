@@ -1,6 +1,6 @@
 # Documentation
 
-`npm run dev`, then open http://localhost:5173/docs/. `npm run build` writes one file per page to `dist/docs`, with its own title and description for search engines. To put the website online, see [going live](going-live.md).
+Run `npm run dev` and open the address that the terminal shows, with `/docs/` at the end. `npm run build` writes one file per page to `dist/docs`, with its own title and description for search engines. To put the website online, see [going live](going-live.md).
 
 ## Add a component
 
@@ -12,7 +12,10 @@
    ```
 
    The groups are in `src/docs/catalog.ts`. Without a known group, the component shows under "Other".
-3. Usage and "Good to know" come from the section in the main `README.md` whose heading is the component's title. If the heading is different, name it: `// docs: approving | Drafts`. If there is no section, write one in `src/docs/extra.md` under the component's name.
+3. Write its guide, `docs/components/<name>.md`: a title, when to use it, code, then a list of what to know. The page takes its usage and "Good to know" from there.
+4. Add a line for it to the list in [docs/components](components/README.md).
+
+The main `README.md` stays short. It names the groups, not every component.
 
 `tests/docs.test.tsx` fails if any of this is missing.
 
@@ -23,6 +26,16 @@
 - **Titles and descriptions:** `src/site/site.json` for the guides, `registry.json` for the components. `scripts/docs-plugin.mjs` puts them into every page, together with the icons, the share image, `sitemap.xml` and `robots.txt`.
 - **Share image:** `public/share.png`, a picture of `src/site/share-image.html` at 1200 × 630. Open that page with `npm run dev` and take a new one if the look changes.
 
+## Try the install files before they are online
+
+Keep `npm run dev` running. In another project, use the address from the terminal in place of `https://starkui.com`:
+
+```bash
+npx shadcn@latest registry add "@starkui=<address from the terminal>/r/{name}.json"
+```
+
+The installation page shows the full command with the right address while you run your own copy.
+
 ## Rename
 
-The name is in `src/site/site.json`, `404.html`, `scripts/docs-plugin.mjs` and the demo's sidebar. The install address and prefix come from `homepage` and `name` in `registry.json`.
+The name is in `src/site/site.json`, `404.html`, `scripts/docs-plugin.mjs` and the demo's sidebar. The install address and prefix come from `homepage` and `name` in `registry.json`. After changing them, `npm run registry` lists everything that still has the old one.

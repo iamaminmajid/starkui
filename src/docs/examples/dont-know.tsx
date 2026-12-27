@@ -1,4 +1,4 @@
-// docs: answers | I don’t know
+// docs: answers
 import { useState } from "react"
 
 import { DontKnow } from "@/registry/default/components/dont-know"

@@ -1,4 +1,4 @@
-// docs: working | Run controls
+// docs: working
 import { useState } from "react"
 
 import { RunControls } from "@/registry/default/components/run-controls"

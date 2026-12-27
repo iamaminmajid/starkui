@@ -1,4 +1,4 @@
-// docs: approving | Good to know
+// docs: approving
 import { ApprovalBar } from "@/registry/default/components/approval-bar"
 
 /** Stands in for a request to your server. */

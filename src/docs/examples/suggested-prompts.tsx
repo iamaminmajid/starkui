@@ -1,4 +1,4 @@
-// docs: basics | Suggested prompts
+// docs: basics
 import { useState } from "react"
 
 import { SuggestedPrompts } from "@/registry/default/components/suggested-prompts"

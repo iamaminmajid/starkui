@@ -1,4 +1,4 @@
-// docs: history | Mistake trace
+// docs: history
 import { useState } from "react"
 
 import { MistakeTrace } from "@/registry/default/components/mistake-trace"

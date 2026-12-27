@@ -1,4 +1,4 @@
-// docs: settings | Spot check
+// docs: settings
 import { useState } from "react"
 
 import { SpotCheck } from "@/registry/default/components/spot-check"

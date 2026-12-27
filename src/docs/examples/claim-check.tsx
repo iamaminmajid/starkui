@@ -1,4 +1,4 @@
-// docs: answers | Claim check
+// docs: answers
 import { useState } from "react"
 
 import { ClaimCheck } from "@/registry/default/components/claim-check"

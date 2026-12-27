@@ -1,4 +1,4 @@
-// docs: history | Incidents
+// docs: history
 import { useState } from "react"
 
 import { IncidentView } from "@/registry/default/components/incident-view"

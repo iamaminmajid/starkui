@@ -6,8 +6,11 @@ import { Docs, pages } from "@/docs/app"
 import { findImports } from "@/docs/component-page"
 import { groups, ordered, searchComponents } from "@/docs/catalog"
 import { readExample } from "@/docs/example-files"
-import { findGuide, readSection, splitSections } from "@/docs/guide"
+import { findGuide, readGuide } from "@/docs/guide"
 import { asInstalled, components, installCommand, namespace, registryAddress, registryCommand } from "@/docs/site"
+
+import list from "../docs/components/README.md?raw"
+import readme from "../README.md?raw"
 
 const examples = import.meta.glob<{ default: React.ComponentType }>("../src/docs/examples/*.tsx")
 
@@ -46,13 +49,17 @@ test("commands and addresses come from registry.json", () => {
   expect(asInstalled('import { x } from "@/registry/default/lib/x"')).toBe('import { x } from "@/lib/x"')
 })
 
-test("headings inside code don't split a section", () => {
-  const sections = splitSections("## One\n```md\n## Not a heading\n```\n## Two\ntext")
-  expect([...sections.keys()]).toEqual(["One", "Two"])
+test("the list in docs/components has every component once, in its group", () => {
+  const listed = list.split(/^## /m).slice(1).map((part) => [part.split("\n")[0], [...part.matchAll(/^\| \[`([\w-]+)`\]\(\1\.md\) \|/gm)].map((match) => match[1]!).sort()])
+  expect(listed.filter(([, names]) => names!.length > 0)).toEqual(groups.map((group) => [group.label, [...group.names].sort()]))
 })
 
-test("a section is split into its use, what it installs, code and notes", () => {
-  const guide = readSection("For drafts. Installs two files.\n\n```tsx\n<A />\n```\n\n- **Note.**\n")
+test("the README has no address that only works on your own computer", () => {
+  expect(`${readme}${list}`).not.toMatch(/localhost|127\.0\.0\.1/)
+})
+
+test("a guide is split into its use, what it installs, code and notes", () => {
+  const guide = readGuide("For drafts. Installs two files.\n\n```tsx\n<A />\n```\n\n- **Note.**\n")
   expect(guide).toEqual({ about: "For drafts.", installs: "Installs two files.", code: [{ language: "tsx", code: "<A />" }], notes: "- **Note.**" })
 })
 
