@@ -33,7 +33,7 @@ const asks: { label: string; prompt: string; settings: ImageSetting[]; made: Out
     made: [
       { scene: { kind: "poster", ink: "#17324a", paper: "#efe6d3", accent: "#e2643a", seed: 1, date: "Saturday 14 June" } },
       { scene: { kind: "poster", ink: "#1f3d33", paper: "#e9ead9", accent: "#e0b13c", seed: 4, date: "Saturday 14 Jnue" } },
-      { status: "failed", reason: "The model ran out of time after 60 seconds." },
+      { status: "failed", reason: "The model ran out of time after 60s." },
       { scene: { kind: "poster", ink: "#3a2a26", paper: "#e6d6c6", accent: "#5f8f94", seed: 9, date: "Saturday 14 June" } },
     ],
   },

@@ -170,6 +170,18 @@
       ]
     },
     {
+      "name": "image-results",
+      "type": "registry:component",
+      "title": "Image Results",
+      "description": "Pictures an AI makes, shown in their real shape while they are made. A person compares them, asks for variations, marks a part to change and sees which picture each one came from.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/image-results.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/image-results.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "agent-steps",
       "type": "registry:component",
       "title": "Agent Steps",

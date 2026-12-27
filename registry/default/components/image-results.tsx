@@ -1183,7 +1183,7 @@ function Made({ item, parent, onShow }: { item: NumberedImage; parent?: Numbered
         <dd className="text-pretty">{round.prompt}</dd>
         {round.from !== undefined && (
           <>
-            <dt className={term}>{round.kind === "change" ? "Changed from" : "Variation of"}</dt>
+            <dt className={term}>{round.kind === "change" ? <>Changed from</> : <>Variation of</>}</dt>
             <dd>
               {parent ? (
                 <button type="button" onClick={() => onShow(parent.image.id)} className={link}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, ChevronsUpDown, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MessagesSquare, MonitorPlay, Network, NotebookPen, Orbit, Paperclip, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, TextCursorInput, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, ChevronsUpDown, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Images, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MessagesSquare, MonitorPlay, Network, NotebookPen, Orbit, Paperclip, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, TextCursorInput, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -39,6 +39,7 @@ import { EvidenceDemo } from "@/demo/evidence"
 import { FleetDemo } from "@/demo/fleet"
 import { HandoffDemo, handoffRun } from "@/demo/handoff"
 import { HistoryDemo } from "@/demo/history"
+import { ImagesDemo } from "@/demo/images"
 import { InboxDemo } from "@/demo/inbox"
 import { IncidentDemo, incidentRun, startIncident } from "@/demo/incident"
 import { LiveTableDemo } from "@/demo/live-table"
@@ -104,6 +105,7 @@ const pages = {
   prompt: { label: "Prompt box", title: "Ask about stock and orders", component: "Prompt Box", icon: TextCursorInput },
   files: { label: "File attachments", title: "Files about the warehouse", component: "File Attachments", icon: Paperclip },
   models: { label: "Model picker", title: "Choose a model", component: "Model Picker", icon: ChevronsUpDown },
+  images: { label: "Image results", title: "Pictures for the lake guide", component: "Image Results", icon: Images },
   recap: { label: "Away recap", title: "While you were away", component: "Away Recap", icon: CalendarClock },
   inbox: { label: "Approvals", title: "Waiting for your approval", component: "Approval Inbox", icon: Inbox },
   board: { label: "Agent board", title: "Agents running now", component: "Agent Board", icon: Activity },
@@ -150,7 +152,7 @@ const pages = {
 type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
-  { label: "Everyday parts", ids: ["conversation", "prompt", "files", "models"] },
+  { label: "Everyday parts", ids: ["conversation", "prompt", "files", "models", "images"] },
   { label: "Right now", ids: ["recap", "inbox", "board", "fleet", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "search", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "replay", "view", "call", "receipt", "mistake", "checkpoints", "undo"] },
@@ -250,6 +252,7 @@ export function App() {
   const [callOpened, setCallOpened] = useState(false)
   const [tableOpened, setTableOpened] = useState(false)
   const [photoOpened, setPhotoOpened] = useState(false)
+  const [imagesOpened, setImagesOpened] = useState(false)
   const [replays, setReplays] = useState(0)
   const [page, setPage] = useState<Page | null>(null)
   const [savedRules, setSavedRules] = useState(startRules)
@@ -300,6 +303,7 @@ export function App() {
     if (next === "call") setCallOpened(true)
     if (next === "table") setTableOpened(true)
     if (next === "photo") setPhotoOpened(true)
+    if (next === "images") setImagesOpened(true)
   }
 
   const setOutcomeOf = (id: string, outcome: Outcome) => setOutcomes((all) => ({ ...all, [id]: outcome }))
@@ -582,8 +586,9 @@ export function App() {
             <LiveTableDemo className="mx-auto max-w-280" />
           </main>
         )}
+        {imagesOpened && <ImagesDemo className={cn(page !== "images" && "hidden")} />}
         {photoOpened && <PhotoDemo className={cn(page !== "photo" && "hidden")} />}
-        {page === "recap" || page === "conversation" || page === "prompt" || page === "files" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "view" || page === "call" || page === "table" || page === "photo" ? null : page === "inbox" ? (
+        {page === "recap" || page === "conversation" || page === "prompt" || page === "files" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "view" || page === "call" || page === "table" || page === "photo" || page === "images" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>
