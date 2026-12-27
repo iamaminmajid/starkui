@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, ChevronsUpDown, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Images, Inbox, ListChecks, ListOrdered, ListPlus, Mails, MapPinned, MessagesSquare, MonitorPlay, Network, NotebookPen, Orbit, Paperclip, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, TextCursorInput, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, ChevronsUpDown, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Images, Inbox, ListChecks, ListOrdered, ListPlus, Mails, MapPinned, MessagesSquare, Mic, MonitorPlay, Network, NotebookPen, Orbit, Paperclip, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, TextCursorInput, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -89,6 +89,7 @@ import { TrailDemo } from "@/demo/trail"
 import { startTwoPerson, TwoPersonDemo, twoPersonRun } from "@/demo/two-person"
 import { UndoDemo } from "@/demo/undo"
 import { useDemoRun } from "@/demo/use-demo-run"
+import { VoiceDemo } from "@/demo/voice"
 import { VoteDemo } from "@/demo/vote"
 
 type Outcome = "done" | "rejected"
@@ -104,6 +105,7 @@ const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, 
 const pages = {
   conversation: { label: "Conversation", title: "Which jar for flour?", component: "Conversation", icon: MessagesSquare },
   prompt: { label: "Prompt box", title: "Ask about stock and orders", component: "Prompt Box", icon: TextCursorInput },
+  voice: { label: "Voice input", title: "Say what should happen", component: "Voice Input", icon: Mic },
   ideas: { label: "Suggested prompts", title: "Start with an idea", component: "Suggested Prompts", icon: ListPlus },
   files: { label: "File attachments", title: "Files about the warehouse", component: "File Attachments", icon: Paperclip },
   models: { label: "Model picker", title: "Choose a model", component: "Model Picker", icon: ChevronsUpDown },
@@ -154,7 +156,7 @@ const pages = {
 type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
-  { label: "Everyday parts", ids: ["conversation", "prompt", "ideas", "files", "models", "images"] },
+  { label: "Everyday parts", ids: ["conversation", "prompt", "voice", "ideas", "files", "models", "images"] },
   { label: "Right now", ids: ["recap", "inbox", "board", "fleet", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "search", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "replay", "view", "call", "receipt", "mistake", "checkpoints", "undo"] },
@@ -227,6 +229,7 @@ export function App() {
   const [ideasOpened, setIdeasOpened] = useState(false)
   const [promptOpened, setPromptOpened] = useState(false)
   const [filesOpened, setFilesOpened] = useState(false)
+  const [voiceOpened, setVoiceOpened] = useState(false)
   const [steerOpened, setSteerOpened] = useState(false)
   const [recapOpened, setRecapOpened] = useState(false)
   const [boardOpened, setBoardOpened] = useState(false)
@@ -279,6 +282,7 @@ export function App() {
     if (next === "ideas") setIdeasOpened(true)
     if (next === "prompt") setPromptOpened(true)
     if (next === "files") setFilesOpened(true)
+    if (next === "voice") setVoiceOpened(true)
     if (next === "steer") setSteerOpened(true)
     if (next === "recap") setRecapOpened(true)
     if (next === "board") setBoardOpened(true)
@@ -529,6 +533,11 @@ export function App() {
             <SuggestionsDemo />
           </main>
         )}
+        {voiceOpened && (
+          <main className={cn("relative min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "voice" && "hidden")}>
+            <VoiceDemo className="mx-auto max-w-170" />
+          </main>
+        )}
         {filesOpened && (
           <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:px-2 md:px-6", page !== "files" && "hidden")}>
             <AttachmentsDemo className="mx-auto max-w-180" />
@@ -597,7 +606,7 @@ export function App() {
         )}
         {imagesOpened && <ImagesDemo className={cn(page !== "images" && "hidden")} />}
         {photoOpened && <PhotoDemo className={cn(page !== "photo" && "hidden")} />}
-        {page === "recap" || page === "conversation" || page === "prompt" || page === "ideas" || page === "files" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "view" || page === "call" || page === "table" || page === "photo" || page === "images" ? null : page === "inbox" ? (
+        {page === "recap" || page === "conversation" || page === "prompt" || page === "voice" || page === "ideas" || page === "files" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "view" || page === "call" || page === "table" || page === "photo" || page === "images" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

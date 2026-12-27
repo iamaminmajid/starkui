@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { StrictMode, useState } from "react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { useVoiceInput, VoiceBringBack, VoiceButton, VoiceInput, VoicePanel, type UseVoiceInputOptions, type VoiceInputProps } from "@/registry/default/components/voice-input"
+import { useVoiceInput, VoiceButton, VoiceInput, VoicePanel, type UseVoiceInputOptions, type VoiceInputProps } from "@/registry/default/components/voice-input"
 import { scriptedVoice } from "@/registry/default/lib/scripted-voice"
 import {
   addCut,
@@ -413,9 +413,9 @@ function Prompt(options: Omit<UseVoiceInputOptions, "onDone">) {
   const voice = useVoiceInput({ ...options, before: text, onDone: (result) => setText(result.text) })
   return (
     <>
-      {voice.open ? <VoicePanel voice={voice} /> : <output>{text}</output>}
+      {voice.open && <VoicePanel voice={voice} />}
+      {voice.stage === "idle" && <output>{text}</output>}
       <VoiceButton voice={voice} />
-      <VoiceBringBack voice={voice} />
     </>
   )
 }
@@ -437,6 +437,11 @@ test("in a prompt box, the words go after what is there, and doubts are shown fi
   voice.say("Nope")
   await click("Throw away")
   expect(document.querySelector("output")!.textContent).toBe("Hi. It’s me. Bye")
+  await click("Bring back 5 words")
+  expect(field().value).toBe("Hi. It’s me. Bye Nope")
+  await click("Throw away")
+  await click("Close")
+  expect(document.querySelector("[data-slot=voice-panel]")).toBeNull()
 })
 
 test("two at once: starting the second pauses the first", async () => {

@@ -1,4 +1,4 @@
-// docs: basics
+// docs: basics | Voice input
 import { useState } from "react"
 
 import { VoiceInput } from "@/registry/default/components/voice-input"

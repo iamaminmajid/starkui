@@ -1,8 +1,10 @@
-import { useMemo, useState } from "react"
-import { ArrowUp } from "lucide-react"
+import { useMemo, useRef, useState } from "react"
 
-import { useVoiceInput, VoiceBringBack, VoiceButton, VoiceInput, VoicePanel } from "@/registry/default/components/voice-input"
+import { PromptBox, type PromptBoxHandle } from "@/registry/default/components/prompt-box"
+import { useVoiceInput, VoiceButton, VoiceInput, VoicePanel } from "@/registry/default/components/voice-input"
+import { newDraft } from "@/registry/default/lib/prompt-draft"
 import { scriptedVoice, type ScriptedStep } from "@/registry/default/lib/scripted-voice"
+import { between } from "@/registry/default/lib/voice-input"
 import { cn } from "@/lib/utils"
 
 const booking: ScriptedStep[] = [
@@ -26,43 +28,26 @@ const cases: Record<string, Case> = {
   refused: { label: "Not allowed", steps: [], microphone: "refused" },
 }
 
-/** A plain prompt box, to show the small button in its place. */
-function PromptBox({ script, pauseAfter }: { script: ReturnType<typeof scriptedVoice>; pauseAfter?: number }) {
-  const [text, setText] = useState("")
+/** The small button in a real prompt box. */
+function InPromptBox({ script, pauseAfter }: { script: ReturnType<typeof scriptedVoice>; pauseAfter?: number }) {
+  const box = useRef<PromptBoxHandle>(null)
+  const [draft, setDraft] = useState(() => newDraft())
   const [sent, setSent] = useState("")
-  const voice = useVoiceInput({ ...script, pauseAfter, before: text, onDone: (result) => setText(result.text) })
+  const voice = useVoiceInput({ ...script, pauseAfter, onDone: ({ text }) => box.current?.insert(between(draft.text, text) + text) })
+  const talking = voice.stage !== "idle"
 
   return (
     <div>
-      <div className={cn("rounded-2xl border bg-card pt-2.5 shadow-xs transition-colors focus-within:border-foreground/30", voice.microphone !== "off" && "border-foreground/45 focus-within:border-foreground/45")}>
-        {voice.open && <VoicePanel voice={voice} />}
-        {(!voice.open || voice.stage === "idle") && (
-          <textarea
-            aria-label="Message"
-            rows={2}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="Ask for something"
-            className="block field-sizing-content max-h-48 min-h-14 w-full resize-none bg-transparent px-3.5 py-1 text-base/6 outline-none placeholder:text-muted-foreground md:text-sm/6"
-          />
-        )}
-        <div className="flex items-center justify-end gap-1.5 p-2">
-          <VoiceBringBack voice={voice} className="mr-auto" />
-          <VoiceButton voice={voice} />
-          <button
-            type="button"
-            aria-label="Send"
-            disabled={!text.trim() || voice.stage !== "idle"}
-            onClick={() => {
-              setSent(text)
-              setText("")
-            }}
-            className="inline-flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-30 pointer-coarse:size-11"
-          >
-            <ArrowUp aria-hidden className="size-4" />
-          </button>
-        </div>
-      </div>
+      <PromptBox
+        handle={box}
+        draft={draft}
+        onDraftChange={setDraft}
+        placeholder={talking ? "" : "Ask for something"}
+        attachments={voice.open && <VoicePanel voice={voice} className="-mx-3" />}
+        voiceInput={<VoiceButton voice={voice} />}
+        blocked={talking && "Finish what you’re saying first."}
+        onSend={(message) => setSent(message.text)}
+      />
       <p role="status" className="mt-2 min-h-5 px-1 text-[0.8125rem]/5 text-muted-foreground">
         {sent && `Sent: ${sent}`}
       </p>
@@ -107,7 +92,7 @@ export function VoiceDemo({ className }: { className?: string }) {
       </div>
       <div className="space-y-2">
         <h3 className="px-1 text-[0.8125rem] font-medium">Inside a prompt box</h3>
-        <PromptBox key={name} script={small} pauseAfter={pauseAfter} />
+        <InPromptBox key={name} script={small} pauseAfter={pauseAfter} />
       </div>
     </div>
   )

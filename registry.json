@@ -146,6 +146,19 @@
       ]
     },
     {
+      "name": "voice-input",
+      "type": "registry:component",
+      "title": "Voice Input",
+      "description": "Talking to the AI: see that you are heard, watch the words appear, and fix the ones it probably misheard before sending. As a small button in a prompt box or large on its own.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/voice-input.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/voice-input.ts", "type": "registry:lib" },
+        { "path": "registry/default/lib/scripted-voice.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "suggested-prompts",
       "type": "registry:component",
       "title": "Suggested Prompts",

@@ -9,11 +9,14 @@ import { PromptBox, type PromptBoxHandle } from "@/registry/default/components/p
 import { SourceList, SourcesProvider, type Source } from "@/registry/default/components/sources"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { FollowUpPrompts, SuggestedPrompts } from "@/registry/default/components/suggested-prompts"
+import { useVoiceInput, VoiceButton, VoicePanel } from "@/registry/default/components/voice-input"
 import { isAnswering, parentOf, readThread, type AnswerStatus, type ConversationMessage, type ShownVersions } from "@/registry/default/lib/conversation"
 import { describeAttachment, describeWaiting, keepProgress, type Attachment } from "@/registry/default/lib/file-attachments"
 import type { ModelChoice } from "@/registry/default/lib/model-picker"
 import { draftToText, newDraft, type PromptDraft } from "@/registry/default/lib/prompt-draft"
+import { scriptedVoice } from "@/registry/default/lib/scripted-voice"
 import type { PromptBlank, SuggestedPrompt } from "@/registry/default/lib/suggested-prompts"
+import { between } from "@/registry/default/lib/voice-input"
 import { demoLevels, demoModels } from "@/demo/models"
 import { demoRules, usePlayedFiles } from "@/demo/play-files"
 
@@ -202,6 +205,9 @@ function useDemoChat() {
   return { messages, shown, setShown, ask, retry, goOn, stop, change, reset }
 }
 
+/** A made-up voice. The demo never opens your microphone. */
+const askAloud = () => scriptedVoice([{ say: [{ text: "Is the 3-litre jar in stock in" }, { text: "Graz?", could: ["Linz"], first: "Linz?" }] }])
+
 export function ConversationDemo({ className }: { className?: string }) {
   const [round, setRound] = useState(0)
   const [long, setLong] = useState(false)
@@ -212,6 +218,9 @@ export function ConversationDemo({ className }: { className?: string }) {
   const thread = readThread(messages, shown)
   const last = thread.at(-1)?.message
   const box = useRef<PromptBoxHandle>(null)
+  const [script] = useState(askAloud)
+  const voice = useVoiceInput({ ...script, onDone: ({ text }) => box.current?.insert(between(draft.text, text) + text) })
+  const talking = voice.stage !== "idle"
   const [dismissedAt, setDismissedAt] = useState<string>()
   const [hidden, setHidden] = useState<string[]>([])
   const asked = thread.map((item) => item.message.text)
@@ -266,17 +275,23 @@ export function ConversationDemo({ className }: { className?: string }) {
             <PromptBox<Attachment>
               draft={draft}
               onDraftChange={(next) => setDraft((now) => ({ ...next, attachments: keepProgress(next.attachments, now.attachments) }))}
-              attachments={<AttachmentRow />}
+              attachments={
+                <>
+                  {voice.open && <VoicePanel voice={voice} className="-mx-3" />}
+                  <AttachmentRow />
+                </>
+              }
+              voiceInput={<VoiceButton voice={voice} />}
               attachButton={<AttachButton />}
-              blocked={describeWaiting(draft.attachments)}
+              blocked={talking ? "Finish what you’re saying first." : describeWaiting(draft.attachments)}
               answering={busy}
               // The answer has its own Stop button. After a stop or a failure, waiting messages should not just go out.
               holdQueue={last?.from === "ai" && last.status !== undefined && last.status !== "done"}
               onSend={(message) => ask(withFiles(message), last?.id ?? null)}
-              placeholder="Ask something"
+              placeholder={talking ? "" : "Ask something"}
               handle={box}
               suggestions={
-                next.length > 0 && (
+                next.length > 0 && !talking && (
                   <FollowUpPrompts
                     prompts={next}
                     blanks={blanks}

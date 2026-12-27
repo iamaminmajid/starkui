@@ -29,7 +29,7 @@ const isStill = () => window.matchMedia?.(calmQuery).matches ?? false
 const isTouch = () => window.matchMedia?.("(pointer: coarse)").matches ?? false
 
 export type VoiceController = VoiceState & Omit<Voice, "getState" | "subscribe" | "destroy"> & {
-  /** True while the words need room: from starting until the text is handed over. Also true to say why it didn't start. */
+  /** True while there is something to show: the words, why it didn't start, or a way to bring back what was thrown away. */
   open: boolean
   /** The key that can be held, for the hint. */
   holdKey?: string
@@ -91,7 +91,7 @@ export function useVoiceInput(options: UseVoiceInputOptions): VoiceController {
     }
   }, [holdKey, voice])
 
-  return { ...state, ...voice, holdKey, open: state.stage !== "idle" || state.problem !== undefined }
+  return { ...state, ...voice, holdKey, open: state.stage !== "idle" || state.problem !== undefined || state.discarded !== undefined }
 }
 
 const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
@@ -584,7 +584,7 @@ export type VoicePanelProps = Omit<React.ComponentProps<"div">, "children"> & {
   useLabel?: string
 }
 
-/** The words and the sound, to put where the text of a prompt box is. Show it while `voice.open` is true. */
+/** The words and the sound, to put above the text of a prompt box. Show it while `voice.open` is true. */
 export function VoicePanel({ voice, useLabel = "Use text", className, ...props }: VoicePanelProps) {
   const root = React.useRef<HTMLDivElement>(null)
   const field = React.useRef<HTMLTextAreaElement>(null)
@@ -593,13 +593,16 @@ export function VoicePanel({ voice, useLabel = "Use text", className, ...props }
   const { stage } = voice
 
   return (
-    <div ref={root} data-slot="voice-panel" data-stage={stage} onKeyDown={onEscape(voice)} className={cn("@container text-card-foreground", className)} {...props}>
+    <div ref={root} data-slot="voice-panel" data-stage={stage} onKeyDown={onEscape(voice)} className={cn("relative @container text-card-foreground", className)} {...props}>
       {stage !== "idle" && <Words voice={voice} picked={mark?.id} onPick={setPicked} large={false} label="What you said" placeholder="Say it or type it" field={field} />}
       {mark && <Doubt voice={voice} mark={mark} onPick={setPicked} field={field} className="mx-2 mt-1.5" />}
-      <Message voice={voice} className="px-3.5 pt-2" />
+      {stage !== "idle" && <Message voice={voice} className="px-3.5 pt-2" />}
       <div className="flex min-h-9 items-center gap-1 pt-1.5 pr-2 pl-3.5">
         {stage === "idle" ? (
-          <span className="flex-1" />
+          <div className="mr-auto min-w-0">
+            <Message voice={voice} />
+            <BringBack voice={voice} className="-ml-2" />
+          </div>
         ) : (
           <>
             <MicrophoneLabel voice={voice} />
@@ -624,11 +627,11 @@ export function VoicePanel({ voice, useLabel = "Use text", className, ...props }
 }
 
 /** Brings back text that was just thrown away. Shows nothing otherwise. */
-export function VoiceBringBack({ voice, className, ...props }: { voice: VoiceController } & Omit<React.ComponentProps<"button">, "onClick" | "children">) {
+function BringBack({ voice, className }: { voice: VoiceController; className?: string }) {
   if (!voice.discarded || voice.stage !== "idle") return null
   const count = countWords(voice.discarded.text)
   return (
-    <button type="button" onClick={voice.bringBack} className={cn(quiet, className)} {...props}>
+    <button type="button" onClick={voice.bringBack} className={cn(quiet, className)}>
       <Undo2 aria-hidden />
       Bring back {count} {count === 1 ? "word" : "words"}
     </button>
@@ -688,7 +691,7 @@ export function VoiceInput({
       }}
       onKeyDown={onEscape(voice)}
       className={cn(
-        "@container rounded-2xl border bg-card text-sm text-card-foreground shadow-xs transition-[border-color,box-shadow] duration-300 motion-reduce:transition-none",
+        "relative @container rounded-2xl border bg-card text-sm text-card-foreground shadow-xs transition-[border-color,box-shadow] duration-300 motion-reduce:transition-none",
         voice.microphone !== "off" && "border-foreground/45 shadow-lift",
         className
       )}
@@ -736,7 +739,7 @@ export function VoiceInput({
             <button type="button" onClick={voice.type} className={quiet}>
               Type instead
             </button>
-            <VoiceBringBack voice={voice} />
+            <BringBack voice={voice} />
             {soundNote && <p className="ml-auto text-xs text-muted-foreground">{soundNote}</p>}
           </>
         )}
