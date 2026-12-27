@@ -158,7 +158,8 @@ function useReadingPosition(live: boolean, onNearTop: () => void) {
     /** Call after anything may have changed size. */
     const settle = () => {
       const view = box.current
-      if (!view) return
+      // Without a size it is hidden, for example in a tab. The place is kept for when it comes back.
+      if (!view || view.clientHeight === 0) return
       // A prompt box that grows, or the keyboard of a phone, takes room from the end.
       const resized = height !== view.clientHeight
       height = view.clientHeight
@@ -201,6 +202,8 @@ function useReadingPosition(live: boolean, onNearTop: () => void) {
       events: {
         onScroll: () => {
           const view = box.current!
+          // Hiding an element resets its scroll position. `settle` puts it back.
+          if (view.clientHeight !== height) return
           const up = view.scrollTop < last - 1
           if (Math.abs(view.scrollTop - last) > 1) letGo()
           last = view.scrollTop
@@ -468,7 +471,7 @@ const Message = React.memo(function Message({
       className={cn(
         "flex items-center",
         // A person's buttons sit next to "You", so they leave no gap between the question and the answer.
-        isPerson ? "absolute -top-1.5 -right-2 bg-background pointer-coarse:-top-2.5" : "-ml-2 min-h-8 pointer-coarse:min-h-10",
+        isPerson ? "absolute -top-1.5 -right-2 pointer-coarse:-top-2.5" : "-ml-2 min-h-8 pointer-coarse:min-h-10",
         // Quiet until needed. Touch screens can't hover, and keyboards bring them back by focus.
         !isLast && versions === 1 && !message.rating && "transition-opacity motion-reduce:transition-none pointer-fine:not-group-hover/message:not-group-focus-within/message:opacity-0"
       )}
@@ -734,7 +737,7 @@ export function Conversation<M extends ConversationMessage = ConversationMessage
   const unseen = finished !== null && finished === last?.message.id
 
   return (
-    <section data-slot="conversation" aria-label="Conversation" className={cn("flex h-full min-h-0 flex-col", className)} {...rest}>
+    <section data-slot="conversation" aria-label="Conversation" className={cn("relative flex h-full min-h-0 flex-col", className)} {...rest}>
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={box}
@@ -742,7 +745,7 @@ export function Conversation<M extends ConversationMessage = ConversationMessage
           aria-label="Messages"
           tabIndex={0}
           {...position.events}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 [overflow-anchor:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6"
+          className="min-h-0 flex-1 overflow-y-auto px-4 [overflow-anchor:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6"
         >
           <div ref={content} className="mx-auto max-w-155 py-7">
             {thread.length === 0 && empty}

@@ -1,4 +1,4 @@
-// docs: answers | Conversations
+// docs: basics
 import { useEffect, useRef, useState } from "react"
 
 import { Conversation } from "@/registry/default/components/conversation"

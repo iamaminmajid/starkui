@@ -194,7 +194,7 @@ function PromptField({ busy, onSend }: { busy: boolean; onSend: (text: string) =
   )
 }
 
-export function ConversationDemo() {
+export function ConversationDemo({ className }: { className?: string }) {
   const [round, setRound] = useState(0)
   const [long, setLong] = useState(false)
   const { messages, shown, setShown, ask, retry, goOn, stop, change, reset } = useDemoChat()
@@ -240,7 +240,7 @@ export function ConversationDemo() {
           <PromptField busy={busy} onSend={(text) => ask(text, last?.id ?? null)} />
         </>
       }
-      className="max-md:h-[calc(100dvh-1rem)]"
+      className={className}
     />
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, ChevronsUpDown, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MonitorPlay, Network, NotebookPen, Orbit, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, ChevronsUpDown, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Inbox, ListChecks, ListOrdered, Mails, MapPinned, MessagesSquare, MonitorPlay, Network, NotebookPen, Orbit, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -46,6 +46,7 @@ import { MapDemo } from "@/demo/map"
 import { OrgDemo } from "@/demo/org"
 import { MemoryDemo } from "@/demo/memory"
 import { MindDemo } from "@/demo/mind"
+import { ConversationDemo } from "@/demo/conversation"
 import { ModelsDemo } from "@/demo/models"
 import { MistakeDemo } from "@/demo/mistake"
 import { NumbersDemo, numbersRun } from "@/demo/numbers"
@@ -97,6 +98,7 @@ const allRuns = [...runs, documentRun, customerUpdate, questionRun, handoffRun, 
 
 /** Screens next to the runs. No page means the current run is open. */
 const pages = {
+  conversation: { label: "Conversation", title: "Which jar for flour?", component: "Conversation", icon: MessagesSquare },
   models: { label: "Model picker", title: "Choose a model", component: "Model Picker", icon: ChevronsUpDown },
   recap: { label: "Away recap", title: "While you were away", component: "Away Recap", icon: CalendarClock },
   inbox: { label: "Approvals", title: "Waiting for your approval", component: "Approval Inbox", icon: Inbox },
@@ -144,7 +146,7 @@ const pages = {
 type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
-  { label: "Everyday parts", ids: ["models"] },
+  { label: "Everyday parts", ids: ["conversation", "models"] },
   { label: "Right now", ids: ["recap", "inbox", "board", "fleet", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
   { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "search", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
   { label: "Look back", ids: ["history", "replay", "view", "call", "receipt", "mistake", "checkpoints", "undo"] },
@@ -213,6 +215,7 @@ export function App() {
   const [logOpen, setLogOpen] = useState({ id: "part-refund", count: 0 })
   const [calls, setCalls] = useState(startCalls)
   const [controlled, setControlled] = useState(startControlledRun)
+  const [conversationOpened, setConversationOpened] = useState(false)
   const [steerOpened, setSteerOpened] = useState(false)
   const [recapOpened, setRecapOpened] = useState(false)
   const [boardOpened, setBoardOpened] = useState(false)
@@ -260,6 +263,7 @@ export function App() {
   const openPage = (next: Page) => {
     setSeen((ids) => [...ids, currentId])
     setPage(next)
+    if (next === "conversation") setConversationOpened(true)
     if (next === "steer") setSteerOpened(true)
     if (next === "recap") setRecapOpened(true)
     if (next === "board") setBoardOpened(true)
@@ -497,6 +501,12 @@ export function App() {
             <SecondOpinionDemo className="mx-auto max-w-170" />
           </main>
         )}
+        {conversationOpened && (
+          <main className={cn("flex min-h-0 flex-1 flex-col", page !== "conversation" && "hidden")}>
+            {/* The page scrolls on a phone, so it needs a height of its own there. */}
+            <ConversationDemo className="max-md:h-[calc(100dvh-5rem)]" />
+          </main>
+        )}
         {steerOpened && (
           <div className={cn("flex min-h-0 flex-1 flex-col", page !== "steer" && "hidden")}>
             <SteerDemo />
@@ -559,7 +569,7 @@ export function App() {
           </main>
         )}
         {photoOpened && <PhotoDemo className={cn(page !== "photo" && "hidden")} />}
-        {page === "recap" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "view" || page === "call" || page === "table" || page === "photo" ? null : page === "inbox" ? (
+        {page === "recap" || page === "conversation" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "view" || page === "call" || page === "table" || page === "photo" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
           </main>

@@ -122,6 +122,18 @@
       }
     },
     {
+      "name": "conversation",
+      "type": "registry:component",
+      "title": "Conversation",
+      "description": "A person's messages and the AI's answers in one thread, with versions of edited messages, answers that can be stopped and continued, and a place for your prompt box.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/conversation.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/conversation.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "model-picker",
       "type": "registry:component",
       "title": "Model Picker",
