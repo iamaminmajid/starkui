@@ -19,7 +19,7 @@ const Autonomy = lazy(async () => {
     },
   }
 })
-const Models = lazy(async () => ({ default: (await import("@/demo/models")).ModelsDemo }))
+const Images = lazy(async () => ({ default: (await import("@/demo/images")).ImagesDemo }))
 const Timeline = lazy(async () => ({ default: (await import("@/demo/timeline")).TimelineDemo }))
 const Trail = lazy(async () => ({ default: (await import("@/demo/search-trail")).SearchTrailDemo }))
 const Draft = lazy(() => import("@/docs/examples/draft-review"))
@@ -29,7 +29,7 @@ const Replay = lazy(async () => ({ default: (await import("@/demo/replay")).Repl
 
 /** The component each group shows live. The height keeps the page steady while it loads. */
 const shown: Record<string, { name: string; content: ReactNode; height: number }> = {
-  basics: { name: "model-picker", content: <Models />, height: 240 },
+  basics: { name: "image-results", content: <Images />, height: 640 },
   working: { name: "run-timeline", content: <Timeline />, height: 520 },
   together: { name: "fleet-overview", content: <Fleet />, height: 540 },
   answers: { name: "search-trail", content: <Trail />, height: 440 },

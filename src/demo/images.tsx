@@ -178,33 +178,31 @@ export function ImagesDemo({ className }: { className?: string }) {
   const busy = numberImages(rounds).some(({ image }) => image.status === "waiting" || image.status === "making")
 
   return (
-    <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:overflow-visible max-md:px-2 md:px-6", className)}>
-      <div className="mx-auto max-w-190">
-        <ImageResults
-          title="Pictures for the lake guide"
-          rounds={rounds}
-          onVariations={variations}
-          onChangeImage={changeImage}
-          onRetry={retry}
-          onStop={stop}
-          changeIdeas={(image) => ideas[scenes.current[image.id]?.kind ?? "lake"]}
-        />
-        <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
-          <p className="mr-auto basis-64 text-xs/4.5 text-pretty text-muted-foreground max-sm:basis-full">No real model made these. This demo draws them in code, including the mistakes.</p>
-          {asks.slice(1).map((entry) => (
-            <button
-              key={entry.label}
-              type="button"
-              disabled={busy}
-              onClick={() => ask(entry)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-card px-3 text-[0.8125rem] font-medium shadow-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
-            >
-              <Plus aria-hidden className="size-4 stroke-[1.75]" />
-              {entry.label}
-            </button>
-          ))}
-        </div>
+    <div className={cn("mx-auto max-w-190", className)}>
+      <ImageResults
+        title="Pictures for the lake guide"
+        rounds={rounds}
+        onVariations={variations}
+        onChangeImage={changeImage}
+        onRetry={retry}
+        onStop={stop}
+        changeIdeas={(image) => ideas[scenes.current[image.id]?.kind ?? "lake"]}
+      />
+      <div className="mt-3 flex flex-wrap items-center gap-2 px-1">
+        <p className="mr-auto basis-64 text-xs/4.5 text-pretty text-muted-foreground max-sm:basis-full">No real model made these. This demo draws them in code, including the mistakes.</p>
+        {asks.slice(1).map((entry) => (
+          <button
+            key={entry.label}
+            type="button"
+            disabled={busy}
+            onClick={() => ask(entry)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border bg-card px-3 text-[0.8125rem] font-medium shadow-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
+          >
+            <Plus aria-hidden className="size-4 stroke-[1.75]" />
+            {entry.label}
+          </button>
+        ))}
       </div>
-    </main>
+    </div>
   )
 }

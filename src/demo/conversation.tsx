@@ -208,7 +208,8 @@ function useDemoChat() {
 /** A made-up voice. The demo never opens your microphone. */
 const askAloud = () => scriptedVoice([{ say: [{ text: "Is the 3-litre jar in stock in" }, { text: "Graz?", could: ["Linz"], first: "Linz?" }] }])
 
-export function ConversationDemo({ className }: { className?: string }) {
+/** `plain` leaves out the buttons that only show other states, for the front page. */
+export function ConversationDemo({ plain = false, className }: { plain?: boolean; className?: string }) {
   const [round, setRound] = useState(0)
   const [long, setLong] = useState(false)
   const [model, setModel] = useState<ModelChoice>({ model: "alder", thinking: "short" })
@@ -263,14 +264,16 @@ export function ConversationDemo({ className }: { className?: string }) {
       }
       prompt={
         <>
-          <div className="mb-2 flex gap-1.5 max-md:-mx-2.5 max-md:overflow-x-auto max-md:px-2.5 max-md:py-0.5 md:flex-wrap">
-            <button type="button" onClick={() => open([], false)} className={chip}>
-              Start a new one
-            </button>
-            <button type="button" onClick={() => (long || messages.length === 0 ? open(start, false) : open(longHistory(), true))} className={chip}>
-              {long || messages.length === 0 ? "Back to the short one" : "Open one with 400 messages"}
-            </button>
-          </div>
+          {!plain && (
+            <div className="mb-2 flex gap-1.5 max-md:-mx-2.5 max-md:overflow-x-auto max-md:px-2.5 max-md:py-0.5 md:flex-wrap">
+              <button type="button" onClick={() => open([], false)} className={chip}>
+                Start a new one
+              </button>
+              <button type="button" onClick={() => (long || messages.length === 0 ? open(start, false) : open(longHistory(), true))} className={chip}>
+                {long || messages.length === 0 ? "Back to the short one" : "Open one with 400 messages"}
+              </button>
+            </div>
+          )}
           <FileAttachments files={draft.attachments} {...handlers} rules={demoRules} className="rounded-2xl">
             <PromptBox<Attachment>
               draft={draft}

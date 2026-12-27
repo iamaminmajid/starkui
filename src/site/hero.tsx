@@ -11,7 +11,7 @@ const Table = lazy(async () => ({ default: (await import("@/demo/live-table")).L
 const padded = (content: ReactNode) => <div className="px-2 py-4 sm:p-6">{content}</div>
 
 const views = [
-  { id: "chat", label: "A conversation", content: <Conversation className="h-160 lg:h-150" /> },
+  { id: "chat", label: "A conversation", content: <Conversation plain className="h-160 lg:h-150" /> },
   { id: "run", label: "One agent", content: <HeroRun /> },
   { id: "lanes", label: "A team of agents", content: padded(<Lanes />) },
   { id: "table", label: "Research", content: padded(<Table />) },

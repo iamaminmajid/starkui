@@ -19,7 +19,7 @@ createRoot(document.getElementById("root")!).render(
       <p className="mt-6 text-2xl/8 text-muted-foreground">Free React components for conversations, agents, answers and approvals.</p>
     </div>
     <div className="absolute top-12 left-160 w-128 rounded-2xl border bg-background shadow-xs">
-      <ConversationDemo className="h-150" />
+      <ConversationDemo plain className="h-150" />
     </div>
   </div>
 )

@@ -604,7 +604,11 @@ export function App() {
             <LiveTableDemo className="mx-auto max-w-280" />
           </main>
         )}
-        {imagesOpened && <ImagesDemo className={cn(page !== "images" && "hidden")} />}
+        {imagesOpened && (
+          <main className={cn("min-h-0 flex-1 overflow-auto px-4 py-7 max-md:overflow-visible max-md:px-2 md:px-6", page !== "images" && "hidden")}>
+            <ImagesDemo />
+          </main>
+        )}
         {photoOpened && <PhotoDemo className={cn(page !== "photo" && "hidden")} />}
         {page === "recap" || page === "conversation" || page === "prompt" || page === "voice" || page === "ideas" || page === "files" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "view" || page === "call" || page === "table" || page === "photo" || page === "images" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
