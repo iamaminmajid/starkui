@@ -3,14 +3,17 @@ import { FileText, Mail, Package } from "lucide-react"
 
 import { AgentSteps, type AgentStep } from "@/registry/default/components/agent-steps"
 import { Conversation } from "@/registry/default/components/conversation"
+import { AttachButton, AttachmentRow, FileAttachments } from "@/registry/default/components/file-attachments"
 import { ModelPicker } from "@/registry/default/components/model-picker"
 import { PromptBox } from "@/registry/default/components/prompt-box"
 import { SourceList, SourcesProvider, type Source } from "@/registry/default/components/sources"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { isAnswering, parentOf, readThread, type AnswerStatus, type ConversationMessage, type ShownVersions } from "@/registry/default/lib/conversation"
+import { describeAttachment, describeWaiting, keepProgress, type Attachment } from "@/registry/default/lib/file-attachments"
 import type { ModelChoice } from "@/registry/default/lib/model-picker"
-import { draftToText } from "@/registry/default/lib/prompt-draft"
+import { draftToText, newDraft, type PromptDraft } from "@/registry/default/lib/prompt-draft"
 import { demoLevels, demoModels } from "@/demo/models"
+import { demoRules, usePlayedFiles } from "@/demo/play-files"
 
 // Made-up data.
 type ChatMessage = ConversationMessage & { steps?: AgentStep[]; sources?: Source[] }
@@ -76,6 +79,10 @@ function longHistory(): ChatMessage[] {
 }
 
 const copyText = (message: ChatMessage) => message.text.replace(/\s*\[\[[\w-]+\]\]/g, "")
+
+/** A message here is only text, so it names its files, and says what the AI has of each one. */
+const withFiles = (message: PromptDraft<Attachment>) =>
+  [draftToText(message), message.attachments.map((file) => `Attached: ${file.name} (${describeAttachment(file).toLowerCase()})`).join("\n")].filter(Boolean).join("\n\n")
 
 /** Outside the component, so a new word only renders the answer it belongs to. */
 function renderAnswer({ text, status, steps, sources = [] }: ChatMessage) {
@@ -171,6 +178,8 @@ export function ConversationDemo({ className }: { className?: string }) {
   const [round, setRound] = useState(0)
   const [long, setLong] = useState(false)
   const [model, setModel] = useState<ModelChoice>({ model: "alder", thinking: "short" })
+  const [draft, setDraft] = useState(() => newDraft<Attachment>())
+  const { handlers } = usePlayedFiles((next) => setDraft((now) => ({ ...now, attachments: next(now.attachments) })))
   const { messages, shown, setShown, ask, retry, goOn, stop, change, reset } = useDemoChat()
   const thread = readThread(messages, shown)
   const last = thread.at(-1)?.message
@@ -211,16 +220,23 @@ export function ConversationDemo({ className }: { className?: string }) {
               {long ? "Back to the short one" : "Open one with 400 messages"}
             </button>
           </div>
-          <PromptBox
-            answering={busy}
-            // The answer has its own Stop button. After a stop or a failure, waiting messages should not just go out.
-            holdQueue={last?.from === "ai" && last.status !== undefined && last.status !== "done"}
-            onSend={(message) => ask(draftToText(message), last?.id ?? null)}
-            placeholder="Ask something"
-            modelPicker={
-              <ModelPicker models={demoModels} levels={demoLevels} value={model} onValueChange={setModel} formatCost={(cost) => `€${cost.toFixed(2)}`} basis="Cost for 100 answers" />
-            }
-          />
+          <FileAttachments files={draft.attachments} {...handlers} rules={demoRules} className="rounded-2xl">
+            <PromptBox<Attachment>
+              draft={draft}
+              onDraftChange={(next) => setDraft((now) => ({ ...next, attachments: keepProgress(next.attachments, now.attachments) }))}
+              attachments={<AttachmentRow />}
+              attachButton={<AttachButton />}
+              blocked={describeWaiting(draft.attachments)}
+              answering={busy}
+              // The answer has its own Stop button. After a stop or a failure, waiting messages should not just go out.
+              holdQueue={last?.from === "ai" && last.status !== undefined && last.status !== "done"}
+              onSend={(message) => ask(withFiles(message), last?.id ?? null)}
+              placeholder="Ask something"
+              modelPicker={
+                <ModelPicker models={demoModels} levels={demoLevels} value={model} onValueChange={setModel} formatCost={(cost) => `€${cost.toFixed(2)}`} basis="Cost for 100 answers" />
+              }
+            />
+          </FileAttachments>
         </>
       }
       className={className}

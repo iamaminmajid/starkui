@@ -8,13 +8,17 @@ import {
   checkFiles,
   countOf,
   countParts,
+  describeAttachment,
   describeParts,
+  describeReading,
   describeRules,
+  describeUpload,
   fileEnding,
   formatSize,
   isAllowed,
   needsAttention,
   readCoverage,
+  sentShare,
   type Attachment,
   type AttachmentStatus,
   type FileRules,
@@ -74,54 +78,6 @@ const shine =
 const isCalm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-
-/** Known share of the upload, from 0 to 1. Undefined when nobody measured it. */
-function sentShare({ upload, size }: Attachment): number | undefined {
-  if (upload.state === "done") return 1
-  if (upload.state !== "uploading" || upload.sent === undefined || !size) return undefined
-  return Math.min(1, Math.max(0, upload.sent / size))
-}
-
-function uploadLabel(file: Attachment): string {
-  const share = sentShare(file)
-  switch (file.upload.state) {
-    case "waiting":
-      return "Waiting to upload"
-    case "failed":
-      return "Not uploaded"
-    case "done":
-      return "Uploaded"
-    case "uploading":
-      // Everything is sent, but the server hasn't confirmed it.
-      return share === undefined ? "Uploading" : share === 1 ? "Finishing the upload" : `Uploading, ${Math.floor(share * 100)}%`
-  }
-}
-
-/** Undefined while there is nothing to say about reading. */
-function readingLabel(file: Attachment): string | undefined {
-  if (!file.reading) return undefined
-  const { readCount, total, unit } = readCoverage(file.reading)
-  switch (attachmentStatus(file)) {
-    case "unread":
-      return "Waiting to be read"
-    case "reading":
-      return total ? `Reading, ${readCount} of ${countOf(total, unit)}` : readCount > 0 ? `Reading, ${countOf(readCount, unit)} so far` : "Reading"
-    case "reading-failed":
-      return "Could not be read"
-    case "read":
-      return total && total > 1 ? `Read, all ${countOf(total, unit)}` : "Read"
-    case "partly":
-      return total && readCount < total ? `Read ${readCount.toLocaleString("en")} of ${countOf(total, unit)}` : "Partly read"
-    case "nothing":
-      return "Nothing could be read"
-    case "unclear":
-      return readCount > 0 ? `Read ${countOf(readCount, unit)}, length unknown` : "Not known how much was read"
-    default:
-      return undefined
-  }
-}
-
-const shortLabel = (file: Attachment) => (file.upload.state === "done" && readingLabel(file)) || uploadLabel(file)
 
 type Gap = { where?: string; reason?: string }
 
@@ -309,7 +265,7 @@ function Details({ file, children }: { file: Attachment; children?: React.ReactN
         ? "All of it"
         : status === "nothing"
           ? "Nothing"
-          : readingLabel(file)
+          : describeReading(file)
 
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-3 text-[0.8125rem]/5">
@@ -329,7 +285,7 @@ function Details({ file, children }: { file: Attachment; children?: React.ReactN
           <dd className="wrap-anywhere">{file.name}</dd>
           <dt>Upload</dt>
           <dd>
-            {uploadLabel(file)}
+            {describeUpload(file)}
             {file.size !== undefined && `, ${formatSize(file.size)}`}
           </dd>
           {done && readWords && (
@@ -662,7 +618,7 @@ export function AttachmentList({ className, ...props }: AttachmentListProps) {
           const state = attachmentStatus(file)
           const open = openId === file.id
           const problem = problemOf(file)
-          const reading = readingLabel(file)
+          const reading = describeReading(file)
           const panelId = `${baseId}-${file.id}`
           return (
             <li
@@ -718,7 +674,7 @@ export function AttachmentList({ className, ...props }: AttachmentListProps) {
                   <div className="space-y-1.5">
                     <StatusText active={state === "uploading"} alert={state === "upload-failed"}>
                       {state !== "uploading" && file.upload.state === "done" && <Check aria-hidden className="mr-1 inline size-3 align-[-1.5px]" />}
-                      {uploadLabel(file)}
+                      {describeUpload(file)}
                     </StatusText>
                     <UploadTrack file={file} />
                   </div>
@@ -778,9 +734,10 @@ export function AttachmentRow({ className, ...props }: AttachmentRowProps) {
   // Cards can be out of sight at the end of the row, so a problem also shows below it.
   const problems = files.filter((file) => needsAttention(attachmentStatus(file)))
   const [first] = problems
+  if (files.length === 0 && refused.length === 0) return null
 
   return (
-    <div data-slot="attachment-row" className={cn("@container min-w-0 space-y-2.5 text-sm", files.length === 0 && refused.length === 0 && "hidden", className)} {...props}>
+    <div data-slot="attachment-row" className={cn("@container min-w-0 space-y-2.5 text-sm", className)} {...props}>
       {status}
       <RefusedFiles />
       {files.length > 0 && (
@@ -816,7 +773,7 @@ export function AttachmentRow({ className, ...props }: AttachmentRowProps) {
                     <span className="min-w-0 flex-1 text-xs/4">
                       <span className="block truncate text-[0.8125rem]/4.5 font-medium">{file.name}</span>
                       <StatusText active={working.includes(state)} alert={needsAttention(state)}>
-                        {shortLabel(file)}
+                        {describeAttachment(file)}
                       </StatusText>
                       {/* The short part is the upload, the long one is the reading. */}
                       <span className="mt-1 flex gap-1">
@@ -1003,7 +960,7 @@ export function FileAttachments({
     const news = files.flatMap((file) => {
       const now = attachmentStatus(file)
       if (!before.has(file.id) || before.get(file.id) === now || now === "unread" || now === "waiting") return []
-      return `${file.name}: ${shortLabel(file)}. ${needsAttention(now) ? (problemOf(file) ?? "") : ""}`.trim()
+      return `${file.name}: ${describeAttachment(file)}. ${needsAttention(now) ? (problemOf(file) ?? "") : ""}`.trim()
     })
     if (news.length > 0) say(news.join(" "))
   }, [files, say])

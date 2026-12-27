@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react"
 import { File, FileSpreadsheet, User } from "lucide-react"
 
+import { AttachButton, AttachmentRow, FileAttachments } from "@/registry/default/components/file-attachments"
 import { ModelPicker } from "@/registry/default/components/model-picker"
 import { PromptBox, type PromptItem, type PromptMenu } from "@/registry/default/components/prompt-box"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
+import { describeWaiting, keepProgress, type Attachment } from "@/registry/default/lib/file-attachments"
 import type { ModelChoice } from "@/registry/default/lib/model-picker"
-import { countLines, type PromptDraft } from "@/registry/default/lib/prompt-draft"
+import { countLines, newDraft, type PromptDraft } from "@/registry/default/lib/prompt-draft"
 import { demoLevels, demoModels } from "@/demo/models"
+import { demoRules, plans, usePlayedFiles } from "@/demo/play-files"
 import { cn } from "@/lib/utils"
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -21,9 +24,16 @@ const people: PromptItem[] = [
   { id: "halden", label: "Halden price list.pdf", detail: "2 pages", icon: <File />, group: "Files" },
 ]
 
-type Turn = { id: number; message: PromptDraft; answer: string; state: "answering" | "done" | "stopped" }
+type Message = PromptDraft<Attachment>
+type Turn = { id: number; message: Message; answer: string; state: "answering" | "done" | "stopped" }
 
-function answerTo(message: PromptDraft) {
+function answerTo(message: Message) {
+  if (message.attachments.some((file) => file.id === "lease")) {
+    return "The lease runs until **30 June 2028**. You can leave earlier with six months’ notice, on page 12.\n\n**Not checked:** I read pages 1 to 40 of 212. Later pages can change this, and I have not seen them."
+  }
+  if (message.attachments.length > 0) {
+    return `I got ${message.attachments.map((file) => file.name).join(" and ")}, but this demo has no model behind it.\n\n**Not checked:** nobody read ${message.attachments.length === 1 ? "this file" : "these files"}, and ${message.attachments.length === 1 ? "it" : "they"} never left your browser.`
+  }
   const names = message.mentions.filter((mention) => mention.trigger === "@").map((mention) => mention.label)
   if (message.pastes[0]) {
     return `I read all ${countLines(message.pastes[0].text)} lines you pasted. Most of it is about late parcels, and two people ask for their money back.\n\n**Not checked:** I don’t know whether those two were already refunded, because I can’t see payments here.`
@@ -52,7 +62,11 @@ function Conversation() {
 
   const change = (id: number, more: Partial<Turn>) => setTurns((all) => all.map((turn) => (turn.id === id ? { ...turn, ...more } : turn)))
 
-  const send = async (message: PromptDraft) => {
+  const [draft, setDraft] = useState(() => newDraft<Attachment>())
+  const { handlers, addPlan } = usePlayedFiles((next) => setDraft((now) => ({ ...now, attachments: next(now.attachments) })))
+  const lease = plans.find((plan) => plan.file.id === "lease")!
+
+  const send = async (message: Message) => {
     await wait(350)
     if (offline) throw new Error("Offline")
     const id = ++run.current
@@ -90,7 +104,11 @@ function Conversation() {
           {turns.length === 0 && (
             <div className="space-y-2 text-sm/6 text-muted-foreground">
               <p className="text-base font-medium text-foreground">Ask about stock, orders or customers</p>
-              <p>Type @ to name a person or a file. Paste something long and it folds. Keep writing during an answer, and it waits in line.</p>
+              <p>Type @ to name a person or a file. Paste something long and it folds. Drop or paste a file, or{" "}
+                <button type="button" onClick={() => addPlan(lease)} className={cn(linkButton, "text-foreground underline decoration-foreground/35 underline-offset-3")}>
+                  add a lease with 212 pages
+                </button>
+                . Keep writing during an answer, and it waits in line.</p>
             </div>
           )}
           {turns.map((turn) => (
@@ -102,8 +120,13 @@ function Conversation() {
                     Pasted text, {countLines(paste.text)} lines
                   </span>
                 ))}
-                {turn.message.text}
+                {turn.message.text || (turn.message.pastes.length === 0 && <span className="text-muted-foreground">No text, only {turn.message.attachments.length === 1 ? "a file" : "files"}</span>)}
               </div>
+              {turn.message.attachments.length > 0 && (
+                <FileAttachments locked files={turn.message.attachments} onAdd={() => {}} onRemove={() => {}} className="-mt-2.5 mb-5">
+                  <AttachmentRow />
+                </FileAttachments>
+              )}
               <StreamingAnswer text={turn.answer} streaming={turn.state === "answering"} />
               {turn.state === "stopped" && <p className="mt-2 text-[0.8125rem] text-muted-foreground">You stopped this answer.</p>}
             </article>
@@ -113,19 +136,26 @@ function Conversation() {
       </div>
       <div className="px-2.5 pb-3 md:px-6 md:pb-5">
         <div className="mx-auto max-w-161">
-          <PromptBox
-            modelPicker={
-              <ModelPicker models={demoModels} levels={demoLevels} value={model} onValueChange={setModel} formatCost={(cost) => `€${cost.toFixed(2)}`} basis="Cost for 100 answers" />
-            }
-            menus={menus}
-            answering={answering}
-            onSend={send}
-            onStop={() => {
-              run.current++
-              if (last) change(last.id, { state: "stopped" })
-            }}
-            placeholder="Ask about stock, orders or customers"
-          />
+          <FileAttachments files={draft.attachments} {...handlers} rules={demoRules} className="rounded-2xl">
+            <PromptBox<Attachment>
+              draft={draft}
+              onDraftChange={(next) => setDraft((now) => ({ ...next, attachments: keepProgress(next.attachments, now.attachments) }))}
+              attachments={<AttachmentRow />}
+              attachButton={<AttachButton />}
+              blocked={describeWaiting(draft.attachments)}
+              modelPicker={
+                <ModelPicker models={demoModels} levels={demoLevels} value={model} onValueChange={setModel} formatCost={(cost) => `€${cost.toFixed(2)}`} basis="Cost for 100 answers" />
+              }
+              menus={menus}
+              answering={answering}
+              onSend={send}
+              onStop={() => {
+                run.current++
+                if (last) change(last.id, { state: "stopped" })
+              }}
+              placeholder="Ask about stock, orders or customers"
+            />
+          </FileAttachments>
           <label className="mt-2.5 flex w-fit items-center gap-2 pl-1 text-[0.8125rem] text-muted-foreground">
             <input type="checkbox" checked={offline} onChange={(event) => setOffline(event.target.checked)} className="size-3.5 accent-foreground" />
             Go offline, to see a message fail

@@ -1,4 +1,4 @@
-// docs: answers | File attachments
+// docs: basics | File attachments
 import { useState } from "react"
 
 import { AttachButton, AttachmentRow, FileAttachments } from "@/registry/default/components/file-attachments"

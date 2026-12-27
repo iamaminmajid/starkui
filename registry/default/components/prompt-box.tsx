@@ -758,7 +758,7 @@ export function PromptBox<Attachment = unknown>({
         {menuOpen && <MenuList key={menu.trigger} id={`${id}-menu`} menu={menu} items={items} status={status} active={active} box={card} onActive={(index) => setChoice({ lookup, index })} onPick={pick} />}
 
         {(attachments || draft.pastes.length > 0) && (
-          <div className="col-span-full space-y-2 px-3 pt-3">
+          <div className="col-span-full space-y-2 px-3 pt-3 empty:hidden">
             {attachments}
             {draft.pastes.length > 0 && (
               <Pastes

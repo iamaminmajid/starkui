@@ -146,6 +146,18 @@
       ]
     },
     {
+      "name": "file-attachments",
+      "type": "registry:component",
+      "title": "File Attachments",
+      "description": "Files for the AI: choose, drop or paste them, see each one upload and get read, and which part the AI did not read. As a row in a prompt box or a large drop area.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/file-attachments.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/file-attachments.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "model-picker",
       "type": "registry:component",
       "title": "Model Picker",

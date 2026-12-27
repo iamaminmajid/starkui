@@ -198,6 +198,62 @@ export function describeParts(parts: FilePart[], unit: FileUnit = "page", most =
   return `${countParts(parts) === 1 ? unit : `${unit}s`} ${list}`
 }
 
+/** Known share of the upload, from 0 to 1. Undefined when nobody measured it. */
+export function sentShare({ upload, size }: Attachment): number | undefined {
+  if (upload.state === "done") return 1
+  if (upload.state !== "uploading" || upload.sent === undefined || !size) return undefined
+  return Math.min(1, Math.max(0, upload.sent / size))
+}
+
+export function describeUpload(file: Attachment): string {
+  const share = sentShare(file)
+  switch (file.upload.state) {
+    case "waiting":
+      return "Waiting to upload"
+    case "failed":
+      return "Not uploaded"
+    case "done":
+      return "Uploaded"
+    case "uploading":
+      // Everything is sent, but the server hasn't confirmed it.
+      return share === undefined ? "Uploading" : share === 1 ? "Finishing the upload" : `Uploading, ${Math.floor(share * 100)}%`
+  }
+}
+
+/** Undefined while there is nothing to say about reading. */
+export function describeReading(file: Attachment): string | undefined {
+  if (!file.reading) return undefined
+  const { readCount, total, unit } = readCoverage(file.reading)
+  switch (attachmentStatus(file)) {
+    case "unread":
+      return "Waiting to be read"
+    case "reading":
+      return total ? `Reading, ${readCount} of ${countOf(total, unit)}` : readCount > 0 ? `Reading, ${countOf(readCount, unit)} so far` : "Reading"
+    case "reading-failed":
+      return "Could not be read"
+    case "read":
+      return total && total > 1 ? `Read, all ${countOf(total, unit)}` : "Read"
+    case "partly":
+      return total && readCount < total ? `Read ${number(readCount)} of ${countOf(total, unit)}` : "Partly read"
+    case "nothing":
+      return "Nothing could be read"
+    case "unclear":
+      return readCount > 0 ? `Read ${countOf(readCount, unit)}, length unknown` : "Not known how much was read"
+    default:
+      return undefined
+  }
+}
+
+/** One short line for a file, such as "Uploading, 48%" or "Read 40 of 212 pages". Reading only counts once it is uploaded. */
+export const describeAttachment = (file: Attachment): string => (file.upload.state === "done" && describeReading(file)) || describeUpload(file)
+
+/** Why a message should wait, such as "Uploading offer.pdf". Undefined when nothing is on its way. */
+export function describeWaiting(files: Attachment[]): string | undefined {
+  const busy = files.filter((file) => ["waiting", "uploading", "unread", "reading"].includes(attachmentStatus(file)))
+  if (busy.length > 1) return `Waiting for ${number(busy.length)} files`
+  return busy[0] && `${busy[0].upload.state === "done" ? "Reading" : "Uploading"} ${busy[0].name}`
+}
+
 export type FileRules = {
   /**
    * What people may add, by the name they know it by: `{ PDF: ".pdf", pictures: "image/*" }`.
@@ -366,4 +422,12 @@ export function newAttachment(file: File): Attachment {
 export function orderAttachments(files: Attachment[], ids: string[]): Attachment[] {
   const place = (file: Attachment) => (ids.includes(file.id) ? ids.indexOf(file.id) : ids.length)
   return [...files].sort((a, b) => place(a) - place(b))
+}
+
+/**
+ * For a text field that hands back its draft with the files in it: takes the draft's list, but the newest state of each file.
+ * Without it, a key press at the same moment can undo "uploaded".
+ */
+export function keepProgress(files: Attachment[], newest: Attachment[]): Attachment[] {
+  return files.map((file) => newest.find((other) => other.id === file.id) ?? file)
 }

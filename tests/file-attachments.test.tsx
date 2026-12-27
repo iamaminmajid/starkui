@@ -3,13 +3,17 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, expect, test, vi } from "vitest"
 
 import { AttachButton, AttachmentRow, FileAttachments, type FileAttachmentsProps } from "@/registry/default/components/file-attachments"
+import { PromptBox } from "@/registry/default/components/prompt-box"
 import {
   attachmentStatus,
   checkFiles,
+  describeAttachment,
   describeParts,
   describeRules,
+  describeWaiting,
   formatSize,
   isAllowed,
+  keepProgress,
   newAttachment,
   orderAttachments,
   readCoverage,
@@ -17,6 +21,7 @@ import {
   type Attachment,
   type FileReading,
 } from "@/registry/default/lib/file-attachments"
+import { newDraft, type PromptDraft } from "@/registry/default/lib/prompt-draft"
 
 afterEach(cleanup)
 
@@ -300,4 +305,41 @@ test("tells screen readers what changed, but not every percent", () => {
   expect(said()).toBe("Lease.pdf: Uploaded.")
   rerender(view({ state: "done" }, { state: "done", read: [{ from: 1, to: 2 }], total: 3 }))
   expect(said()).toBe("Lease.pdf: Read 2 of 3 pages. Page 3 was not read.")
+})
+
+test("says why a message waits, and keeps progress while someone types", () => {
+  const sending = uploaded(undefined, { upload: { state: "uploading" } })
+  expect(describeWaiting([sending, stock])).toBe("Uploading Lease.pdf")
+  expect(describeWaiting([uploaded({ state: "reading" })])).toBe("Reading Lease.pdf")
+  expect(describeWaiting([sending, uploaded({ state: "waiting" })])).toBe("Waiting for 2 files")
+  expect(describeWaiting([lease, terms])).toBeUndefined()
+  expect(describeAttachment(lease)).toBe("Read 40 of 212 pages")
+  // The draft of the field is older than the upload.
+  expect(keepProgress([sending], [uploaded(), stock])).toEqual([uploaded()])
+})
+
+test("files in a prompt box hold the message, go out with it, and come back if it fails", async () => {
+  const onSend = vi.fn<(message: PromptDraft<Attachment>) => Promise<void>>().mockRejectedValue(new Error("Offline"))
+  let finish = () => {}
+  function Box() {
+    const [draft, setDraft] = useState(() => newDraft<Attachment>())
+    const change = (next: (files: Attachment[]) => Attachment[]) => setDraft((now) => ({ ...now, attachments: next(now.attachments) }))
+    finish = () => change((files) => files.map((entry) => ({ ...entry, upload: { state: "done" } })))
+    return (
+      <FileAttachments files={draft.attachments} onAdd={(added) => change((files) => [...files, ...added.map(newAttachment)])} onRemove={(id) => change((files) => files.filter((entry) => entry.id !== id))}>
+        <PromptBox<Attachment> draft={draft} onDraftChange={setDraft} onSend={onSend} attachments={<AttachmentRow />} attachButton={<AttachButton />} blocked={describeWaiting(draft.attachments)} />
+      </FileAttachments>
+    )
+  }
+  render(<Box />)
+  // No file means no empty space above the text.
+  expect(document.querySelector("[data-slot=attachment-row]")).toBeNull()
+  fireEvent.paste(screen.getByRole("textbox"), { clipboardData: transfer([file("a.pdf")]) })
+  await waitFor(() => expect(items()).toHaveLength(1))
+  fireEvent.click(screen.getByRole("button", { name: "Send" }))
+  expect(onSend).not.toHaveBeenCalled()
+  act(finish)
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send" })))
+  expect(onSend.mock.calls[0]![0].attachments).toMatchObject([{ name: "a.pdf", upload: { state: "done" } }])
+  expect(items()[0]!.textContent).toContain("a.pdf")
 })
