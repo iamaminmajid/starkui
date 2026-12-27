@@ -66,10 +66,11 @@ export async function openChrome() {
     send: (method, params) => send(method, params, sessionId),
     close: async () => {
       const gone = new Promise((resolve) => chrome.once("exit", resolve))
-      socket.close()
-      chrome.kill()
+      // Chrome closes by itself, so none of its parts still writes to the folder that goes next.
+      await send("Browser.close")
       await gone
-      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+      socket.close()
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5 })
     },
   }
 }

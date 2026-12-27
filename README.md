@@ -6,7 +6,7 @@ Free React components for AI products, from the prompt box to teams of agents. B
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iamaminmajid/starkui/main/docs/readme-dark.png">
-  <img alt="StarkUI, React components for AI products: a prompt box, voice input, the steps of a working agent, three agents sharing work, an approval bar and source tags" src="https://raw.githubusercontent.com/iamaminmajid/starkui/main/docs/readme-light.png">
+  <img alt="StarkUI, React components for AI products: an agent with its helpers, four agents voting, two agents working side by side and an approval bar" src="https://raw.githubusercontent.com/iamaminmajid/starkui/main/docs/readme-light.png">
 </picture>
 
 ## Install
