@@ -134,6 +134,18 @@
       ]
     },
     {
+      "name": "prompt-box",
+      "type": "registry:component",
+      "title": "Prompt Box",
+      "description": "The field where a person writes to the AI. It grows, has menus for @ and /, folds long pasted text, and lets the next message wait during an answer.",
+      "dependencies": ["lucide-react"],
+      "registryDependencies": ["@starkui/tokens"],
+      "files": [
+        { "path": "registry/default/components/prompt-box.tsx", "type": "registry:component" },
+        { "path": "registry/default/lib/prompt-draft.ts", "type": "registry:lib" }
+      ]
+    },
+    {
       "name": "model-picker",
       "type": "registry:component",
       "title": "Model Picker",

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react"
 import { File, FileSpreadsheet, User } from "lucide-react"
 
-import { PromptBox, type PromptBoxHandle, type PromptItem, type PromptMenu } from "@/registry/default/components/prompt-box"
+import { ModelPicker } from "@/registry/default/components/model-picker"
+import { PromptBox, type PromptItem, type PromptMenu } from "@/registry/default/components/prompt-box"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
+import type { ModelChoice } from "@/registry/default/lib/model-picker"
 import { countLines, type PromptDraft } from "@/registry/default/lib/prompt-draft"
+import { demoLevels, demoModels } from "@/demo/models"
 import { cn } from "@/lib/utils"
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -23,12 +26,12 @@ type Turn = { id: number; message: PromptDraft; answer: string; state: "answerin
 function answerTo(message: PromptDraft) {
   const names = message.mentions.filter((mention) => mention.trigger === "@").map((mention) => mention.label)
   if (message.pastes[0]) {
-    return `I read all ${countLines(message.pastes[0].text)} lines you pasted. Most of it is about late parcels, and two people ask for their money back.\n\nI could not check whether those two were already refunded, because I can’t see payments here.`
+    return `I read all ${countLines(message.pastes[0].text)} lines you pasted. Most of it is about late parcels, and two people ask for their money back.\n\n**Not checked:** I don’t know whether those two were already refunded, because I can’t see payments here.`
   }
   if (names.length > 0) {
-    return `I looked at ${names.join(" and ")}. We have **14 storage sets** left, which lasts about a week, and the next delivery takes six days.\n\nI could not reach the warehouse, so the number is from yesterday evening. Someone should count again before you order.`
+    return `I looked at ${names.join(" and ")}. We have **14 storage sets** left, which lasts about a week, and the next delivery takes six days.\n\n**Not checked:** I could not reach the warehouse, so the number is from yesterday evening. Someone should count again before you order.`
   }
-  return "We have **14 storage sets** left. Last January we sold 52, most of them in the first half of the month, so I would order 40 now.\n\nI only looked at last year. I don’t know if a sale is planned this January, and that would change the number."
+  return "We have **14 storage sets** left. Last January we sold 52, most of them in the first half of the month, so I would order 40 now.\n\n**Not checked:** I only looked at last year. I don’t know if a sale is planned this January, and that would change the number."
 }
 
 const linkButton = "rounded-md font-medium transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -36,7 +39,7 @@ const linkButton = "rounded-md font-medium transition-colors hover:text-foregrou
 function Conversation() {
   const [turns, setTurns] = useState<Turn[]>([])
   const [offline, setOffline] = useState(false)
-  const box = useRef<PromptBoxHandle>(null)
+  const [model, setModel] = useState<ModelChoice>({ model: "alder", thinking: "short" })
   const end = useRef<HTMLDivElement>(null)
   const run = useRef(0)
   const last = turns.at(-1)
@@ -108,10 +111,12 @@ function Conversation() {
           <div ref={end} />
         </div>
       </div>
-      <div className="px-2.5 pb-3 max-md:sticky max-md:bottom-0 md:px-6 md:pb-5">
+      <div className="px-2.5 pb-3 md:px-6 md:pb-5">
         <div className="mx-auto max-w-161">
           <PromptBox
-            handle={box}
+            modelPicker={
+              <ModelPicker models={demoModels} levels={demoLevels} value={model} onValueChange={setModel} formatCost={(cost) => `€${cost.toFixed(2)}`} basis="Cost for 100 answers" />
+            }
             menus={menus}
             answering={answering}
             onSend={send}
@@ -185,17 +190,17 @@ function AboveDocument() {
               {paragraph}
             </p>
           ))}
-          {asked && line === null && <p className="mt-6 text-[0.8125rem]/5 text-muted-foreground">Changed for “{asked}”. The date was not compared with the carrier’s notice.</p>}
+          {asked && line === null && <p className="mt-6 text-[0.8125rem]/5 text-muted-foreground">Changed for “{asked}”. <strong className="font-medium text-attention">Not checked:</strong> the date was not compared with the carrier’s notice.</p>}
         </article>
       </div>
     </div>
   )
 }
 
-export function PromptDemo() {
+export function PromptDemo({ className }: { className?: string }) {
   const [place, setPlace] = useState<"conversation" | "document">("conversation")
   return (
-    <main className="flex min-h-0 flex-1 flex-col">
+    <main className={cn("flex min-h-0 flex-1 flex-col", className)}>
       <div role="group" aria-label="Where the prompt box is" className="flex gap-4 px-4 pt-3 text-[0.8125rem] text-muted-foreground md:px-6">
         {(["conversation", "document"] as const).map((name) => (
           <button key={name} type="button" aria-pressed={place === name} onClick={() => setPlace(name)} className={cn(linkButton, "py-1.5", place === name && "text-foreground")}>

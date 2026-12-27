@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ArrowUp, FileText, Mail, Package } from "lucide-react"
+import { FileText, Mail, Package } from "lucide-react"
 
 import { AgentSteps, type AgentStep } from "@/registry/default/components/agent-steps"
 import { Conversation } from "@/registry/default/components/conversation"
+import { ModelPicker } from "@/registry/default/components/model-picker"
+import { PromptBox } from "@/registry/default/components/prompt-box"
 import { SourceList, SourcesProvider, type Source } from "@/registry/default/components/sources"
 import { StreamingAnswer } from "@/registry/default/components/streaming-answer"
 import { isAnswering, parentOf, readThread, type AnswerStatus, type ConversationMessage, type ShownVersions } from "@/registry/default/lib/conversation"
+import type { ModelChoice } from "@/registry/default/lib/model-picker"
+import { draftToText } from "@/registry/default/lib/prompt-draft"
+import { demoLevels, demoModels } from "@/demo/models"
 
 // Made-up data.
 type ChatMessage = ConversationMessage & { steps?: AgentStep[]; sources?: Source[] }
@@ -162,41 +167,10 @@ function useDemoChat() {
   return { messages, shown, setShown, ask, retry, goOn, stop, change, reset }
 }
 
-/** A plain field that shows where your prompt box goes. */
-function PromptField({ busy, onSend }: { busy: boolean; onSend: (text: string) => void }) {
-  const [text, setText] = useState("")
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!text.trim() || busy) return
-        onSend(text.trim())
-        setText("")
-      }}
-      className="flex items-center gap-2 rounded-2xl border bg-card p-2 pl-4.5 shadow-lift transition-colors has-[input:focus]:border-foreground/50"
-    >
-      <input
-        aria-label="Ask something"
-        placeholder="Ask something"
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
-      />
-      <button
-        type="submit"
-        aria-label="Send"
-        disabled={!text.trim() || busy}
-        className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <ArrowUp aria-hidden className="size-4" />
-      </button>
-    </form>
-  )
-}
-
 export function ConversationDemo({ className }: { className?: string }) {
   const [round, setRound] = useState(0)
   const [long, setLong] = useState(false)
+  const [model, setModel] = useState<ModelChoice>({ model: "alder", thinking: "short" })
   const { messages, shown, setShown, ask, retry, goOn, stop, change, reset } = useDemoChat()
   const thread = readThread(messages, shown)
   const last = thread.at(-1)?.message
@@ -237,7 +211,16 @@ export function ConversationDemo({ className }: { className?: string }) {
               {long ? "Back to the short one" : "Open one with 400 messages"}
             </button>
           </div>
-          <PromptField busy={busy} onSend={(text) => ask(text, last?.id ?? null)} />
+          <PromptBox
+            answering={busy}
+            // The answer has its own Stop button. After a stop or a failure, waiting messages should not just go out.
+            holdQueue={last?.from === "ai" && last.status !== undefined && last.status !== "done"}
+            onSend={(message) => ask(draftToText(message), last?.id ?? null)}
+            placeholder="Ask something"
+            modelPicker={
+              <ModelPicker models={demoModels} levels={demoLevels} value={model} onValueChange={setModel} formatCost={(cost) => `€${cost.toFixed(2)}`} basis="Cost for 100 answers" />
+            }
+          />
         </>
       }
       className={className}

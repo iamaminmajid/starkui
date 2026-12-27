@@ -1,4 +1,4 @@
-// docs: answers
+// docs: basics | Prompt box
 import { useEffect, useState } from "react"
 import { File, User } from "lucide-react"
 

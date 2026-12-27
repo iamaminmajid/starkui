@@ -209,6 +209,17 @@ describe("during an answer", () => {
     expect(onSend).toHaveBeenCalledTimes(1)
   })
 
+  test("the app can hold waiting messages, for example after a stop outside the box", async () => {
+    const { onSend, change } = show({ answering: true })
+    type("One")
+    press("Enter")
+    change({ answering: false, holdQueue: true })
+    change({ answering: false, holdQueue: false })
+    await flush()
+    expect(onSend).not.toHaveBeenCalled()
+    expect(button("Send now")).toBeTruthy()
+  })
+
   test("a stop that fails says so, and the line moves on", async () => {
     const { onSend, change } = show({ answering: true, onStop: () => Promise.reject(new Error()) })
     type("One")

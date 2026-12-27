@@ -37,6 +37,7 @@ What almost every AI product needs around its model.
 | Name | Use it for |
 |---|---|
 | `conversation` | A person’s messages and the AI’s answers in one thread: editing, asking again, stopping, continuing and stepping between versions |
+| `prompt-box` | Writing to the AI: menus for @ and /, long pasted text that folds, and messages that wait during an answer |
 | `model-picker` | Choosing a model by what it is good for, how long it takes and what it costs, from a small button in the prompt box |
 
 ### Agents at work
@@ -264,6 +265,31 @@ const renderAnswer = ({ text, status }: ConversationMessage) =>
 - **Hundreds of messages stay fast** if `renderAnswer` and the messages that didn't change stay the same between renders. It starts with the last 20 questions and adds older ones as the reader scrolls up, so the browser's page search doesn't find them before that.
 - Buttons only show for the functions you pass. If one of them returns a promise that rejects, the person is told, and an edit keeps its text.
 - `copyText` changes what is copied, for example to leave out `[[source]]` tags.
+
+## Prompt box
+
+The field where someone writes to the AI, in a conversation or above a document. Installs two files: the box, and `lib/prompt-draft.ts` with the rules for the text. The rules file has no React in it, so your server can use the same one.
+
+```tsx
+<PromptBox
+  answering={answering}
+  onSend={(message) => sendToServer(message)}
+  onStop={() => stopAnswer()}
+  menus={[
+    { trigger: "@", label: "People and files", items: (query, signal) => search(query, signal) },
+    { trigger: "/", label: "Commands", onlyAtStart: true, items: commands },
+  ]}
+/>
+```
+
+- **End the promise from `onSend` when your server has the message**, not when the answer is done. The field is cleared right away. If the promise rejects, the text comes back. If the person has written something new by then, the failed message waits above the field.
+- Set `answering` for as long as the AI answers. Send becomes Stop, and new messages wait in line. One goes out after each answer. After Stop they stay until the person sends them. If your Stop button is somewhere else, or the answer failed, set `holdQueue`.
+- Waiting messages are lost when the box leaves the page. To keep them, or the unsent text, pass `queue` and `draft` and store them. Both are plain data.
+- `message.mentions` has the `id` of everything that was picked, and its place in the text. Someone can also type "@Lea" by hand, and then there is no mention. Your server has to check that the person may use what they named.
+- Long pasted text is in `message.pastes`, not in `message.text`. `draftToText(message)` puts both together for your model.
+- Keep files in `draft.attachments`, so they are sent, queued and put back with their message. While one uploads, set `blocked` to the reason.
+- `attachments`, `attachButton`, `modelPicker`, `voiceInput` and `suggestions` are empty places for your own parts. Voice input can add text with `handle.current.insert(text)`.
+- Enter sends. On touch screens it adds a line instead, because phones have no Shift Enter. ⌘ Enter and Ctrl Enter always send. Change it with `enterSends`.
 
 ## Model picker
 

@@ -71,6 +71,8 @@ export type PromptBoxProps<Attachment = unknown> = Omit<React.ComponentProps<"di
   onDraftChange?: (draft: PromptDraft<Attachment>) => void
   /** Off means that nothing can be sent during an answer. What was typed stays in the field. */
   canQueue?: boolean
+  /** Keeps waiting messages from going out by themselves, for example after a stop outside this box or a failed answer. */
+  holdQueue?: boolean
   /** Set it to keep the waiting messages yourself. The box still sends them. */
   queue?: QueuedPrompt<Attachment>[]
   onQueueChange?: (queue: QueuedPrompt<Attachment>[]) => void
@@ -381,6 +383,7 @@ export function PromptBox<Attachment = unknown>({
   draft: givenDraft,
   onDraftChange,
   canQueue = true,
+  holdQueue = false,
   queue: givenQueue,
   onQueueChange,
   menus = [],
@@ -546,7 +549,7 @@ export function PromptBox<Attachment = unknown>({
   React.useLayoutEffect(() => {
     sendNext.current = () => {
       const next = latestQueue.current[0]
-      if (next && !next.failed) void sendQueued(next)
+      if (next && !next.failed && !holdQueue) void sendQueued(next)
     }
   })
   React.useEffect(() => {
