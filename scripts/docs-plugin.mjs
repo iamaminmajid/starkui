@@ -1,6 +1,6 @@
 // What the website needs from Vite: the props read from the source, a real file for every page,
 // and what search engines and link previews read.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { readReference } from "./docs-reference.mjs"
 
@@ -14,7 +14,12 @@ function serveDocs(request, response, next) {
   const [path] = (request.url ?? "").split("?")
   if (/^\/docs(\/[\w-]+)*\/?$/.test(path)) request.url = "/docs/index.html"
   else if (path === "/license.txt") return void response.setHeader("Content-Type", "text/plain; charset=utf-8").end(readFileSync("LICENSE"))
-  else if (path === "/demo") request.url = "/demo/index.html"
+  // While you try things on your own computer, the install files get each other from there too.
+  else if (/^\/r\/[\w-]+\.json$/.test(path) && existsSync(`public${path}`)) {
+    const { homepage } = JSON.parse(readFileSync("registry.json", "utf8"))
+    const file = readFileSync(`public${path}`, "utf8").replaceAll(`"${homepage}/r/`, `"http://${request.headers.host}/r/`)
+    return void response.setHeader("Content-Type", "application/json").end(file)
+  } else if (path === "/demo") request.url = "/demo/index.html"
   next()
 }
 

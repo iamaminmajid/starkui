@@ -2,6 +2,7 @@
 // Runs after `shadcn build`, so `npm run registry` and `npm run build` fail when something is missing.
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { readRepository, toWeb } from "./web-dependencies.mjs"
 
 const folders = ["registry/default/components", "registry/default/lib"]
 // What every shadcn project already has.
@@ -16,10 +17,11 @@ const packageOf = (path) => path.split("/").slice(0, path.startsWith("@") ? 2 : 
 /**
  * Returns a list of problems, empty when all is well.
  * `sources` maps each file in the registry folders to its code. `built` maps item names to the built JSON.
+ * `repository` is the GitHub address that every install starts with.
  */
-export function checkRegistry({ registry, sources, built, readme }) {
+export function checkRegistry({ registry, repository, sources, built, readme }) {
   const problems = []
-  const prefix = `@${registry.name}/`
+  const prefix = `${repository}/`
   const items = new Map(registry.items.map((item) => [item.name, item]))
   const owner = new Map()
 
@@ -95,6 +97,8 @@ export function checkRegistry({ registry, sources, built, readme }) {
     const file = built[item.name]
     if (!file) problems.push(`${item.name}: public/r/${item.name}.json was not built`)
     else {
+      const expected = toWeb(item, repository, registry.homepage).registryDependencies ?? []
+      if (String(file.registryDependencies ?? []) !== String(expected)) problems.push(`${item.name}: the built file does not get its other items from ${registry.homepage}`)
       for (const { path } of item.files ?? []) {
         const copy = file.files?.find((entry) => entry.path === path)
         if (!copy?.content) problems.push(`${item.name}: the built file is missing ${path}`)
@@ -103,9 +107,8 @@ export function checkRegistry({ registry, sources, built, readme }) {
     }
   }
 
-  // The address lives in `homepage` and the prefix in `name`. The README has to say the same.
-  const install = `@${registry.name}=${registry.homepage}/r/{name}.json`
-  if (!readme.includes(install)) problems.push(`README.md does not show the install address "${install}"`)
+  // The address lives in `repository` in package.json. The README has to say the same.
+  if (!readme.includes(`shadcn@latest add ${prefix}`)) problems.push(`README.md does not show the install address "${prefix}"`)
 
   return problems
 }
@@ -116,6 +119,7 @@ export function readProject() {
   const builtPath = (name) => `public/r/${name}.json`
   return {
     registry,
+    repository: readRepository(),
     sources: Object.fromEntries(paths.map((path) => [path, readFileSync(path, "utf8")])),
     built: Object.fromEntries(
       registry.items

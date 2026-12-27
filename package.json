@@ -3,11 +3,12 @@
   "private": true,
   "version": "0.0.0",
   "license": "MIT",
+  "repository": "github:iamaminmajid/starkui",
   "type": "module",
   "scripts": {
     "dev": "npm run registry && vite",
     "build": "npm run registry && tsc --noEmit && vite build",
-    "registry": "node scripts/theme-css.mjs && shadcn build && node scripts/check-registry.mjs",
+    "registry": "node scripts/theme-css.mjs && shadcn build && node scripts/web-dependencies.mjs && node scripts/check-registry.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

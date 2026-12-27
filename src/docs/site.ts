@@ -1,10 +1,11 @@
+import { repository } from "../../package.json"
 import registry from "../../registry.json"
 import about from "@/site/site.json"
 
 /** The name of the library and the texts for search engines come from src/site/site.json. */
 export const site = about
 
-/** How people write the library in front of a component. Comes from `name` in registry.json. */
+/** The short name of the library in shadcn, for people who set it up. Comes from `name` in registry.json. */
 export const namespace = `@${registry.name}`
 
 /** True while the site runs on your own computer with `npm run dev`. */
@@ -13,7 +14,7 @@ export const isLocal = import.meta.env.DEV
 /** Where the installable files are: `homepage` in registry.json, or your own computer during development. */
 export const registryAddress = `${isLocal ? location.origin : registry.homepage.replace(/\/$/, "")}/r/{name}.json`
 
-/** Has to run once per project, because components install each other by their short name. */
+/** Optional. After this, `@starkui/<name>` works too. */
 export const registryCommand = `registry add "${namespace}=${registryAddress}"`
 
 export const managers = ["npm", "pnpm", "yarn", "bun"] as const
@@ -24,7 +25,10 @@ const runners: Record<Manager, string> = { npm: "npx", pnpm: "pnpm dlx", yarn: "
 /** Runs shadcn, such as `npx shadcn@latest init`. */
 export const shadcn = (manager: Manager, command: string) => `${runners[manager]} shadcn@latest ${command}`
 
-export const installCommand = (manager: Manager, name: string) => shadcn(manager, `add ${namespace}/${name}`)
+/** What `shadcn add` needs. shadcn reads it from GitHub, so a project needs no setup first. */
+export const addressOf = (name: string) => (isLocal ? registryAddress.replace("{name}", name) : `${repository.replace("github:", "")}/${name}`)
+
+export const installCommand = (manager: Manager, name: string) => shadcn(manager, `add ${addressOf(name)}`)
 
 /** The source as it looks in a project after installing. */
 export const asInstalled = (code: string) => code.replaceAll("@/registry/default/", "@/")

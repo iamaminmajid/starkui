@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react"
 import { byName, groups, ordered } from "@/docs/catalog"
 import { Command, ManagerProvider } from "@/docs/command"
 import { pathTo } from "@/docs/router"
-import { registryCommand, site } from "@/docs/site"
+import { site } from "@/docs/site"
 import { Hero } from "@/site/hero"
 import { Logo } from "@/site/logo"
 import { Stage } from "@/site/stage"
@@ -150,10 +150,6 @@ export function FrontPage() {
             <p className="mt-2 text-[0.9375rem]/6 text-muted-foreground">You need React 19, Tailwind v4 and shadcn.</p>
           </div>
           <div className="min-w-0 space-y-5 rounded-2xl border bg-background p-4 shadow-xs sm:p-6">
-            <div>
-              <h3 className="mb-2.5 text-sm font-medium">Add the address, once per project</h3>
-              <Command run={registryCommand} />
-            </div>
             <div>
               <h3 className="mb-2.5 text-sm font-medium">Add a component</h3>
               <Command add="approval-bar" />

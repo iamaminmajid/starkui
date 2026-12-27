@@ -83,7 +83,7 @@ export function findImports(name: string, code: string) {
 const fileName = (path: string) => path.replace("registry/default/", "")
 
 function Installed({ item, words }: { item: RegistryItem; words: string }) {
-  const others = (item.registryDependencies ?? []).map((name) => name.replace(/^@[^/]+\//, ""))
+  const others = (item.registryDependencies ?? []).map((name) => name.split("/").pop()!)
   const rows = [
     { label: "Files", value: item.files.map((file) => <code key={file.path} className="font-mono">{fileName(file.path)}</code>) },
     {
@@ -134,13 +134,6 @@ export function ComponentPage({ item }: { item: RegistryItem }) {
       {guide?.about && <Text className="mt-6">{guide.about}</Text>}
       <Section id="installation" title="Installation">
         <Command add={item.name} />
-        <p className="text-[0.8125rem]/5.5 text-muted-foreground">
-          First time in this project?{" "}
-          <PageLink to="installation" className={link}>
-            Add the address
-          </PageLink>{" "}
-          before this, or it fails.
-        </p>
         <Installed item={item} words={guide?.installs ?? ""} />
       </Section>
       {usage.length > 0 && (

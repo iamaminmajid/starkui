@@ -28,14 +28,20 @@ The main `README.md` stays short. It names the groups, not every component.
 
 ## Try the install files before they are online
 
-Keep `npm run dev` running. In another project, use the address from the terminal in place of `https://starkui.com`:
+Keep `npm run dev` running. In another project, add a component from the address in the terminal:
 
 ```bash
-npx shadcn@latest registry add "@starkui=<address from the terminal>/r/{name}.json"
+npx shadcn@latest add <address from the terminal>/r/approval-bar.json
 ```
 
-The installation page shows the full command with the right address while you run your own copy.
+While you run your own copy, every page shows its install command with that address. Run `npm run registry` after changing a component.
+
+## How installing works
+
+`npx shadcn@latest add iamaminmajid/starkui/<name>` reads `registry.json` and the source straight from `main` on GitHub, so **a push to `main` is a release**. In `registryDependencies`, write other components the same way: `iamaminmajid/starkui/<name>`.
+
+The build also writes every component to `/r/<name>.json` on the website. There, `scripts/web-dependencies.mjs` turns those names into website addresses.
 
 ## Rename
 
-The name is in `src/site/site.json`, `404.html`, `scripts/docs-plugin.mjs` and the demo's sidebar. The install address and prefix come from `homepage` and `name` in `registry.json`. After changing them, `npm run registry` lists everything that still has the old one.
+The name is in `src/site/site.json`, `404.html`, `scripts/docs-plugin.mjs` and the demo's sidebar. The install address comes from `repository` in `package.json`, and the website and short name from `homepage` and `name` in `registry.json`. After changing them, `npm run registry` lists everything that still has the old one.

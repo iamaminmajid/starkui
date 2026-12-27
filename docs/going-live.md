@@ -30,11 +30,11 @@ Everything is then in `dist`:
 | `/` | Front page |
 | `/docs/` | Documentation, with one file per page |
 | `/demo/` | The example app |
-| `/r/<name>.json` | What `npx shadcn add @starkui/<name>` downloads. **Keep these addresses**, because every project that uses StarkUI has them saved |
+| `/r/<name>.json` | The install files, for `npx shadcn add https://starkui.com/r/<name>.json` and the short name `@starkui`. **Keep these addresses**, because projects can have them saved |
 | `/license.txt` | The MIT license, copied from `LICENSE` |
 | `/404.html` | Shown for unknown addresses |
 
-`npm run preview` shows the result on your computer. Install commands there already say https://starkui.com, so they only work once the site is online.
+`npm run preview` shows the result on your computer. Install commands read from GitHub, so they give what you last pushed to `main`, not what you just built.
 
 ## 2. Give it to a host
 
@@ -65,14 +65,37 @@ Add the domain in the host's settings, then set the DNS records it shows you at 
 Open a page directly, such as https://starkui.com/docs/components/approval-bar/, and an address that doesn't exist. Then install something in an empty test project:
 
 ```bash
-npx shadcn@latest registry add "@starkui=https://starkui.com/r/{name}.json"
+npx shadcn@latest add iamaminmajid/starkui/approval-bar
 ```
 
 ```bash
-npx shadcn@latest add @starkui/approval-bar
+npx shadcn@latest add https://starkui.com/r/evidence-map.json
 ```
+
+The first one only needs GitHub. The second one checks the files on the website.
+
+## 5. Optional: get into shadcn’s directory
+
+shadcn has a [list of libraries](https://ui.shadcn.com/docs/directory). Once StarkUI is on it, `npx shadcn@latest add @starkui/approval-bar` works in every project without setup, and people can find it there. The shadcn team reviews each request. Do this only when https://starkui.com/r/registry.json opens, because they check it.
+
+1. Fork [shadcn-ui/ui](https://github.com/shadcn-ui/ui) on GitHub.
+2. In `apps/v4/registry/directory.json`, add this entry in alphabetical order:
+
+   ```json
+   {
+     "name": "@starkui",
+     "homepage": "https://starkui.com",
+     "url": "https://starkui.com/r/{name}.json",
+     "description": "React components for AI products, from the prompt box to teams of agents, with answers, sources, approvals and run history.",
+     "logo": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='var(--foreground)'><path fill-rule='evenodd' d='M9.6 0h12.8A9.6 9.6 0 0 1 32 9.6v12.8a9.6 9.6 0 0 1-9.6 9.6H9.6A9.6 9.6 0 0 1 0 22.4V9.6A9.6 9.6 0 0 1 9.6 0ZM16 9.6a6.4 6.4 0 1 0 0 12.8 6.4 6.4 0 0 0 0-12.8Z'/></svg>"
+   }
+   ```
+
+3. Run `pnpm install` and `pnpm validate:registries` in the fork.
+4. Open a pull request to `shadcn-ui/ui`.
 
 ## Later
 
 - **A new version:** build and upload again. Projects keep the files they have until someone adds a component again.
-- **Another domain:** change `homepage` in `registry.json` and the address in `README.md`, then build. `npm run registry` fails if the two differ.
+- **Another domain:** change `homepage` in `registry.json` and the links in `README.md`, then build.
+- **Another place on GitHub:** change `repository` in `package.json`, then replace the old address in `registry.json`, `README.md` and `docs`. `npm run registry` lists what is left in the first two.

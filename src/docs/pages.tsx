@@ -70,7 +70,7 @@ What has to happen after that is on one page: what your server has to do.`}
       <Section id="start" title="Where to start">
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {[
-            { to: "installation", title: "Install it", text: "Three steps in an existing project." },
+            { to: "installation", title: "Install it", text: "One command in a shadcn project." },
             { to: "components", title: "Look at the components", text: "Grouped by what you need them for." },
             { to: "theming", title: "Fit it to your design", text: "Colors, dark mode and motion." },
           ].map((entry) => (
@@ -96,20 +96,15 @@ export function Installation() {
       <PageTitle title="Installation">Your project needs React 19, Tailwind CSS v4 and shadcn.</PageTitle>
       {isLocal && (
         <div className="rounded-xl border bg-muted/60 px-4 py-3 text-sm/5.5">
-          <strong className="font-semibold">You are looking at your own copy.</strong> The address below only works on this computer, while
-          the copy is running. On the live site, it is the public one.
+          <strong className="font-semibold">You are looking at your own copy.</strong> The addresses below only work on this computer, while
+          the copy is running. On the live site, they are the public ones.
         </div>
       )}
       <Section id="shadcn" title="1. Set up shadcn">
         <Text>Skip this if your project already has a `components.json`.</Text>
         <Command run="init" />
       </Section>
-      <Section id="registry" title="2. Add the address">
-        <Text>{`Once per project. It tells shadcn where to find everything that starts with \`${namespace}\`. **Without it, adding a component fails**, because components install each other by that name.`}</Text>
-        <Command run={registryCommand} />
-        <Text>{`This writes the address into \`components.json\`.`}</Text>
-      </Section>
-      <Section id="add" title="3. Add a component">
+      <Section id="add" title="2. Add a component">
         <Command add="approval-bar" />
         <Text>
           {`shadcn copies the files into your project and installs the packages they need. The extra colors and motion come along by themselves.`}
@@ -124,6 +119,10 @@ export function Installation() {
         <Text>
           {`The font here is Onest. It is not part of the theme. Install \`@fontsource-variable/onest\` if you want it.`}
         </Text>
+      </Section>
+      <Section id="registry" title="Optional: shorter names">
+        <Text>{`Run this once per project if you would rather write \`${namespace}/approval-bar\`:`}</Text>
+        <Command run={registryCommand} />
       </Section>
       <Section id="updates" title="Updates">
         <Text>

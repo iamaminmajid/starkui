@@ -2,6 +2,8 @@ import { expect, test } from "vitest"
 
 // @ts-expect-error A plain script without types.
 import { checkRegistry } from "../scripts/check-registry.mjs"
+// @ts-expect-error A plain script without types.
+import { toWeb } from "../scripts/web-dependencies.mjs"
 
 type Item = {
   name: string
@@ -20,22 +22,22 @@ function check(change: (project: { items: Item[]; sources: Record<string, string
   const project = {
     items: [
       { name: "tokens", files: [], cssVars: { theme: { "color-attention": "red" }, light: { "lift-near": "red" } } },
-      { name: "bar", dependencies: ["lucide-react"], registryDependencies: ["@kit/tokens"], files: [{ path: bar }] },
-      { name: "note", registryDependencies: ["@kit/bar"], files: [{ path: note }, { path: rules }] },
+      { name: "bar", dependencies: ["lucide-react"], registryDependencies: ["me/kit/tokens"], files: [{ path: bar }] },
+      { name: "note", registryDependencies: ["me/kit/bar"], files: [{ path: note }, { path: rules }] },
     ] as Item[],
     sources: {
       [bar]: `"use client"\nimport { useState } from "react"\nimport { Check } from "lucide-react"\nconst look = "text-attention"`,
       [note]: `import { Bar } from "@/registry/default/components/bar"\nimport { rule } from "@/registry/default/lib/note"`,
       [rules]: `export const rule = 1`,
     } as Record<string, string>,
-    readme: `registry add "@kit=http://localhost:1/r/{name}.json"`,
+    readme: "npx shadcn@latest add me/kit/bar",
   }
   change(project)
   const { items, sources, readme } = project
   const built = Object.fromEntries(
-    items.map((item) => [item.name, { files: item.files.map(({ path }) => ({ path, content: sources[path] })) }])
+    items.map((item) => [item.name, { ...toWeb(item, "me/kit", "http://localhost:1"), files: item.files.map(({ path }) => ({ path, content: sources[path] })) }])
   )
-  return checkRegistry({ registry: { name: "kit", homepage: "http://localhost:1", items }, sources, built, readme }) as string[]
+  return checkRegistry({ registry: { name: "kit", homepage: "http://localhost:1", items }, repository: "me/kit", sources, built, readme }) as string[]
 }
 
 const item = (items: Item[], name: string) => items.find((entry) => entry.name === name)!
@@ -50,7 +52,7 @@ test("finds a package that is not listed", () => {
 
 test("finds a component that is not listed", () => {
   expect(check(({ items }) => { item(items, "note").registryDependencies = [] })).toEqual([
-    `note: ${note} needs @kit/bar in registryDependencies`,
+    `note: ${note} needs me/kit/bar in registryDependencies`,
   ])
 })
 
@@ -72,7 +74,7 @@ test("finds an import from the demo", () => {
 
 test("finds colors, variables and motion that are not installed", () => {
   expect(check(({ items }) => { item(items, "bar").registryDependencies = [] })).toContain(
-    `bar: ${bar} needs @kit/tokens in registryDependencies`
+    `bar: ${bar} needs me/kit/tokens in registryDependencies`
   )
   expect(check(({ sources }) => { sources[bar] += `\nconst more = "animate-agent-spin bg-[var(--glow)]"` })).toEqual([
     `bar: ${bar} uses --glow, which no installed item defines`,
@@ -87,8 +89,12 @@ test("finds a missing “use client”", () => {
 })
 
 test("finds an old prefix or address after a rename", () => {
-  expect(check(({ items }) => { item(items, "bar").registryDependencies = ["@old/tokens"] })).toContain("bar: @old/tokens should start with @kit/")
+  expect(check(({ items }) => { item(items, "bar").registryDependencies = ["@old/tokens"] })).toContain("bar: @old/tokens should start with me/kit/")
   expect(check((project) => { project.readme = "" })).toEqual([
-    'README.md does not show the install address "@kit=http://localhost:1/r/{name}.json"',
+    'README.md does not show the install address "me/kit/"',
   ])
+})
+
+test("the files on the website get each other from the website", () => {
+  expect(toWeb({ registryDependencies: ["me/kit/bar", "button"] }, "me/kit", "https://kit.dev/").registryDependencies).toEqual(["https://kit.dev/r/bar.json", "button"])
 })

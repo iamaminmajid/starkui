@@ -8,16 +8,10 @@ Free React components for AI products, from the prompt box to teams of agents. B
 
 ## Install
 
-Your project needs React 19, Tailwind CSS v4 and [shadcn](https://ui.shadcn.com/docs/installation). Tell shadcn once where StarkUI is:
+Your project needs React 19, Tailwind CSS v4 and [shadcn](https://ui.shadcn.com/docs/installation). Then add any component:
 
 ```bash
-npx shadcn@latest registry add "@starkui=https://starkui.com/r/{name}.json"
-```
-
-Then add any component:
-
-```bash
-npx shadcn@latest add @starkui/approval-bar
+npx shadcn@latest add iamaminmajid/starkui/approval-bar
 ```
 
 The code is copied into your project, and it is yours to change:
@@ -34,7 +28,7 @@ import { ApprovalBar } from "@/components/approval-bar"
 />
 ```
 
-Components use your own shadcn colors. For the look in the picture, add `@starkui/theme`. **It replaces your current shadcn colors.**
+Components use your own shadcn colors. For the look in the picture, add `iamaminmajid/starkui/theme`. **It replaces your current shadcn colors.**
 
 ## What is in it
 
