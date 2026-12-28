@@ -6,7 +6,7 @@ import { groups, byName, ordered } from "@/docs/catalog"
 import { Command, iconButton } from "@/docs/command"
 import { Code, link, PageTitle, Section, Text } from "@/docs/parts"
 import { PageLink } from "@/docs/router"
-import { findItem, isLocal, namespace, registryCommand, site } from "@/docs/site"
+import { findItem, isLocal, site } from "@/docs/site"
 import { cn } from "@/lib/utils"
 
 export function Introduction() {
@@ -125,10 +125,6 @@ export function Installation() {
         <Text>
           {`The font here is Onest. It is not part of the theme. Install \`@fontsource-variable/onest\` if you want it.`}
         </Text>
-      </Section>
-      <Section id="registry" title="Optional: shorter names">
-        <Text>{`Run this once per project if you would rather write \`${namespace}/approval-bar\`:`}</Text>
-        <Command run={registryCommand} />
       </Section>
       <Section id="updates" title="Updates">
         <Text>

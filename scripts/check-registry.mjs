@@ -17,7 +17,7 @@ const packageOf = (path) => path.split("/").slice(0, path.startsWith("@") ? 2 : 
 /**
  * Returns a list of problems, empty when all is well.
  * `sources` maps each file in the registry folders to its code. `built` maps item names to the built JSON.
- * `repository` is the GitHub address that every install starts with.
+ * `repository` is the GitHub address that items use to name each other.
  */
 export function checkRegistry({ registry, repository, sources, built, readme }) {
   const problems = []
@@ -113,8 +113,8 @@ export function checkRegistry({ registry, repository, sources, built, readme }) 
     if (type === "registry:component" && !listed.includes(prefix + name)) problems.push(`all: ${prefix}${name} is missing in registryDependencies`)
   }
 
-  // The address lives in `repository` in package.json. The README has to say the same.
-  if (!readme.includes(`shadcn@latest add ${prefix}`)) problems.push(`README.md does not show the install address "${prefix}"`)
+  // People install by the name in shadcn's directory, which is `name` in registry.json. The README has to say the same.
+  if (!readme.includes(`shadcn@latest add @${registry.name}/`)) problems.push(`README.md does not show the install name "@${registry.name}/"`)
 
   return problems
 }

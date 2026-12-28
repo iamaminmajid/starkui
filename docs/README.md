@@ -43,10 +43,10 @@ While you run your own copy, every page shows its install command with that addr
 
 ## How installing works
 
-`npx shadcn@latest add iamaminmajid/starkui/<name>` reads `registry.json` and the source straight from `main` on GitHub, so **a push to `main` is a release**. In `registryDependencies`, write other components the same way: `iamaminmajid/starkui/<name>`.
+StarkUI is in [shadcn’s directory](https://ui.shadcn.com/docs/directory), so `npx shadcn@latest add @starkui/<name>` works in every project without setup. It reads `/r/<name>.json` on the website, which the build writes for every component. **A push to `main` is a release**, because it updates the website.
 
-The build also writes every component to `/r/<name>.json` on the website. There, `scripts/web-dependencies.mjs` turns those names into website addresses.
+`npx shadcn@latest add iamaminmajid/starkui/<name>` works too. It reads `registry.json` and the source straight from `main` on GitHub, without the website. In `registryDependencies`, write other components that way: `iamaminmajid/starkui/<name>`. For the website, `scripts/web-dependencies.mjs` turns those names into website addresses.
 
 ## Rename
 
-The name is in `src/site/site.json`, `404.html`, `scripts/docs-plugin.mjs` and the demo's sidebar. The install address comes from `repository` in `package.json`, and the website and short name from `homepage` and `name` in `registry.json`. After changing them, `npm run registry` lists everything that still has the old one.
+The name is in `src/site/site.json`, `404.html`, `scripts/docs-plugin.mjs` and the demo's sidebar. The website and the install name come from `homepage` and `name` in `registry.json`, and the GitHub address from `repository` in `package.json`. The install name also has to change in shadcn’s directory, see [going live](going-live.md). After changing them, `npm run registry` lists everything that still has the old one.

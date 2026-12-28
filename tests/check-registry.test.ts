@@ -32,7 +32,7 @@ function check(change: (project: { items: Item[]; sources: Record<string, string
       [note]: `import { Bar } from "@/registry/default/components/bar"\nimport { rule } from "@/registry/default/lib/note"`,
       [rules]: `export const rule = 1`,
     } as Record<string, string>,
-    readme: "npx shadcn@latest add me/kit/bar",
+    readme: "npx shadcn@latest add @kit/bar",
   }
   change(project)
   const { items, sources, readme } = project
@@ -98,7 +98,7 @@ test("finds a missing “use client”", () => {
 test("finds an old prefix or address after a rename", () => {
   expect(check(({ items }) => { item(items, "bar").registryDependencies = ["@old/tokens"] })).toContain("bar: @old/tokens should start with me/kit/")
   expect(check((project) => { project.readme = "" })).toEqual([
-    'README.md does not show the install address "me/kit/"',
+    'README.md does not show the install name "@kit/"',
   ])
 })
 

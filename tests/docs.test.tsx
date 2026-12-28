@@ -7,7 +7,7 @@ import { findImports } from "@/docs/component-page"
 import { groups, ordered, searchComponents } from "@/docs/catalog"
 import { readExample } from "@/docs/example-files"
 import { findGuide, readGuide } from "@/docs/guide"
-import { addressOf, asInstalled, components, installCommand, namespace, registryAddress, registryCommand } from "@/docs/site"
+import { addressOf, asInstalled, components, installCommand } from "@/docs/site"
 
 import list from "../docs/components/README.md?raw"
 import readme from "../README.md?raw"
@@ -45,7 +45,6 @@ test("the menu holds every component once", () => {
 
 test("commands and addresses come from registry.json", () => {
   expect(installCommand("npm", "approval-bar")).toBe(`npx shadcn@latest add ${addressOf("approval-bar")}`)
-  expect(registryCommand).toBe(`registry add "${namespace}=${registryAddress}"`)
   expect(asInstalled('import { x } from "@/registry/default/lib/x"')).toBe('import { x } from "@/lib/x"')
 })
 
