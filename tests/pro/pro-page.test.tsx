@@ -1,5 +1,7 @@
+import { compile } from "@tailwindcss/node"
+import { Scanner } from "@tailwindcss/oxide"
 import { readdirSync, readFileSync } from "node:fs"
-import { join } from "node:path"
+import { dirname, join, relative, resolve } from "node:path"
 import { render, screen } from "@testing-library/react"
 import { expect, test } from "vitest"
 
@@ -27,4 +29,23 @@ test("no public file mentions a pro component", () => {
   const isPro = (file: string) => file.startsWith(join("src", "pro"))
   expect(open.filter((file) => !isPro(file) && /registry\/pro|@\/pro\/|src\/pro/.test(readFileSync(file, "utf8")))).toEqual([])
   expect(readFileSync("vite.config.ts", "utf8")).not.toMatch(/"pro\/index"/)
+})
+
+/** The files whose class names end up in a stylesheet, found the way Tailwind's Vite plugin finds them. */
+async function filesBehind(stylesheet: string) {
+  const css = await compile(readFileSync(stylesheet, "utf8"), { base: dirname(resolve(stylesheet)), onDependency: () => {} })
+  expect(css.root).toBeNull()
+  const scanner = new Scanner({ sources: [{ base: process.cwd(), pattern: "**/*", negated: false }, ...css.sources] })
+  scanner.scan()
+  return scanner.files.map((file) => relative(process.cwd(), file))
+}
+
+test("the website's styles hold no class of a pro component, and /pro/ has them all", async () => {
+  const isPro = (file: string) => file.split(/[\\/]/).includes("pro")
+  const website = await filesBehind("src/index.css")
+  expect(website.filter(isPro)).toEqual([])
+  expect(website).toContain(join("registry", "default", "components", "live-table.tsx"))
+  const pro = await filesBehind("src/pro/pro.css")
+  for (const file of filesIn(join("registry", "pro"))) expect(pro).toContain(file)
+  expect(pro).toContain(join("registry", "default", "components", "live-table.tsx"))
 })
