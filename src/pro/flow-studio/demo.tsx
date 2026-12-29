@@ -6,6 +6,7 @@ import { FlowStudio, type Measure } from "@/registry/pro/flow-studio/flow-studio
 
 export const title = "Flow Studio"
 export const summary = "A workflow editor that sends yesterday’s real work through every edit, and shows what would end differently before you publish."
+export const useWhen = "your customers build their own automations and want to test an edit on yesterday’s requests before publishing."
 
 const euros = (value: number) => new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" }).format(value)
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))

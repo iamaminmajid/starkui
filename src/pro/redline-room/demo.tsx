@@ -6,6 +6,7 @@ import { RedlineRoom, type RoomActivity } from "@/registry/pro/redline-room/redl
 
 export const title = "Redline Room"
 export const summary = "Two sides and their agents negotiate a contract. Change one clause and every clause that hangs on it lights up."
+export const useWhen = "two companies negotiate in your legal, insurance or purchasing app, and one new price affects other clauses."
 
 const clause = (number: string, name: string, text: string): Clause => ({ id: `c${number}`, number, title: name, text, by: "ruth" })
 const clauses: Clause[] = [

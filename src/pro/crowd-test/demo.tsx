@@ -7,6 +7,7 @@ import { noFixes, runTest, shopSteps, type AgentFixes } from "@/pro/crowd-test/s
 
 export const title = "Crowd Test"
 export const summary = "Hundreds of simulated customers walk through your agent like a crowd through a station. Where it fails, they pile up."
+export const useWhen = "you build a support or phone agent and want to know where people get stuck before a new version goes live."
 
 const button =
   "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border bg-background px-3 text-[0.8125rem] font-medium shadow-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:h-11 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]"

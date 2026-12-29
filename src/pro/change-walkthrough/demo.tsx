@@ -9,6 +9,7 @@ import { accountText, diffText, request, results } from "./example"
 
 export const title = "Change Walkthrough"
 export const summary = "Turns an agent’s big code change into a story, and shows what the agent never told you."
+export const useWhen = "a coding agent made a huge change, and a developer has to know what it did, including what nobody asked for."
 
 const button =
   "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 [&_svg]:size-3.5"

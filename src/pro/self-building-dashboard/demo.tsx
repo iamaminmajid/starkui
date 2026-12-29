@@ -6,6 +6,7 @@ import { asks, datasets, trainAgent } from "./night-trains"
 
 export const title = "Self-Building Dashboard"
 export const summary = "An agent builds a dashboard from your data, piece by piece. What you move or pin stays put."
+export const useWhen = "people ask your analytics or admin product a question and want a dashboard they can arrange and keep."
 
 export default function SelfBuildingDashboardDemo() {
   const [round, setRound] = useState(0)

@@ -6,6 +6,7 @@ import { coffeePlan } from "./sheet"
 
 export const title = "Living Sheet"
 export const summary = "A spreadsheet with an agent in it. See a change run through every formula before you accept it."
+export const useWhen = "people in your finance, pricing or planning app ask “what if?” and want to see every number that moves."
 
 export default function LivingSheetDemo() {
   const [cells, setCells] = useState(coffeePlan)

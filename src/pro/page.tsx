@@ -3,13 +3,14 @@
 //   default   the demo screen. It gets the full width below the top bar, and brings its own padding.
 //   title     its name, such as "Living Sheet"
 //   summary   one sentence for the list (optional)
+//   useWhen   who needs it and in which situation, as the end of a sentence that starts with "Use it when" (optional)
 import { Component, useEffect, useState, type ComponentType, type ReactNode } from "react"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 
 import { Logo } from "@/site/logo"
 import { ThemeButton } from "@/site/theme"
 
-export type ProDemo = { default: ComponentType; title: string; summary?: string }
+export type ProDemo = { default: ComponentType; title: string; summary?: string; useWhen?: string }
 type Found = { name: string; demo?: ProDemo; problem?: string }
 
 const files = import.meta.glob<ProDemo>("./*/demo.tsx")
@@ -94,7 +95,18 @@ export function ProPage({ open }: { open: string | null }) {
               <a href={`/pro/?open=${name}`} className={`group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted ${focus} focus-visible:-outline-offset-2`}>
                 <span className="mr-auto min-w-0">
                   <span className="block font-medium">{demo?.title ?? name}</span>
-                  {problem ? <span className="block text-sm text-attention">Doesn’t open right now</span> : demo?.summary && <span className="block text-sm text-pretty text-muted-foreground">{demo.summary}</span>}
+                  {problem ? (
+                    <span className="block text-sm text-attention">Doesn’t open right now</span>
+                  ) : (
+                    <>
+                      {demo?.summary && <span className="block text-sm text-pretty text-muted-foreground">{demo.summary}</span>}
+                      {demo?.useWhen && (
+                        <span className="mt-1.5 block text-sm text-pretty">
+                          <span className="font-medium">Use it when</span> {demo.useWhen}
+                        </span>
+                      )}
+                    </>
+                  )}
                 </span>
                 <ArrowRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
               </a>

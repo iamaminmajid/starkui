@@ -2,10 +2,12 @@ import { compile } from "@tailwindcss/node"
 import { Scanner } from "@tailwindcss/oxide"
 import { readdirSync, readFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
-import { render, screen } from "@testing-library/react"
-import { expect, test } from "vitest"
+import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, expect, test } from "vitest"
 
 import { demos, ProPage } from "@/pro/page"
+
+afterEach(cleanup)
 
 const filesIn = (folder: string) =>
   readdirSync(folder, { recursive: true, encoding: "utf8" })
@@ -17,6 +19,16 @@ test("lists every demo by its title", async () => {
   if (Object.keys(demos).length === 0) await screen.findByText("None are finished yet.")
   for (const load of Object.values(demos)) await screen.findByText((await load()).title)
   expect(screen.queryByText(/Doesn’t open/)).toBeNull()
+})
+
+test("every demo says when to use it", async () => {
+  const { container } = render(<ProPage open={null} />)
+  await screen.findAllByRole("link")
+  for (const [name, load] of Object.entries(demos)) {
+    const { useWhen } = await load()
+    expect(useWhen, name).toMatch(/^[a-z].*\.$/)
+    expect(container.textContent).toContain(`Use it when ${useWhen}`)
+  }
 })
 
 test("says so when a demo does not exist", async () => {

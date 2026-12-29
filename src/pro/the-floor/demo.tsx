@@ -5,6 +5,7 @@ import { decideAll, restart, rooms, sendAgain, startOffice, step } from "@/pro/t
 
 export const title = "The Floor"
 export const summary = "A paper building where agents carry work between rooms, and piles grow where it is stuck."
+export const useWhen = "many agents share the work, such as claims or orders, and a manager has to see where it piles up and since when."
 
 /** Work goes faster than in real life here, so there is something to see. */
 const PACE = 0.5

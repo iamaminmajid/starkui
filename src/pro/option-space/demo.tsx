@@ -8,6 +8,7 @@ import { judgePosters, makePoster, posterDirections, startPosterDirections, star
 
 export const title = "Option Space"
 export const summary = "The AI’s 40 ideas on a map whose directions you name. Point at an empty spot, and it makes the idea that is missing."
+export const useWhen = "people use your naming, writing or design tool, and the AI’s ideas all feel the same."
 
 const copy = (kept: Idea[]) => navigator.clipboard.writeText(kept.map((idea) => idea.text).join("\n"))
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

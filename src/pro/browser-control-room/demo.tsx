@@ -9,6 +9,7 @@ import { createRoom, type AgentRun } from "./agents"
 
 export const title = "Browser Control Room"
 export const summary = "A wall of live browsers run by agents. The one that needs you grows, you take its mouse, and hand it back."
+export const useWhen = "agents work on many websites at once, and a person has to step in for a login or a signature."
 
 const me = { id: "you", name: "You" }
 const button =

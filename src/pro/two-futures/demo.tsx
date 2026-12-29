@@ -7,6 +7,7 @@ import { finishedFuture, firstRun, fixedRandom, reorderAgent } from "./reorder-a
 
 export const title = "Two Futures"
 export const summary = "Pull one step out of an agent’s run, change it, and compare what would have happened."
+export const useWhen = "you make tools for agent developers, and one of them asks if a different step would have saved a bad run."
 
 const run = firstRun(fixedRandom(11))
 const need = run.steps[3]!
