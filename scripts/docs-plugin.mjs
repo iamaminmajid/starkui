@@ -15,7 +15,7 @@ function serveDocs(request, response, next) {
   if (/^\/docs(\/[\w-]+)*\/?$/.test(path)) request.url = "/docs/index.html"
   else if (path === "/license.txt") return void response.setHeader("Content-Type", "text/plain; charset=utf-8").end(readFileSync("LICENSE"))
   // While you try things on your own computer, the install files get each other from there too.
-  else if (/^\/r\/[\w-]+\.json$/.test(path) && existsSync(`public${path}`)) {
+  else if (/^\/r\/(with\/)?[\w-]+\.json$/.test(path) && existsSync(`public${path}`)) {
     const { homepage } = JSON.parse(readFileSync("registry.json", "utf8"))
     const file = readFileSync(`public${path}`, "utf8").replaceAll(`"${homepage}/r/`, `"http://${request.headers.host}/r/`)
     return void response.setHeader("Content-Type", "application/json").end(file)

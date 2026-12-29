@@ -17,9 +17,10 @@ const packageOf = (path) => path.split("/").slice(0, path.startsWith("@") ? 2 : 
 /**
  * Returns a list of problems, empty when all is well.
  * `sources` maps each file in the registry folders to its code. `built` maps item names to the built JSON.
+ * `pulledIn` maps them to the copies in public/r/with.
  * `repository` is the GitHub address that items use to name each other.
  */
-export function checkRegistry({ registry, repository, sources, built, readme }) {
+export function checkRegistry({ registry, repository, sources, built, pulledIn, readme }) {
   const problems = []
   const prefix = `${repository}/`
   const items = new Map(registry.items.map((item) => [item.name, item]))
@@ -97,6 +98,7 @@ export function checkRegistry({ registry, repository, sources, built, readme }) 
     const file = built[item.name]
     if (!file) problems.push(`${item.name}: public/r/${item.name}.json was not built`)
     else {
+      if (JSON.stringify(pulledIn[item.name]) !== JSON.stringify(file)) problems.push(`${item.name}: public/r/with/${item.name}.json is missing or old`)
       const expected = toWeb(item, repository, registry.homepage).registryDependencies ?? []
       if (String(file.registryDependencies ?? []) !== String(expected)) problems.push(`${item.name}: the built file does not get its other items from ${registry.homepage}`)
       for (const { path } of item.files ?? []) {
@@ -122,16 +124,19 @@ export function checkRegistry({ registry, repository, sources, built, readme }) 
 export function readProject() {
   const registry = JSON.parse(readFileSync("registry.json", "utf8"))
   const paths = folders.flatMap((folder) => readdirSync(folder).filter((file) => /\.tsx?$/.test(file)).map((file) => `${folder}/${file}`))
-  const builtPath = (name) => `public/r/${name}.json`
+  const builtIn = (folder) =>
+    Object.fromEntries(
+      registry.items
+        .map(({ name }) => [name, `${folder}/${name}.json`])
+        .filter(([, path]) => existsSync(path))
+        .map(([name, path]) => [name, JSON.parse(readFileSync(path, "utf8"))])
+    )
   return {
     registry,
     repository: readRepository(),
     sources: Object.fromEntries(paths.map((path) => [path, readFileSync(path, "utf8")])),
-    built: Object.fromEntries(
-      registry.items
-        .filter((item) => existsSync(builtPath(item.name)))
-        .map((item) => [item.name, JSON.parse(readFileSync(builtPath(item.name), "utf8"))])
-    ),
+    built: builtIn("public/r"),
+    pulledIn: builtIn("public/r/with"),
     readme: readFileSync("README.md", "utf8"),
   }
 }

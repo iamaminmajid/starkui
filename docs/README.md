@@ -30,6 +30,7 @@ The main `README.md` stays short. It names the groups, not every component.
 - **Share image:** `public/share.png`, a picture of `src/site/share-image.html` at 1200 × 630. Open that page with `npm run dev` and take a new one if the look changes.
 - **README picture:** `npm run readme-picture` takes `docs/readme-light.png` and `docs/readme-dark.png` from `src/site/readme-picture.tsx`. GitHub shows the one that fits the reader's theme. It needs Google Chrome.
 - **Visitor count:** `src/site/analytics.ts` starts Vercel Web Analytics on the front page, the documentation and the demo, only at the public address. Never use it in `registry`.
+- **Install count:** `middleware.js` counts on Vercel which components people add, and `npm run installs` shows the numbers. Setup is in [going live](going-live.md).
 
 ## Try the install files before they are online
 
@@ -45,7 +46,7 @@ While you run your own copy, every page shows its install command with that addr
 
 StarkUI is in [shadcn’s directory](https://ui.shadcn.com/docs/directory), so `npx shadcn@latest add @starkui/<name>` works in every project without setup. It reads `/r/<name>.json` on the website, which the build writes for every component. **A push to `main` is a release**, because it updates the website.
 
-`npx shadcn@latest add iamaminmajid/starkui/<name>` works too. It reads `registry.json` and the source straight from `main` on GitHub, without the website. In `registryDependencies`, write other components that way: `iamaminmajid/starkui/<name>`. For the website, `scripts/web-dependencies.mjs` turns those names into website addresses.
+`npx shadcn@latest add iamaminmajid/starkui/<name>` works too. It reads `registry.json` and the source straight from `main` on GitHub, without the website. In `registryDependencies`, write other components that way: `iamaminmajid/starkui/<name>`. For the website, `scripts/web-dependencies.mjs` turns those names into website addresses under `/r/with/`, a copy of the same files. That way only the component someone chose is counted.
 
 ## Rename
 

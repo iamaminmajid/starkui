@@ -1,6 +1,6 @@
 # Going live
 
-The website is a folder of plain files. It needs no server code, no database and no environment variables, so any host for static sites works.
+The website is a folder of plain files. It needs no server code, no database and no environment variables, so any host for static sites works. Only the optional [install count](#6-optional-count-installs) uses a database.
 
 ## Before you start: put the code on GitHub
 
@@ -31,6 +31,7 @@ Everything is then in `dist`:
 | `/docs/` | Documentation, with one file per page |
 | `/demo/` | The example app |
 | `/r/<name>.json` | The install files, for `npx shadcn add https://starkui.com/r/<name>.json` and the name `@starkui`. **Keep these addresses**, because projects can have them saved |
+| `/r/with/<name>.json` | The same files, for what a component pulls in. These are not counted as installs |
 | `/license.txt` | The MIT license, copied from `LICENSE` |
 | `/404.html` | Shown for unknown addresses |
 
@@ -72,13 +73,34 @@ npx shadcn@latest add @starkui/evidence-map
 npx shadcn@latest add iamaminmajid/starkui/approval-bar
 ```
 
-The first one checks the files on the website, and needs the entry in shadcn’s directory (step 6). The second one only needs GitHub.
+The first one checks the files on the website, and needs the entry in shadcn’s directory (step 7). The second one only needs GitHub.
 
 ## 5. Optional: count visitors
 
 On Vercel, open the project, choose **Analytics** in the sidebar and press **Enable**. It starts with the next deployment. The site only loads the script at the address in `homepage`, with or without `www.`, so previews and your own computer are not counted. On another host, remove `src/site/analytics.ts` and its three uses.
 
-## 6. shadcn’s directory
+## 6. Optional: count installs
+
+Works on Vercel only. Without the database, or on another host, everything else works the same.
+
+1. In Vercel, open the project, choose **Storage** and create an **Upstash for Redis** database on the **Free** plan. Connect it to this project for **Production**, without a prefix for the names.
+2. In the project’s **Settings**, open **Environment Variables**. `KV_REST_API_URL`, `KV_REST_API_TOKEN` and `KV_REST_API_READ_ONLY_TOKEN` should be there. If they start with `UPSTASH_REDIS_REST_` instead, that works too.
+3. Make a file called `.env.local` in the project folder. Git ignores it. Copy these two values into it:
+
+   ```bash
+   KV_REST_API_URL="…"
+   KV_REST_API_READ_ONLY_TOKEN="…"
+   ```
+
+4. Deploy again. Counting starts with that deployment.
+
+```bash
+npm run installs
+```
+
+This shows about how often each component was installed today, in 7 days, in 30 days and in total. It counts requests from the shadcn command and divides them by three, because one install asks for a file about three times. Repeat installs and automatic builds count too. Installs from GitHub (`iamaminmajid/starkui/<name>`) don’t. Only the day, the name and the number are stored.
+
+## 7. shadcn’s directory
 
 StarkUI has been in shadcn’s [list of libraries](https://ui.shadcn.com/docs/directory) since 28 December 2026. That is why `npx shadcn@latest add @starkui/approval-bar` works in every project without setup. shadcn keeps checking that https://starkui.com/r/registry.json opens and that components install, and shows the result as a score.
 

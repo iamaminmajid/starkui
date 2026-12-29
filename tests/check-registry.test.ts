@@ -19,8 +19,8 @@ const note = "registry/default/components/note.tsx"
 const rules = "registry/default/lib/note.ts"
 
 /** Two components, where note uses bar. `change` breaks something before the check. */
-function check(change: (project: { items: Item[]; sources: Record<string, string>; readme: string }) => void = () => {}) {
-  const project = {
+function check(change: (project: { items: Item[]; sources: Record<string, string>; readme: string; pulledIn?: Record<string, unknown> }) => void = () => {}) {
+  const project: Parameters<typeof change>[0] = {
     items: [
       { name: "tokens", files: [], cssVars: { theme: { "color-attention": "red" }, light: { "lift-near": "red" } } },
       { name: "bar", type: "registry:component", dependencies: ["lucide-react"], registryDependencies: ["me/kit/tokens"], files: [{ path: bar }] },
@@ -39,7 +39,7 @@ function check(change: (project: { items: Item[]; sources: Record<string, string
   const built = Object.fromEntries(
     items.map((item) => [item.name, { ...toWeb(item, "me/kit", "http://localhost:1"), files: item.files.map(({ path }) => ({ path, content: sources[path] })) }])
   )
-  return checkRegistry({ registry: { name: "kit", homepage: "http://localhost:1", items }, repository: "me/kit", sources, built, readme }) as string[]
+  return checkRegistry({ registry: { name: "kit", homepage: "http://localhost:1", items }, repository: "me/kit", sources, built, pulledIn: project.pulledIn ?? built, readme }) as string[]
 }
 
 const item = (items: Item[], name: string) => items.find((entry) => entry.name === name)!
@@ -102,6 +102,10 @@ test("finds an old prefix or address after a rename", () => {
   ])
 })
 
+test("finds a missing copy for what a component pulls in", () => {
+  expect(check((project) => { project.pulledIn = {} })).toContain("bar: public/r/with/bar.json is missing or old")
+})
+
 test("the files on the website get each other from the website", () => {
-  expect(toWeb({ registryDependencies: ["me/kit/bar", "button"] }, "me/kit", "https://kit.dev/").registryDependencies).toEqual(["https://kit.dev/r/bar.json", "button"])
+  expect(toWeb({ registryDependencies: ["me/kit/bar", "button"] }, "me/kit", "https://kit.dev/").registryDependencies).toEqual(["https://kit.dev/r/with/bar.json", "button"])
 })
