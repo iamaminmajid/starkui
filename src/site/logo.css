@@ -1,0 +1,28 @@
+/* The logo is an answer arriving word by word. It writes itself once, and again when someone points at its link. */
+@media (prefers-reduced-motion: no-preference) {
+  .logo rect {
+    transform-box: fill-box;
+    transform-origin: left;
+    animation: logo-write 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.15s + var(--word) * 0.17s) backwards;
+  }
+  .logo[data-waiting] rect {
+    animation-play-state: paused;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  /* The first one stays in the list, or it would play again when the pointer leaves. */
+  a:hover > .logo rect {
+    animation-name: logo-write, logo-write-again;
+    animation-delay: calc(0.15s + var(--word) * 0.17s), calc(var(--word) * 0.17s);
+  }
+}
+@keyframes logo-write {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes logo-write-again {
+  from {
+    transform: scaleX(0);
+  }
+}

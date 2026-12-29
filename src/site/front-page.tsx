@@ -7,7 +7,7 @@ import { installCommand, site } from "@/docs/site"
 import { BreakIt } from "@/site/break-it"
 import { ChangeIt } from "@/site/change-it"
 import { KeepIt } from "@/site/keep-it"
-import { Logo } from "@/site/logo"
+import { Logo, LogoInView } from "@/site/logo"
 import { ThemeButton } from "@/site/theme"
 import { useCalm, useSmall } from "@/site/use-screen"
 import { World } from "@/site/world"
@@ -93,6 +93,7 @@ export function FrontPage() {
         <KeepIt />
       </main>
       <footer className={`${wide} pb-8`}>
+        <LogoInView className="mb-10 size-16 sm:size-20" />
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t pt-6 text-sm text-muted-foreground">
           <p className="mr-auto">All people, companies and numbers in the examples are made up.</p>
           <a href="/license.txt" className={`rounded-sm hover:text-foreground ${focus}`}>

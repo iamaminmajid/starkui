@@ -27,7 +27,8 @@ The main `README.md` stays short. It names the groups, not every component.
 - **Pictures on the wall:** `npm run pictures` takes new ones in light and dark for every component whose code, example or theme changed. It needs Google Chrome. `npm run pictures -- --all` takes them all.
 - **Demo:** `src/demo`. A link such as `/demo/#agent-vote` opens one component there.
 - **Titles and descriptions:** `src/site/site.json` for the guides, `registry.json` for the components. `scripts/docs-plugin.mjs` puts them into every page, together with the icons, the share image, `sitemap.xml` and `robots.txt`.
-- **Share image:** `public/share.png`, a picture of `src/site/share-image.html` at 1200 × 630. Open that page with `npm run dev` and take a new one if the look changes.
+- **Logo:** the shapes are in `src/site/logo.json`, and `logo.tsx` draws them. After a change, run `npm run logo` for the icons in `public`, the share image and the moving logo in the main `README.md`, then `npm run readme-picture`. `404.html` has its own copy of the shapes. It needs Google Chrome.
+- **Share image:** `public/share.png`, a picture of `src/site/share-image.html` at 1200 × 630. `npm run logo` takes a new one.
 - **README picture:** `npm run readme-picture` takes `docs/readme-light.png` and `docs/readme-dark.png` from `src/site/readme-picture.tsx`. GitHub shows the one that fits the reader's theme. It needs Google Chrome.
 - **Visitor count:** `src/site/analytics.ts` starts Vercel Web Analytics on the front page, the documentation and the demo, only at the public address. Never use it in `registry`.
 - **Install count:** `middleware.js` counts on Vercel which components people add, and `npm run installs` shows the numbers. Setup is in [going live](going-live.md).

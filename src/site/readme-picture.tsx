@@ -8,6 +8,7 @@ import { ApprovalBar } from "@/registry/default/components/approval-bar"
 import { FleetOverview } from "@/registry/default/components/fleet-overview"
 import { LiveLanes } from "@/registry/default/components/live-lanes"
 import { site } from "@/docs/site"
+import { Logo } from "@/site/logo"
 import "../index.css"
 
 document.documentElement.classList.toggle("dark", new URLSearchParams(location.search).get("theme") === "dark")
@@ -34,7 +35,10 @@ function Cell({ size = 1, raised, className, children }: { size?: number; raised
 createRoot(document.getElementById("root")!).render(
   <div className="flex h-160 w-7xl overflow-hidden rounded-[1.75rem] border bg-card">
     <div className="flex w-[31rem] shrink-0 flex-col justify-between border-r p-14">
-      <h1 className="-mt-4 -ml-1.5 text-[6.5rem]/[1.1] font-semibold tracking-[-0.055em]">{site.name}</h1>
+      <div>
+        <Logo className="size-24" />
+        <h1 className="mt-7 -ml-1.5 text-[6.5rem]/[1.1] font-semibold tracking-[-0.055em]">{site.name}</h1>
+      </div>
       <p className="text-[2.375rem]/[1.18] font-medium tracking-[-0.035em] text-muted-foreground">
         React components <br /> for AI products.
       </p>

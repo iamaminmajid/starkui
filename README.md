@@ -1,4 +1,10 @@
-# StarkUI
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/iamaminmajid/starkui/main/docs/logo-dark.svg">
+    <img alt="" width="32" height="32" align="top" src="https://raw.githubusercontent.com/iamaminmajid/starkui/main/docs/logo-light.svg">
+  </picture>
+  StarkUI
+</h1>
 
 Free React components for AI products, from the prompt box to teams of agents. Built on shadcn and Tailwind CSS v4.
 

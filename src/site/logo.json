@@ -1,0 +1,10 @@
+{
+  "size": 32,
+  "round": 4,
+  "words": [
+    { "x": 8, "y": 2, "width": 22, "height": 8 },
+    { "x": 2, "y": 12, "width": 12, "height": 8 },
+    { "x": 16, "y": 12, "width": 14, "height": 8 },
+    { "x": 2, "y": 22, "width": 20, "height": 8 }
+  ]
+}
