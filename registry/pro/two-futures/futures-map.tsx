@@ -2,99 +2,72 @@
 
 import * as React from "react"
 
+import type { FuturesLayout, Side, Spot } from "@/registry/pro/two-futures/futures-layout"
 import type { Column, FutureStep } from "@/registry/pro/two-futures/two-futures-lib"
 import { useSprings } from "@/registry/pro/two-futures/use-springs"
 import { cn } from "@/lib/utils"
 
-export type Side = "left" | "right"
-type Point = { x: number; y: number }
-
 /** How far a step has to be pulled before it comes loose. */
 const loose = 46
 
-const curve = (points: Point[]) =>
+/** `late` lets the last piece stay level for longer, so it doesn't cut through the label of the last step. */
+const curve = (points: Spot[], late = 0.5) =>
   points
     .map(({ x, y }, index) => {
       const before = points[index - 1]
       if (!before) return `M${x} ${y}`
-      const middle = (before.x + x) / 2
+      const middle = before.x + (x - before.x) * (index === points.length - 1 ? late : 0.5)
       return `C${middle} ${before.y} ${middle} ${y} ${x} ${y}`
     })
     .join("")
 
-function useWidth(ref: React.RefObject<HTMLElement | null>) {
-  const [width, setWidth] = React.useState(960)
-  React.useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const read = () => element.clientWidth > 0 && setWidth(element.clientWidth)
-    read()
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(read)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [ref])
-  return width
-}
-
 export type FuturesMapProps = {
+  layout: FuturesLayout
   columns: Column[]
   /** False while there is only one future to show. */
   forked: boolean
   names: { left: string; right: string }
-  /** How different the results are, from 0 to 1. Null while there is nothing to compare. */
-  resultDistance: number | null
   /** How far each future got, counted in columns. */
   heads: { left: number; right: number }
   moving: boolean
-  /** The columns the stage below shows. The number of columns stands for the result. */
+  /** The columns that are open, or -1. The number of columns stands for the result. */
   shown: { left: number; right: number }
+  /** Thin lines from a step to its card. */
+  links: { side: Side; column: number; to: Spot }[]
   /** Ids of the steps that lead to the chosen difference. */
   path: string[] | null
   /** The new future is only being written. */
   draft: boolean
   /** Unchanged reruns, drawn as loose threads of the future they started from. */
   threads: { side: Side; from: number; done: number; wanted: number; running: boolean } | null
-  onSelect: (column: number) => void
+  onSelect: (column: number, side: Side) => void
   /** Whose steps can be pulled out. */
   pullable: { left: boolean; right: boolean }
   onPull: (side: Side, step: FutureStep) => void
 }
 
 /** Two futures as two strings. The further they are apart, the more that step differs. */
-export function FuturesMap({ columns, forked, names, resultDistance, heads, moving, shown, path, draft, threads, pullable, onSelect, onPull }: FuturesMapProps) {
+export function FuturesMap({ layout, columns, forked, names, heads, moving, shown, links, path, draft, threads, pullable, onSelect, onPull }: FuturesMapProps) {
   const scroller = React.useRef<HTMLDivElement>(null)
   const clip = React.useId()
-  const width = useWidth(scroller)
   const [pull, setPull] = React.useState<{ side: Side; column: number; by: number } | null>(null)
   const start = React.useRef<{ y: number; moved: boolean } | null>(null)
 
   const count = columns.length + 1
-  const step = Math.max(34, width / count)
-  const compact = step < 84
-  const height = compact ? 172 : 280
-  const middle = height / 2
-  const x = (column: number) => (column + 0.5) * step
-
-  let held = 0.5
-  const half = [...columns.map((column) => ({ shared: column.shared, distance: column.distance })), { shared: !forked, distance: resultDistance }].map(({ shared, distance }) => {
-    if (shared || !forked) return 0
-    held = draft ? 1 : (distance ?? held)
-    return compact ? 11 + held * 52 : 13 + held * 66
-  })
-
+  const { wide, width, height, middle, step, labels, reach, x } = layout
+  const kind = wide ? "wide" : "narrow"
   const targets = new Map<string, number>()
-  half.forEach((by, column) => {
+  for (let column = 0; column < count; column++) {
+    const together = column < columns.length && (!forked || columns[column]!.shared)
     for (const side of ["left", "right"] as const) {
-      const base = middle + (side === "left" ? -by : by)
-      const near = pull && (pull.side === side || by === 0) ? pull.by * Math.exp(-((column - pull.column) ** 2) / 1.1) : 0
-      targets.set(`${compact}${side}${column}`, base + near)
+      const near = pull && column < columns.length && (pull.side === side || together) ? pull.by * Math.exp(-((column - pull.column) ** 2) / 1.1) : 0
+      targets.set(`${kind}${side}${column}`, layout.y(side, column) + near)
     }
-  })
+  }
   const spring = useSprings(targets, () => middle, pull !== null)
-  const y = (side: Side, column: number) => spring(`${compact}${side}${column}`)
-  const line = (side: Side, move = (point: Point, _column: number) => point) =>
-    curve([{ x: 0, y: middle }, ...Array.from({ length: count }, (_, column) => move({ x: x(column), y: y(side, column) }, column))])
+  const y = (side: Side, column: number) => spring(`${kind}${side}${column}`)
+  const line = (side: Side, move = (point: Spot, _column: number) => point) =>
+    curve([{ x: 0, y: middle }, ...Array.from({ length: count }, (_, column) => move({ x: x(column), y: y(side, column) }, column))], wide ? 0.72 : 0.5)
 
   const sides: Side[] = forked ? ["left", "right"] : ["left"]
   const ready = pull !== null && Math.abs(pull.by) >= loose
@@ -103,8 +76,8 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
   // On a phone the map can be wider than the screen, so it follows what is happening.
   React.useEffect(() => {
     const element = scroller.current
-    if (element && moving && element.scrollWidth > element.clientWidth) element.scrollLeft = (farthest + 0.5) * step - element.clientWidth / 2
-  }, [moving, farthest, step])
+    if (element && moving && element.scrollWidth > element.clientWidth) element.scrollLeft = x(farthest) - element.clientWidth / 2
+  }, [moving, farthest, x])
 
   const node = (side: Side, column: number) => {
     const entry = columns[column]!
@@ -125,6 +98,7 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
         key={`${side}${entry.id}`}
         type="button"
         aria-pressed={chosen}
+        title={labels ? undefined : own.label}
         aria-label={`${own.label}, step ${column + 1}${entry.shared || !forked ? "" : `, ${names[side]}`}${state}${own.unchecked ? ", not checked" : ""}${!entry.shared && forked && entry.left && entry.right && entry.distance === 0 ? ", same in both" : ""}`}
         data-pullable={can || undefined}
         className={cn(
@@ -143,7 +117,7 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
           const by = event.clientY - start.current.y
           if (!start.current.moved && Math.abs(by) < 5) return
           start.current.moved = true
-          const room = middle - 14
+          const room = wide ? reach + 30 : middle - 14
           setPull({ side, column, by: Math.sign(by) * room * (1 - Math.exp(-Math.abs(by) / room)) })
         }}
         onPointerUp={() => {
@@ -158,7 +132,7 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
           setPull(null)
         }}
         onClick={() => {
-          if (!start.current?.moved) onSelect(column)
+          if (!start.current?.moved) onSelect(column, side)
         }}
       >
         <span
@@ -177,14 +151,14 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
             pulled && "scale-190"
           )}
         />
-        {!compact && (
+        {(labels || chosen || pulled) && (
           <span
             className={cn(
               "pointer-events-none absolute text-center text-xs/4 transition-colors",
               above ? "bottom-full mb-0.5" : "top-full mt-0.5",
               chosen || lit ? "font-medium text-foreground" : reached ? "text-muted-foreground" : "text-muted-foreground/50"
             )}
-            style={{ width: step - 10 }}
+            style={{ width: Math.max(84, Math.min(96, step - 10)) }}
           >
             <span className="line-clamp-2">{own.label}</span>
             {own.status === "held" && reached && <span className="block text-foreground">Held back</span>}
@@ -194,7 +168,9 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
     )
   }
 
+  /** On a wide screen the lines end in the results themselves. */
   const result = (side: Side) => {
+    if (wide) return <span key={`${side}port`} aria-hidden className={cn("absolute top-0 left-0 size-2 rounded-full ring-2 ring-background", side === "right" && !forked && "hidden", heads[side] < columns.length || (draft && side === "right") ? "bg-border" : side === "left" && forked ? "bg-muted-foreground" : "bg-foreground")} style={{ transform: `translate(${x(columns.length) - 4}px, ${y(side, columns.length) - 4}px)` }} />
     if (side === "right" && !forked) return null
     const reached = heads[side] >= columns.length
     const chosen = shown[side] === columns.length
@@ -204,7 +180,7 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
         type="button"
         aria-pressed={chosen}
         aria-label={forked ? `Result, ${names[side]}` : "Result"}
-        onClick={() => onSelect(columns.length)}
+        onClick={() => onSelect(columns.length, side)}
         className="group absolute top-0 left-0 grid cursor-pointer place-items-center outline-none"
         style={{ width: Math.min(step, 44), height: 36, transform: `translate(${x(columns.length) - Math.min(step, 44) / 2}px, ${y(side, columns.length) - 18}px)` }}
       >
@@ -216,9 +192,6 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
             chosen && "shadow-[0_0_0_3px_var(--background),0_0_0_4.5px_var(--foreground)]"
           )}
         />
-        {!compact && (
-          <span className={cn("absolute text-xs/4", side === "left" && forked ? "bottom-full mb-0.5" : "top-full mt-0.5", chosen ? "font-medium" : "text-muted-foreground")}>Result</span>
-        )}
       </button>
     )
   }
@@ -226,13 +199,13 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
   const lastShared = columns.filter((column) => column.shared).length - 1
 
   return (
-    <div ref={scroller} data-slot="futures-map" className="relative overflow-x-auto overflow-y-hidden [scrollbar-width:thin]">
-      <div className="relative" style={{ width: step * count, height }}>
-        <svg aria-hidden width={step * count} height={height} className="fill-none" style={{ position: "absolute", inset: 0 }}>
+    <div ref={scroller} data-slot="futures-map" className={cn("relative", !wide && "overflow-x-auto overflow-y-hidden [scrollbar-width:none]")}>
+      <div className="relative" style={{ width, height }}>
+        <svg aria-hidden width={width} height={height} className="fill-none" style={{ position: "absolute", inset: 0 }}>
           <defs>
             {sides.map((side) => (
               <clipPath key={side} id={`${clip}${side}`}>
-                <rect x="0" y="-50" width={x(heads[side])} height={height + 100} />
+                <rect x="0" y="-50" width={Math.max(0, x(heads[side]))} height={height + 100} />
               </clipPath>
             ))}
           </defs>
@@ -272,6 +245,9 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
           {forked && lastShared >= 0 && (
             <path d={curve([{ x: 0, y: middle }, ...Array.from({ length: lastShared + 1 }, (_, column) => ({ x: x(column), y: y("left", column) }))])} strokeWidth="2.5" strokeLinecap="round" className="stroke-foreground" />
           )}
+          {links.map(({ side, column, to }) => (
+            <path key={`${side}${column}`} d={`M${x(column)} ${y(side, column)}L${to.x} ${to.y}`} className="stroke-foreground/50" />
+          ))}
           {moving &&
             sides.map((side) => {
               const at = heads[side]
@@ -296,7 +272,7 @@ export function FuturesMap({ columns, forked, names, resultDistance, heads, movi
             aria-hidden
             className="pointer-events-none absolute top-0 left-0 z-20 w-max rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground"
             style={{
-              transform: `translate(${Math.min(Math.max(x(pull.column) + 16, 4), step * count - 140)}px, ${y(pull.side, pull.column) - 13}px)`,
+              transform: `translate(${Math.min(Math.max(x(pull.column) + 16, 4), width - 140)}px, ${y(pull.side, pull.column) - 13}px)`,
               opacity: ready ? 1 : 0.6,
             }}
           >

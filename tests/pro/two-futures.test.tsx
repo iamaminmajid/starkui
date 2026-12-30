@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import TwoFuturesDemo from "@/pro/two-futures/demo"
 import { firstRun, fixedRandom, reorderAgent } from "@/pro/two-futures/reorder-agent"
+import { END, layoutFutures, placeBeside } from "@/registry/pro/two-futures/futures-layout"
 import { TwoFutures } from "@/registry/pro/two-futures/two-futures"
 import {
   compareResults,
@@ -128,24 +129,27 @@ test("plays on from a changed step and marks what became different", async () =>
   change("blue")
   await flush(100)
   expect(rerun.asked).toEqual(["change from pick after 1"])
-  expect(screen.getByText("2 differences in the result")).toBeTruthy()
-  expect(screen.getByText(/Not checked if your change caused this/)).toBeTruthy()
+  expect(button("2 differences, show the next")).toBeTruthy()
+  fireEvent.click(button(/1 not checked/))
+  expect(screen.getByText(/What caused the 2 differences/)).toBeTruthy()
   expect(button(/^Write, step 4, Color: blue, held back/)).toBeTruthy()
   expect(onFuturesChange.mock.lastCall![0]).toHaveLength(2)
 
   fireEvent.click(button("Rerun 3 times unchanged"))
   await flush(100)
   expect(rerun.asked.filter((ask) => ask.startsWith("control"))).toHaveLength(3)
-  expect(button("Likely your change 1")).toBeTruthy()
-  expect(button("Changes by itself 1")).toBeTruthy()
+  expect(button("Likely your change: 1, show the next")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: /not checked$/ })).toBeNull()
 
-  fireEvent.click(button(/Go through them/))
+  fireEvent.click(button("Likely your change: 1, show the next"))
   const detail = screen.getByRole("group", { name: "The chosen difference" })
   expect(within(detail).getByText(/stayed the same in all 3 unchanged reruns/)).toBeTruthy()
-  expect(within(detail).getByRole("button", { name: "Pick" })).toBeTruthy()
-  fireEvent.click(button("Next difference"))
+  expect(within(detail).queryByText(/No recorded path/)).toBeNull()
+  // The same difference is marked at the end of both lines.
+  expect(screen.getAllByRole("button", { name: "Color: red became blue", pressed: true })).toHaveLength(2)
+  fireEvent.click(button("Changes by itself: 1, show the next"))
   expect(screen.getByText(/came out differently in 3 of 3 unchanged reruns/)).toBeTruthy()
-  expect(screen.getByText(/did not record how your change could have led here/)).toBeTruthy()
+  expect(screen.getByText(/No recorded path from your change/)).toBeTruthy()
 })
 
 test("pulling a step far enough opens it, a little pull does not", () => {
@@ -182,17 +186,17 @@ test("says why a future broke off, and can play it again", async () => {
   broken = false
   fireEvent.click(button("Play it again"))
   await flush(100)
-  expect(screen.getByText("2 differences in the result")).toBeTruthy()
+  expect(button("2 differences, show the next")).toBeTruthy()
 })
 
 test("a run that failed can still be changed, and shows the only result there is", async () => {
   const failed: Future = { ...run, status: "failed", result: undefined, steps: steps.slice(0, 2) }
   render(<TwoFutures title="Paint" run={failed} rerun={painter()} />)
-  expect(screen.getByText("This run has no result.")).toBeTruthy()
+  expect(screen.getByText("No result")).toBeTruthy()
   change("blue")
   await flush(100)
-  expect(screen.getByText("Nothing to compare")).toBeTruthy()
-  expect(screen.getByText("Result of Color: blue")).toBeTruthy()
+  expect(within(screen.getByRole("group", { name: "Result of Original" })).getByText("No result")).toBeTruthy()
+  expect(within(screen.getByRole("group", { name: "Result of Color: blue" })).getByText("blue")).toBeTruthy()
 })
 
 test("stops an agent that ignores the signal, also when the screen closes", async () => {
@@ -207,7 +211,7 @@ test("stops an agent that ignores the signal, also when the screen closes", asyn
   await flush(100)
   fireEvent.click(button("Stop"))
   await flush(100)
-  expect(screen.getByText("You stopped this future")).toBeTruthy()
+  expect(screen.getByText("You stopped it")).toBeTruthy()
   fireEvent.click(button("Play it again"))
   await flush(100)
   unmount()
@@ -223,8 +227,9 @@ test("comparing two branches doesn't credit one change", async () => {
   await flush(100)
   const blue = screen.getByRole("option", { name: "Color: blue" }) as HTMLOptionElement
   fireEvent.change(screen.getByLabelText("Compare with"), { target: { value: blue.value } })
+  fireEvent.click(button(/not checked/))
   expect(screen.getByText(/More than one change lies between these futures/)).toBeTruthy()
-  expect(screen.queryByRole("button", { name: /unchanged/ })).toBeNull()
+  expect(screen.queryByRole("button", { name: /^Rerun/ })).toBeNull()
 })
 
 test("keeps a future only after the countdown", async () => {
@@ -232,16 +237,65 @@ test("keeps a future only after the countdown", async () => {
   render(<TwoFutures title="Paint" run={run} rerun={painter()} onKeep={onKeep} />)
   change("blue")
   await flush(100)
-  expect(screen.getByText("These held steps then happen for real: Write.")).toBeTruthy()
   fireEvent.click(button("Use it"))
+  expect(screen.getByText("Then happens for real: Write")).toBeTruthy()
+  expect(onKeep).not.toHaveBeenCalled()
+  fireEvent.click(within(screen.getByRole("group", { name: "Use the new future" })).getByRole("button", { name: "Use it" }))
   expect(onKeep).not.toHaveBeenCalled()
   await flush(6500)
   expect(onKeep).toHaveBeenCalledWith(expect.objectContaining({ name: "Color: blue", status: "done" }))
+  expect(screen.getByText("In use")).toBeTruthy()
+})
+
+test("the ends show only what differs, and the rest is one click away", async () => {
+  const same: ResultPart = { id: "same", label: "Shop", type: "value", value: "Main Street" }
+  const start: Future = { ...run, result: [...run.result!, same] }
+  const rerun: Rerun = async function* ({ step }) {
+    yield { type: "step", step: { ...step, status: "done" } }
+    yield { type: "result", result: [...resultOf("blue", 10), same] }
+  }
+  render(<TwoFutures title="Paint" run={start} rerun={rerun} />)
+  expect(screen.getByText("Main Street")).toBeTruthy()
+  change("blue")
+  await flush(100)
+  expect(screen.queryByText("Main Street")).toBeNull()
+  fireEvent.click(button("See all"))
+  expect(within(screen.getByRole("dialog")).getAllByText("Main Street")).toHaveLength(2)
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })
+  expect(screen.queryByRole("dialog")).toBeNull()
+})
+
+test("results never overlap or leave the screen, and lines end at them", () => {
+  for (const height of [560, 780, 1100]) {
+    for (const ends of [{ left: 120, right: 900 }, { left: 320, right: 90 }]) {
+      const { end, y, x } = layoutFutures({ width: 1280, height, apart: [null, 0.5, 1], forked: true, resultApart: 1, ends })
+      const [a, b] = [Math.min(ends.left, end.limit), Math.min(ends.right, end.limit)]
+      expect(end.left - a / 2).toBeGreaterThanOrEqual(END.top - 0.01)
+      expect(end.right - b / 2 - (end.left + a / 2)).toBeCloseTo(END.gap)
+      expect(end.right + b / 2).toBeLessThanOrEqual(height - END.bottom + 0.01)
+      expect([x(3), y("left", 3), y("right", 3)]).toEqual([end.x, end.left, end.right])
+      expect(x(2.5)).toBeGreaterThan(x(2))
+      expect(y("right", 2) - y("left", 2)).toBeGreaterThan(y("right", 1) - y("left", 1))
+    }
+  }
+})
+
+test("a card never covers its own step", () => {
+  const area = { left: 12, top: 56, right: 900, bottom: 600 }
+  for (const x of [20, 450, 890]) {
+    for (const y of [120, 300, 580]) {
+      for (const outward of ["up", "down"] as const) {
+        const spot = placeBeside({ x, y }, outward, { width: 272, height: 200 }, area)
+        expect(x > spot.x && x < spot.x + 272 && y > spot.y && y < spot.y + 200).toBe(false)
+        expect(spot.x >= area.left && spot.x + 272 <= area.right && spot.y >= area.top && spot.y + 200 <= area.bottom).toBe(true)
+      }
+    }
+  }
 })
 
 test("the demo opens with a finished future and replays it", async () => {
   render(<TwoFuturesDemo />)
-  expect(screen.getByText(/differences in the result/)).toBeTruthy()
+  expect(button(/differences, show the next/)).toBeTruthy()
   fireEvent.click(button("Play both futures"))
   await flush(2000)
   expect(button("Pause")).toBeTruthy()
