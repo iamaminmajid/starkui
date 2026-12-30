@@ -1,14 +1,17 @@
 "use client"
 
 import * as React from "react"
+import { Check } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { placeCard, type Spot } from "./cell-card"
 import { addressOf, columnName, cornersOf, isError, isFormula, placeOf, type Place } from "./formula"
 import { showCell, type Ripple, type SheetCells } from "./ripple"
 
 export const rowHeight = 32
 const headHeight = 28
-const headWidth = 40
+export const headWidth = 40
+const cardWidth = 232
 
 export type Selection = { from: Place; to: Place }
 export type Preview = {
@@ -100,6 +103,8 @@ function Threads({ preview, trail, layout, height }: { preview: Preview; trail: 
 type CellProps = {
   id: string
   address: string
+  /** What a person would call the cell. Only needed with `pick`. */
+  name?: string
   text: string
   was: string | null
   look: "plain" | "front" | "changed" | "edited"
@@ -113,9 +118,11 @@ type CellProps = {
   flagged: boolean
   selected: boolean
   column: number
+  /** One of the agent's edits: in, or left out by the person. */
+  pick: "in" | "out" | null
 }
 
-const Cell = React.memo(function Cell({ id, address, text, was, look, align, width, room, frozen, strong, doubt, flagged, selected, column }: CellProps) {
+const Cell = React.memo(function Cell({ id, address, name, text, was, look, align, width, room, frozen, strong, doubt, flagged, selected, column, pick }: CellProps) {
   const front = look === "front"
   return (
     <div
@@ -135,9 +142,26 @@ const Cell = React.memo(function Cell({ id, address, text, was, look, align, wid
           "absolute inset-0 transition-[background-color,box-shadow] motion-reduce:transition-none",
           front ? "bg-foreground duration-75" : "duration-250",
           look === "changed" && "bg-foreground/6",
-          look === "edited" && "bg-foreground/6 inset-ring-[1.5px] inset-ring-foreground"
+          look === "edited" && "bg-foreground/6 inset-ring-[1.5px] inset-ring-foreground",
+          pick === "out" && "border border-dashed border-foreground/50"
         )}
       />
+      {pick && !front && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={pick === "in"}
+          aria-label={`Include ${name}`}
+          // The sheet is one stop for the keyboard. Space does the same there.
+          tabIndex={-1}
+          data-pick={address}
+          className="group absolute inset-y-0 left-0 z-3 grid w-7 cursor-pointer place-items-center"
+        >
+          <span className={cn("grid size-3.5 place-items-center rounded-[4px] border transition-colors", pick === "in" ? "border-transparent bg-foreground text-background group-hover:bg-foreground/75" : "border-foreground/40 bg-card group-hover:border-foreground")}>
+            {pick === "in" && <Check aria-hidden className="size-2.5 stroke-[3.5]" />}
+          </span>
+        </button>
+      )}
       {doubt && <span aria-hidden className="absolute top-0 right-0 z-1 border-t-8 border-l-8 border-t-attention border-l-transparent" />}
       {text !== "" && (
         <span
@@ -145,6 +169,7 @@ const Cell = React.memo(function Cell({ id, address, text, was, look, align, wid
           className={cn(
             "absolute inset-y-0 left-0 z-1 flex flex-col justify-center px-2.5 leading-3.75 whitespace-nowrap",
             align === "right" ? "items-end" : align === "center" ? "items-center" : "items-start",
+            pick && "pl-7",
             room > width && "z-2",
             strong && "font-semibold",
             front ? "text-background" : flagged ? "font-medium text-attention" : ""
@@ -182,6 +207,14 @@ export type GridProps = {
   /** What the agent looks at right now, such as "B8:G11". */
   reading: string | null
   trail: ReadonlySet<string> | null
+  /** The agent's edits, and whether each one is in. */
+  picks: ReadonlyMap<string, boolean>
+  nameOf: (address: string) => string
+  onToggle: (address: string) => void
+  /** Floats beside the selected cell, where it covers the fewest numbers. */
+  card: React.ReactNode
+  /** How much of the bottom is behind a floating bar, in pixels. The last rows can be scrolled above it. */
+  covered: number
   editor: { text: string; onChange: (text: string) => void; onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void; onBlur: () => void; ref: React.Ref<HTMLInputElement> } | null
   gridRef: React.RefObject<HTMLDivElement | null>
   onPress: (place: Place, event: React.PointerEvent) => void
@@ -189,7 +222,7 @@ export type GridProps = {
   onOpen: () => void
 } & Pick<React.ComponentProps<"div">, "onKeyDown" | "onMouseDown" | "onCopy" | "onCut" | "onPaste">
 
-export function SheetGrid({ id, label, cells, values, preview, columns, rows, widths, defaultWidth, freeze, selection, reads, reading, trail, editor, gridRef, onPress, onDrag, onOpen, ...events }: GridProps) {
+export function SheetGrid({ id, label, cells, values, preview, columns, rows, widths, defaultWidth, freeze, selection, reads, reading, trail, picks, nameOf, onToggle, card, covered, editor, gridRef, onPress, onDrag, onOpen, ...events }: GridProps) {
   const layout = useLayout(columns, widths, defaultWidth)
   const height = headHeight + rows * rowHeight
   const dragging = React.useRef(false)
@@ -208,11 +241,12 @@ export function SheetGrid({ id, label, cells, values, preview, columns, rows, wi
         if (box.left + box.width > left + view.clientWidth) left = box.left + box.width - view.clientWidth + 8
         if (box.left < left + frozenWidth) left = box.left - frozenWidth
       }
-      if (box.top + box.height > up + view.clientHeight) up = box.top + box.height - view.clientHeight + 8
+      const seen = view.clientHeight - covered
+      if (box.top + box.height > up + seen) up = box.top + box.height - seen + 8
       if (box.top < up + headHeight) up = box.top - headHeight
       if (left !== view.scrollLeft || up !== view.scrollTop) view.scrollTo?.({ left, top: up, behavior: smooth ? "smooth" : "auto" })
     },
-    [gridRef, layout, freeze, frozenWidth]
+    [gridRef, layout, freeze, frozenWidth, covered]
   )
   const moving = selection.to
   React.useEffect(() => bring(moving), [bring, moving])
@@ -228,6 +262,25 @@ export function SheetGrid({ id, label, cells, values, preview, columns, rows, wi
     const first = places[0]!
     bring(first, first, !calm)
   }, [front, level, bring])
+
+  // Measured before the browser paints, so the card never shows up in the wrong place first.
+  const cardBox = React.useRef<HTMLDivElement>(null)
+  const [spot, setSpot] = React.useState<Spot | null>(null)
+  const open = Boolean(card)
+  React.useLayoutEffect(() => {
+    const view = gridRef.current
+    if (!open || !view || !cardBox.current) return
+    const seen = { left: view.scrollLeft + frozenWidth + 8, top: view.scrollTop + headHeight + 8, width: view.clientWidth - frozenWidth - 16, height: view.clientHeight - headHeight - covered - 16 }
+    const changed = preview?.ripple.level
+    const full = [...new Set([...Object.keys(cells), ...(changed?.keys() ?? [])])].flatMap((address) => {
+      const place = placeOf(address)
+      return place && address !== active ? [{ box: layout.box(place, place), weight: changed?.has(address) ? 2 : 1 }] : []
+    })
+    const next = placeCard(layout.box(selection.from, selection.from), { width: cardWidth, height: cardBox.current.offsetHeight }, seen, full)
+    setSpot((now) => (now && now.left === next.left && now.top === next.top && String(now.line) === String(next.line) ? now : next))
+    // Only when it opens or its cell changes. While people scroll, it stays with its cell.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, active, layout])
 
   const eye = reading ? cornersOf(reading) : null
   const shown = preview ? preview.ripple.after : cells
@@ -249,7 +302,9 @@ export function SheetGrid({ id, label, cells, values, preview, columns, rows, wi
       tabIndex={0}
       data-slot="living-sheet-grid"
       onPointerDown={(event) => {
-        const address = (event.target as Element).closest<HTMLElement>("[data-cell]")?.dataset.cell
+        const target = event.target as Element
+        if (target.closest("[data-pick], [data-slot=living-sheet-card]")) return
+        const address = target.closest<HTMLElement>("[data-cell]")?.dataset.cell
         if (!address || event.button !== 0) return
         dragging.current = event.pointerType === "mouse"
         onPress(placeOf(address)!, event)
@@ -260,11 +315,15 @@ export function SheetGrid({ id, label, cells, values, preview, columns, rows, wi
         if (place) onDrag(place)
       }}
       onPointerUp={() => void (dragging.current = false)}
-      onDoubleClick={(event) => (event.target as Element).closest("[data-cell]") && onOpen()}
+      onClick={(event) => {
+        const pick = (event.target as Element).closest<HTMLElement>("[data-pick]")?.dataset.pick
+        if (pick) onToggle(pick)
+      }}
+      onDoubleClick={(event) => !(event.target as Element).closest("[data-pick]") && (event.target as Element).closest("[data-cell]") && onOpen()}
       className="relative min-h-0 flex-1 overflow-auto overscroll-contain bg-card text-[0.8125rem] outline-none select-none focus-visible:inset-ring focus-visible:inset-ring-foreground/30"
       {...events}
     >
-      <div className="relative" style={{ width: layout.total, height }}>
+      <div className="relative" style={{ width: layout.total, height: height + covered }}>
         <div role="row" aria-rowindex={1} className="sticky top-0 z-30 flex bg-muted text-xs text-muted-foreground" style={{ height: headHeight }}>
           <div className="sticky left-0 z-1 shrink-0 border-r border-b bg-muted" style={{ width: headWidth }} />
           {layout.width.map((width, column) => (
@@ -306,6 +365,8 @@ export function SheetGrid({ id, label, cells, values, preview, columns, rows, wi
                     id={`${id}-${address}`}
                     address={address}
                     column={column}
+                    pick={picks.has(address) ? (picks.get(address) ? "in" : "out") : null}
+                    name={picks.has(address) ? nameOf(address) : undefined}
                     text={text}
                     was={changed ? before : null}
                     look={!changed ? "plain" : level === preview!.front ? "front" : preview!.ripple.edited.includes(address) ? "edited" : "changed"}
@@ -347,6 +408,28 @@ export function SheetGrid({ id, label, cells, values, preview, columns, rows, wi
           <span aria-hidden className="pointer-events-none absolute left-0 z-22 w-full" style={{ top: layout.box(top, end).top }}>
             <span className="sticky block border-2 border-foreground bg-foreground/4" style={{ left: layout.left[top.column], width: layout.box(top, end).width, height: layout.box(top, end).height }} />
           </span>
+        )}
+
+        {card && (
+          <>
+            {spot && spot.line[2] + spot.line[3] > 0 && (
+              <svg aria-hidden width={layout.total} height={height + covered} fill="none" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} className="z-23 stroke-foreground">
+                <path d={`M${spot.line[0]} ${spot.line[1]}L${spot.line[2]} ${spot.line[3]}`} />
+                <circle cx={spot.line[0]} cy={spot.line[1]} r={2.5} className="fill-foreground stroke-none" />
+              </svg>
+            )}
+            <div
+              ref={cardBox}
+              // A key press in the card is not for the sheet, except Escape.
+              onKeyDown={(event) => event.key !== "Escape" && event.stopPropagation()}
+              onCopy={(event) => event.stopPropagation()}
+              onDoubleClick={(event) => event.stopPropagation()}
+              className="absolute z-24"
+              style={{ width: cardWidth, left: spot?.left ?? 0, top: spot?.top ?? 0 }}
+            >
+              {card}
+            </div>
+          </>
         )}
 
         {editor && (

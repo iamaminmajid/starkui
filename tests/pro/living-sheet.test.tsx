@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { calculateFormula, columnName, isError, moveFormula, placeOf, readFormula, readInput, type SheetValue } from "@/registry/pro/living-sheet/formula"
+import { placeCard } from "@/registry/pro/living-sheet/cell-card"
 import { LivingSheet, type SheetAnswer, type SheetRequest } from "@/registry/pro/living-sheet/living-sheet"
 import { calculate, doubtsBehind, findings, nameOf, pathTo, readProposal, sheetAsText, showValue, trace, type SheetCells, type SheetProposal } from "@/registry/pro/living-sheet/ripple"
 import { demoAgent, ideas, readOrder } from "@/pro/living-sheet/agent"
@@ -319,7 +320,7 @@ describe("the component", () => {
     await ask()
     expect(at("B5").textContent).toContain("23")
     expect(at("B5").textContent).toContain("was 10")
-    expect(container.querySelector('[data-slot="living-sheet-figure"]')!.textContent).toContain("1 number not checked")
+    expect(within(container.querySelector<HTMLElement>('[data-slot="living-sheet-figure"]')!).getByLabelText("1 number not checked")).toBeTruthy()
     expect(saved).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole("button", { name: "Discard" }))
     expect(at("B5").textContent).toBe("10")
@@ -327,18 +328,24 @@ describe("the component", () => {
   })
 
   test("applies only what is ticked, with the person's own numbers, and takes it all back", async () => {
-    const { ask, saved, at } = open()
+    const { ask, saved, at, press } = open()
     await ask()
-    const field = screen.getByLabelText("New value for Price")
+    press("B1")
+    expect(screen.getByText("Closer to the others.")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Change" }))
+    const field = screen.getByLabelText("Edit B1")
     fireEvent.change(field, { target: { value: "8" } })
-    fireEvent.blur(field)
-    expect(screen.getByText("You typed this.")).toBeTruthy()
+    fireEvent.keyDown(field, { key: "Enter" })
+    press("B1")
+    expect(screen.getByText("Yours")).toBeTruthy()
     fireEvent.click(screen.getByLabelText("Include Sold"))
     expect(at("B3").textContent).toContain("40")
     fireEvent.click(screen.getByRole("button", { name: "Apply 1 edit" }))
     expect(saved).toHaveBeenCalledTimes(1)
     expect([last(saved).B1, last(saved).B2]).toEqual([{ input: "8" }, { input: "5" }])
-    fireEvent.click(screen.getByRole("button", { name: "Undo all of it" }))
+    const message = document.querySelector<HTMLElement>('[data-slot="living-sheet-message"]')!
+    expect(message.textContent).toContain("1 edit applied, 2 formulas followed")
+    fireEvent.click(within(message).getByRole("button", { name: "Undo" }))
     expect(last(saved)).toEqual(start)
     expect(screen.queryByText(/applied,/)).toBeNull()
   })
@@ -357,12 +364,17 @@ describe("the component", () => {
     const { ask, at, press, saved } = open()
     await ask()
     fireEvent.click(screen.getByRole("button", { name: "Apply 2 edits" }))
-    expect(screen.getByText("Still not checked").parentElement!.textContent).toContain("Sold: I guessed")
+    const chip = screen.getByRole("button", { name: "2 not checked" })
+    fireEvent.click(chip)
     expect(screen.getByText("Whether the shop allows it.")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "I checked this: Whether the shop allows it." }))
+    expect(chip.textContent).toContain("1 not checked")
     expect(at("B2").dataset.doubt).toBe("true")
     press("B2")
+    expect(screen.getByText("I guessed how many more people buy.")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "I checked this" }))
     expect(at("B2").dataset.doubt).toBeUndefined()
+    expect(screen.queryByText(/not checked$/)).toBeNull()
     expect(last(saved).B2).toEqual({ input: "9" })
   })
 
@@ -373,9 +385,10 @@ describe("the component", () => {
     fireEvent.click(screen.getByLabelText("Include Sold"))
     fireEvent.click(screen.getByRole("button", { name: "Cut the cost" }))
     expect(at("B5").textContent).toContain("20")
+    fireEvent.click(screen.getByRole("button", { name: "1 not checked" }))
     expect(container.textContent).toContain("wanted to change ZZ900")
     fireEvent.click(screen.getByRole("button", { name: "Lower the price" }))
-    expect(screen.getByLabelText<HTMLInputElement>("Include Sold").checked).toBe(false)
+    expect(screen.getByLabelText("Include Sold").getAttribute("aria-checked")).toBe("false")
   })
 
   test("runs through the levels one by one, and the slider goes back", async () => {
@@ -402,6 +415,7 @@ describe("the component", () => {
     const second = open(async () => Promise.reject(new Error("offline")))
     await second.ask()
     expect(second.container.textContent).toContain("Your sheet is as it was")
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy()
     cleanup()
     let signal: AbortSignal | undefined
     const third = open((request) => ((signal = request.signal), request.show({ doing: "Adding it up", reading: "B1:B3" }), new Promise(() => {})))
@@ -412,5 +426,56 @@ describe("the component", () => {
     await waitFor(() => expect(third.container.textContent).toContain("Stopped. Nothing was changed."))
     expect(signal!.aborted).toBe(true)
     expect(container).toBeTruthy()
+  })
+
+  test("Space leaves an edit out and puts it back, and only where the agent changed something", async () => {
+    const { ask, press, key, at } = open()
+    await ask()
+    press("B2")
+    key(" ")
+    expect(at("B2").textContent).toBe("5")
+    expect(screen.getByText("Left out")).toBeTruthy()
+    key(" ")
+    expect(at("B2").textContent).toContain("9")
+    press("B4")
+    key(" ")
+    expect(screen.getByLabelText<HTMLInputElement>("Edit B4").value).toBe(" ")
+  })
+
+  test("goes through the results that need a look, one by one", async () => {
+    const { ask, container } = open({ id: "bad", title: "Give it away", edits: [{ cell: "B1", input: "1", why: "Fast growth." }, { cell: "B3", input: "20", basis: "your request" }] })
+    await ask()
+    const next = screen.getByRole("button", { name: /need a look/ })
+    const seen = [0, 1].map(() => (fireEvent.click(next), container.querySelector('[data-slot="living-sheet-card"]')!.textContent))
+    expect(seen.join()).toContain("goes below zero")
+    expect(seen.join()).toContain("was a formula")
+  })
+
+  test("what the agent could not check goes when its change is undone, and comes back with it", async () => {
+    const { ask, key, type } = open()
+    await ask()
+    fireEvent.click(screen.getByRole("button", { name: "Apply 2 edits" }))
+    key("z", { metaKey: true })
+    expect(screen.queryByRole("button", { name: /not checked$/ })).toBeNull()
+    key("z", { metaKey: true, shiftKey: true })
+    expect(screen.getByRole("button", { name: "2 not checked" })).toBeTruthy()
+    key("z", { metaKey: true })
+    type("B4", "30")
+    expect(screen.queryByRole("button", { name: /not checked$/ })).toBeNull()
+  })
+
+  test("a card finds the place where it hides the fewest numbers", () => {
+    const view = { left: 0, top: 0, width: 800, height: 600 }
+    const size = { width: 200, height: 100 }
+    const cell = { left: 100, top: 100, width: 80, height: 32 }
+    expect(placeCard(cell, size, view, [])).toMatchObject({ left: 192, top: 100 })
+    const numbers = { box: { left: 180, top: 0, width: 600, height: 200 }, weight: 9 }
+    expect(placeCard(cell, size, view, [numbers]).top).toBeGreaterThanOrEqual(200)
+    for (const at of [{ ...cell, left: 720 }, { ...cell, top: 568 }, { ...cell, left: 720, top: 568 }]) {
+      const spot = placeCard(at, size, view, [])
+      expect(spot.left >= 0 && spot.top >= 0 && spot.left + 200 <= 800 && spot.top + 100 <= 600).toBe(true)
+    }
+    // No room anywhere: still somewhere.
+    expect(placeCard(cell, size, { ...view, width: 150, height: 90 }, []).top).toBeGreaterThanOrEqual(0)
   })
 })
