@@ -37,7 +37,7 @@ For pictures an AI makes. Each one has its place and real shape from the start, 
 - **Never replace a picture with a changed one.** Add a new round at the end, with `from`. That is how people get back to the earlier one, and the numbers stay the same.
 - Keep failed and blocked pictures too, with a `reason` in plain words. Don’t send the `src` of a blocked picture. It isn’t shown, but anyone can read it in the page.
 - **After a change to one part, it compares the rest with the picture before.** It says how much else changed, and shows where. It works on a small copy, so it misses faint or tiny differences. Pictures from another address need CORS headers. Without them it says that nobody checked.
-- Put what your model can’t check in `unchecked`, such as “The words on the poster”. It shows in orange, also in the overview.
+- Put what your model can’t check in `unchecked`, such as “The words on the poster”. It shows in blue, also in the overview.
 - Set `asked` on a setting when the model used something else. Without any settings, it says that the model did not report them.
 - Write an `alt` that says what is really in the picture. Without one, a screen reader only hears what was asked for.
 - The area is in fractions of the picture, from 0 to 1. Turn it into a mask on your server if your model needs one.

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
@@ -13,6 +14,7 @@ import {
   receiptToText,
   type DecisionReceipt as Receipt,
 } from "@/registry/default/lib/decision-receipt"
+import registry from "../registry.json"
 
 afterEach(() => {
   cleanup()
@@ -38,6 +40,13 @@ const later = [{ id: "1", evidenceId: "stock", text: "None was sent.", by: "Jona
 
 const setup = (props: Partial<DecisionReceiptProps> = {}) => render(<DecisionReceipt receipt={receipt} timeZone="UTC" {...props} />)
 const seal = (container: HTMLElement) => container.querySelector("[data-slot=decision-receipt-seal]")?.getAttribute("data-state")
+
+/** The receipt is paper, so it brings its own light colors. They have to follow the theme when that changes. */
+test("the paper has the same accent as the light theme", () => {
+  const { light } = registry.items.find((item) => item.name === "tokens")!.cssVars!
+  const code = readFileSync("registry/default/components/decision-receipt.tsx", "utf8")
+  for (const name of ["attention", "attention-soft", "success"] as const) expect(code).toContain(`"--${name}": "${light![name]}"`)
+})
 
 test("lists everything the receipt can't prove", () => {
   expect(receiptGaps(receipt)).toEqual(["No replacement was sent."])

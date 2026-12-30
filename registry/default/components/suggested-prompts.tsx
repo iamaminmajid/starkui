@@ -18,6 +18,10 @@ import {
   type SuggestedPrompt,
 } from "@/registry/default/lib/suggested-prompts"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 type Blanks = Record<string, PromptBlank>
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -267,7 +271,7 @@ function Row({ prompt, shared, action, small, delay = 0, onPick, onFix, onKeep, 
 
   const sources = looksAt ? `Looks at ${looksAt}` : prompt.own && "Your own words. The AI decides what to look at."
   const missing = prompt.missing && (
-    <span className="flex gap-1.5 text-attention">
+    <span className="flex gap-1.5 text-foreground [&>svg]:text-attention">
       <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
       <span>
         {prompt.missing.text}
@@ -557,7 +561,7 @@ function OwnPrompt({ blanks = {}, onSave, onClose }: OwnPromptProps) {
         )}
       </div>
       <div className="mt-3 flex items-center justify-end gap-2">
-        <span role="alert" className="mr-auto text-[0.8125rem]/5 text-attention">
+        <span role="alert" className={cn("mr-auto text-[0.8125rem]/5", flagged)}>
           {status === "failed" && "This was not saved. Try again."}
         </span>
         <button type="button" onClick={onClose} className={quietButton}>
@@ -720,7 +724,7 @@ export function SuggestedPrompts({
     more === "loading" ? (
       <span className={shine}>Looking for other ideas</span>
     ) : more === "failed" ? (
-      <span className="text-attention">Could not get other ideas. Try again.</span>
+      <span className={flagged}>Could not get other ideas. Try again.</span>
     ) : nothingNew ? (
       "There are no other ideas right now."
     ) : (

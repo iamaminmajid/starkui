@@ -32,7 +32,7 @@ A map of your agents, with work that moves along the lines when it is handed ove
 - **Add a hop for every handover** and keep the old ones. The last hop says where the work is, and a new one makes it move.
 - **Set `arrivedAt` only when the receiver confirmed it.** Until then the work stops halfway. After 60 seconds it counts as lost. Change that with `arriveLimit`.
 - Work also counts as stuck when it waits for you, waits or takes longer than `waitLimit` or `workLimit` of an agent, goes back and forth between the same two agents 4 times, or was sent to an agent that stopped or that you did not list.
-- **Work with something in `unchecked` stays orange wherever it goes**, also after it finished. Remove an entry when someone checked it.
+- **Work with something in `unchecked` stays blue wherever it goes**, also after it finished. Remove an entry when someone checked it.
 - List agents in the order work normally goes. If work can go in a loop, that order decides which way is back.
 - Pass the `routes` you expect. Otherwise the map only knows a line once something used it, and rearranges.
 - Set `updatedAt` on every message from your server. Without news for 30 seconds the map says so, and judges nothing after the last news.

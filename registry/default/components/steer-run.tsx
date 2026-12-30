@@ -13,6 +13,10 @@ import {
   type SteerPointState,
 } from "@/registry/default/lib/steer-notes"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type SteerNote = Note<React.ReactNode>
 export type SteerPoint = Point<React.ReactNode>
 
@@ -78,8 +82,8 @@ function PointRow({ point, working, onSettle }: { point: SteerPoint; working: bo
           </div>
         )}
         {(attention || state === "settled") && (
-          <div className={cn("text-[0.8125rem]/5", attention ? "text-attention" : "text-muted-foreground")}>
-            {lead && <span className="font-medium">{lead} </span>}
+          <div className={cn("text-[0.8125rem]/5", attention ? "text-foreground" : "text-muted-foreground")}>
+            {lead && <span className="font-medium text-attention">{lead} </span>}
             {point.detail ?? fallback}
           </div>
         )}
@@ -167,7 +171,7 @@ function NoteCard({ note, working, onTakeBack, onSettle }: NoteCardProps) {
       )}
 
       {points.length === 0 && !working && (
-        <div className={cn("mt-1 text-[0.8125rem]/5", attention ? "text-attention" : "text-muted-foreground")}>
+        <div className={cn("mt-1 text-[0.8125rem]/5", attention ? flagged : "text-muted-foreground")}>
           {note.read
             ? "The agent read this, but never said what it did with it."
             : "The agent finished before it read this. Nothing was changed because of it."}
@@ -192,7 +196,7 @@ function NoteCard({ note, working, onTakeBack, onSettle }: NoteCardProps) {
           </button>
         </div>
       )}
-      <div role="alert" className="text-[0.8125rem]/5 text-attention">
+      <div role="alert" className={cn("text-[0.8125rem]/5", flagged)}>
         {takeBack === "failed" && "Could not take this back. The agent may already have it."}
       </div>
     </li>
@@ -313,7 +317,7 @@ export function SteerBar({
               {endedText}
             </>
           ) : status === "failed" ? (
-            <span className="text-attention">Your note may not have arrived. Try again.</span>
+            <span className={flagged}>Your note may not have arrived. Try again.</span>
           ) : (
             hint
           )}

@@ -111,7 +111,7 @@ test("shows what undoing does before it happens, then moves it to the others", a
 test("says so when nobody recorded what stays", () => {
   render(<Log start={[make("a", { stays: undefined, restores: undefined })]} onUndo={vi.fn()} />)
   press("Undo: Action a")
-  expect(screen.getByText(/did not record what else/).className).toContain("text-attention")
+  expect(screen.getByText(/did not record what else/).firstElementChild!.className).toContain("text-attention")
   expect(screen.getByText(/Not recorded/).className).toContain("text-attention")
 })
 
@@ -190,7 +190,7 @@ test("goes by the server's clock when the device is wrong", () => {
   expect(screen.getByText("15s left")).toBeTruthy()
 })
 
-test("shows doubts, unknown limits and unknown actions in orange", () => {
+test("shows doubts, unknown limits and unknown actions in blue", () => {
   render(
     <Log
       start={[
@@ -201,8 +201,8 @@ test("shows doubts, unknown limits and unknown actions in orange", () => {
     />
   )
   expect(within(row("a")).getByText("Exact time not known").className).toContain("text-attention")
-  expect(within(row("a")).getByText("Not checked:").parentElement!.className).toContain("text-attention")
-  expect(within(row("b")).getByText(/The carrier doesn’t say/).className).toContain("text-attention")
+  expect(within(row("a")).getByText("Not checked:").className).toContain("text-attention")
+  expect(within(row("b")).getByText(/The carrier doesn’t say/).firstElementChild!.className).toContain("text-attention")
   expect(within(row("b")).queryByRole("button")).toBeNull()
 })
 

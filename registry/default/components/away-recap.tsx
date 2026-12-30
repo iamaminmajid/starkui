@@ -147,11 +147,11 @@ function Row({ item, now, since, timeZone, onOpen, onActive }: RowProps) {
             <span className="block font-medium">{item.title}</span>
             {item.result && <span className="block text-[0.8125rem]/5 text-pretty text-muted-foreground">{item.result}</span>}
             {item.outcome === "unconfirmed" && (
-              <span className="block text-[0.8125rem]/5 text-attention">Not confirmed. Nobody knows if this worked.</span>
+              <span className="block text-[0.8125rem]/5 text-foreground"><span className="font-medium text-attention">Not confirmed.</span> Nobody knows if this worked.</span>
             )}
             {unchecked.map((text) => (
-              <span key={text} className="block text-[0.8125rem]/5 text-pretty text-attention">
-                <span className="font-medium">Not checked:</span> {text}
+              <span key={text} className="block text-[0.8125rem]/5 text-pretty text-foreground">
+                <span className="font-medium text-attention">Not checked:</span> {text}
               </span>
             ))}
           </span>
@@ -335,7 +335,7 @@ export function AwayRecap({
         <div role="status" className="flex animate-agent-in flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 motion-reduce:animate-none">
           <p className="min-w-0 flex-1">
             <span className="font-medium">Caught up to {shortTime(back, now, timeZone)}.</span>{" "}
-            {recap.needsYou.length > 0 && <span className="text-attention">{recap.needsYou.length} {recap.needsYou.length === 1 ? "thing still needs" : "things still need"} you.</span>}
+            {recap.needsYou.length > 0 && <span className="text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">{recap.needsYou.length} {recap.needsYou.length === 1 ? "thing still needs" : "things still need"} you.</span>}
           </p>
           {recap.needsYou.length > 0 && onOpenNeedsYou && (
             <button type="button" onClick={onOpenNeedsYou} className={cn(button, "border bg-background shadow-xs hover:bg-muted")}>
@@ -376,10 +376,10 @@ export function AwayRecap({
           </header>
 
           {missing.length > 0 && (
-            <ul className="mt-4 space-y-1 rounded-lg bg-attention-soft px-3 py-2.5 text-[0.8125rem]/5 text-attention">
+            <ul className="mt-4 space-y-1 rounded-lg bg-attention-soft px-3 py-2.5 text-[0.8125rem]/5 text-foreground">
               {missing.map((gap) => (
                 <li key={gap.from.getTime()}>
-                  <span className="font-medium">
+                  <span className="font-medium text-attention">
                     {gap.open
                       ? `Nothing has been recorded since ${shortTime(gap.from, now, timeZone)}.`
                       : `Nothing was recorded from ${describeRange(gap.from, gap.to, now, timeZone)}.`}

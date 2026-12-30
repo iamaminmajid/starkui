@@ -422,7 +422,7 @@ export function AutonomySetting({
       </div>
 
       {actions.length === 0 ? (
-        <p className="mt-6 rounded-xl bg-attention-soft px-4 py-3 text-attention">
+        <p className="mt-6 rounded-xl bg-attention-soft px-4 py-3 text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">
           No actions on record for this period, so there is no way to show what this level would have done.
         </p>
       ) : (

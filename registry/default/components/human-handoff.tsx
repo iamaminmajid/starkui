@@ -75,7 +75,7 @@ function Section({ title, note, order, children }: SectionProps) {
 
 function Unknown({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex gap-3 py-3 text-attention">
+    <p className="flex gap-3 py-3 text-foreground [&>svg]:text-attention">
       <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
       {children}
     </p>
@@ -191,7 +191,7 @@ function Fact({ fact }: { fact: HandoffFact }) {
   )
 }
 
-// Gray on purpose: a failed try is history. Orange stays on what the person has to do.
+// Gray on purpose: a failed try is history. Blue stays on what the person has to do.
 const outcomeIcons: Record<HandoffTry["outcome"], React.ReactNode> = {
   worked: <Check />,
   failed: <X />,
@@ -396,7 +396,7 @@ export function HumanHandoff({
           <div className="mr-auto min-w-0">
             <div className="text-base/6 font-semibold tracking-tight">{barTitle}</div>
             {barText && (
-              <div className={cn("text-[0.8125rem]/5 text-balance", failed || stillOpen ? "text-attention" : "text-muted-foreground")}>
+              <div className={cn("text-[0.8125rem]/5 text-balance", failed || stillOpen ? "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden" : "text-muted-foreground")}>
                 {barText}
                 {editable && onGiveBack && nothingNew && !failed && (
                   <span className="text-muted-foreground">. Answer one to give it back.</span>

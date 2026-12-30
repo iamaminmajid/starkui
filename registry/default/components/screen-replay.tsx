@@ -29,6 +29,10 @@ import {
 } from "@/registry/default/lib/screen-replay"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type ScreenReplayFrame = ReplayFrame & {
   /** The screen itself, such as an <img>. It is stretched to the size of the screen. */
   content: React.ReactNode
@@ -454,7 +458,7 @@ export function ScreenReplay({
           {gap ? (
             <>
               <p className="text-sm/5 font-medium">{claimed.length > 0 ? "Only in the agent’s log" : "Nothing is known about this time"}</p>
-              <p className="text-attention">
+              <p className={flagged}>
                 {claimed.length > 0
                   ? `${claimed.map(describeStep).join(". ")}. The recording can’t confirm it.`
                   : "The agent’s log has no actions here either."}
@@ -467,7 +471,7 @@ export function ScreenReplay({
               {current?.reasons
                 .filter((reason) => reason !== note)
                 .map((reason) => (
-                  <p key={reason} className={checked.includes(current.id) ? "text-muted-foreground" : "text-attention"}>
+                  <p key={reason} className={checked.includes(current.id) ? "text-muted-foreground" : flagged}>
                     {reason.startsWith(unchecked) ? (
                       <>
                         <span className="font-medium">{unchecked}</span>

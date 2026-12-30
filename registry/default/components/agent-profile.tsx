@@ -21,6 +21,10 @@ import {
 } from "@/registry/default/lib/agent-profile"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const count = (amount: number, one: string, many = `${one}s`) => `${amount.toLocaleString("en")} ${amount === 1 ? one : many}`
 
 function formatDay(value: DateValue, timeZone?: string) {
@@ -300,7 +304,7 @@ export function AgentProfile({
               {lastChange.checkedSince ? (
                 <span className="text-muted-foreground">{count(lastChange.checkedSince, "run")} checked since.</span>
               ) : (
-                <span className="text-attention">
+                <span className={flagged}>
                   {lastChange.checkedSince === 0 ? "Nobody has checked a run since." : "Not known if anyone checked a run since."}
                 </span>
               )}
@@ -336,7 +340,7 @@ export function AgentProfile({
                           </span>
                         )}
                         {tooFree && (
-                          <div className="text-[0.8125rem]/5 text-attention">
+                          <div className={cn("text-[0.8125rem]/5", flagged)}>
                             Often corrected, and still acts alone.{" "}
                             {onOpenPermissions && !action.locked && (
                               <button
@@ -400,12 +404,12 @@ export function AgentProfile({
             )
           })}
         </ul>
-        {access.length === 0 && <p className="py-4 text-attention">No access was recorded. That does not mean it has none.</p>}
+        {access.length === 0 && <p className={cn("py-4", flagged)}>No access was recorded. That does not mean it has none.</p>}
       </Section>
 
       <Section title="Corrected by people" action="Corrections" onAction={onOpenCorrections && (() => onOpenCorrections())}>
         {sum.total === 0 ? (
-          <p className={cn("py-4", periods.length === 0 ? "text-attention" : "text-muted-foreground")}>
+          <p className={cn("py-4", periods.length === 0 ? flagged : "text-muted-foreground")}>
             {periods.length === 0 ? "No runs were recorded, so nobody can tell." : `No runs${period}.`}
           </p>
         ) : (
@@ -420,7 +424,7 @@ export function AgentProfile({
                 </>
               )}
               {notChecked > 0 && (
-                <span className="text-attention">
+                <span className={flagged}>
                   {sum.checked > 0
                     ? `Nobody checked the other ${notChecked.toLocaleString("en")}, so mistakes in them are not counted.`
                     : `Nobody checked any of its ${count(notChecked, "run")}${period}.`}

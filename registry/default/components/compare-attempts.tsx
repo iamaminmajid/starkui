@@ -15,6 +15,10 @@ import {
 } from "@/registry/default/lib/attempts"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 /** `preview` is a small picture of the result: a map, an image, a chart. `detail` is the whole result. */
 export type ComparedAttempt = Attempt & { preview?: React.ReactNode; detail?: React.ReactNode }
 
@@ -233,10 +237,10 @@ function Verdict({ attempt, attempts, measures, picked, locked, onPick }: Verdic
           </p>
         )}
         {unchecked.length > 0 && (
-          <p className="flex gap-1.5 text-attention">
+          <p className="flex gap-1.5 text-foreground [&>svg]:text-attention">
             <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
             <span className="min-w-0">
-              <span className="font-medium">Not checked:</span> {unchecked.join(". ")}
+              <span className="font-medium text-attention">Not checked:</span> {unchecked.join(". ")}
             </span>
           </p>
         )}
@@ -376,7 +380,7 @@ export function CompareAttempts({
                       >
                         {attempt.name}
                       </button>
-                      <div className={cn("mt-0.5 text-xs/4.5 text-pretty text-muted-foreground", attempt.status === "failed" && "text-attention")}>
+                      <div className={cn("mt-0.5 text-xs/4.5 text-pretty text-muted-foreground", attempt.status === "failed" && flagged)}>
                         {attempt.status === "working" ? (
                           <span className={shine}>{attempt.now ?? "Working"}</span>
                         ) : attempt.status === "failed" ? (
@@ -458,9 +462,9 @@ export function CompareAttempts({
                         ) : items.length === 0 ? (
                           <span className="text-muted-foreground">Nothing reported</span>
                         ) : (
-                          <ul className="space-y-1 text-attention">
+                          <ul className="space-y-1">
                             {items.map((item) => (
-                              <li key={item} className="wrap-anywhere">
+                              <li key={item} className={cn("wrap-anywhere", flagged)}>
                                 {item}
                               </li>
                             ))}

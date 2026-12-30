@@ -280,7 +280,7 @@ function Overview({ heading }: HeadingRef) {
         })}
       </ul>
       {untraced.length > 0 && (
-        <p className="mx-2.5 mt-2 border-t pt-3 text-[0.8125rem]/5 text-attention">
+        <p className="mx-2.5 mt-2 border-t pt-3 text-[0.8125rem]/5 text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">
           The agent didn’t say where {untraced.length === 1 ? "this comes" : "these come"} from: {untraced.join(", ")}
         </p>
       )}
@@ -365,8 +365,8 @@ function Result({ check, isInput, figure, written, onOpen, onCorrect }: ResultPr
   const exact = value === null ? null : formatFigure(figure, value, locale, readNumber(written, locale)?.decimals)
 
   return (
-    <div className={cn("mt-1 text-[0.8125rem]/5", status === "matches" ? "text-muted-foreground" : "text-attention")}>
-      <p role="status" className="flex gap-1.5 font-medium [&_svg]:mt-0.75 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-2">
+    <div className={cn("mt-1 text-[0.8125rem]/5", status === "matches" && "text-muted-foreground")}>
+      <p role="status" className={cn(status !== "matches" && "text-attention", "flex gap-1.5 font-medium [&_svg]:mt-0.75 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:stroke-2")}>
         {statusIcons[status]}
         {status === "differs" ? `The calculation gives ${exact}` : statusText[status]}
       </p>
@@ -378,7 +378,7 @@ function Result({ check, isInput, figure, written, onOpen, onCorrect }: ResultPr
               <li key={`${problem.figureId} ${problem.text}`}>
                 {input && (
                   <>
-                    <button type="button" onClick={() => onOpen(problem.figureId)} className={cn("rounded-sm text-left font-medium underline decoration-attention/50 underline-offset-3 hover:decoration-current", focusRing)}>
+                    <button type="button" onClick={() => onOpen(problem.figureId)} className={cn("rounded-sm text-left font-medium underline decoration-muted-foreground/50 underline-offset-3 hover:decoration-current", focusRing)}>
                       {input.label}
                     </button>
                     {": "}
@@ -446,16 +446,16 @@ function Heading({ children }: { children: React.ReactNode }) {
 function SourceLine({ source }: { source: FigureSource }) {
   const unchecked = source.checked === false
   return (
-    <p className={cn("py-2 text-[0.8125rem]/5", unchecked ? "text-attention" : "text-muted-foreground")}>
+    <p className="py-2 text-[0.8125rem]/5 text-muted-foreground">
       {source.href ? (
-        <a href={source.href} target="_blank" rel="noopener noreferrer" className={cn(textLink, !unchecked && "text-foreground")}>
+        <a href={source.href} target="_blank" rel="noopener noreferrer" className={cn(textLink, "text-foreground")}>
           {source.title}
         </a>
       ) : (
-        <span className={cn("font-medium", !unchecked && "text-foreground")}>{source.title}</span>
+        <span className="font-medium text-foreground">{source.title}</span>
       )}
       {source.detail && `, ${source.detail}`}
-      {unchecked && " (not checked)"}
+      {unchecked && <span className="text-attention"> (not checked)</span>}
     </p>
   )
 }

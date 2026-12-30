@@ -254,7 +254,7 @@ export function DocumentCheck({
                           }}
                           className={cn(
                             "absolute animate-agent-in rounded-sm mix-blend-multiply transition-colors motion-reduce:animate-none",
-                            isOpen ? "bg-[#ffd9c7] hover:bg-[#ffc7ad]" : "hover:bg-black/8"
+                            isOpen ? "bg-attention/20 hover:bg-attention/30" : "hover:bg-black/8"
                           )}
                           style={frame(field.spot!)}
                         />

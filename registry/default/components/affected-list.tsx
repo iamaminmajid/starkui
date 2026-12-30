@@ -47,10 +47,10 @@ const stateText: Record<AffectedState, string> = { included: "Included", "left-o
 
 function NotChecked({ children, muted = false }: { children: React.ReactNode; muted?: boolean }) {
   return (
-    <div className={cn("flex gap-1.5 text-[0.8125rem]/5", muted ? "text-muted-foreground" : "text-attention")}>
+    <div className={cn("flex gap-1.5 text-[0.8125rem]/5", muted ? "text-muted-foreground" : "text-foreground [&>svg]:text-attention")}>
       <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
       <span className="min-w-0 wrap-anywhere">
-        <span className="font-medium">Not checked.</span> {children}
+        <span className={cn("font-medium", !muted && "text-attention")}>Not checked.</span> {children}
       </span>
     </div>
   )

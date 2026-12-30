@@ -34,6 +34,6 @@ const { finished, unchecked, problems, missing, needsYou } = reviewTeam([lead, .
 - **Remove a part's checks when you change its content.** The component can't see that a check is out of date.
 - Say in `uses` which parts a result was made from. If one of them isn't confirmed, the result says so, also several handovers later.
 - An agent that ends without handing anything over shows as missing, unless it checked the work of others.
-- While the team works, unchecked parts stay gray. They turn orange when everyone has finished.
+- While the team works, unchecked parts stay gray. They turn blue when everyone has finished.
 - Use `passed: false` for a check that found something wrong, and say what in `how`.
 - Part ids must be unique across the whole team. One level only: agents can't have their own agents yet.

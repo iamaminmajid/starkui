@@ -24,6 +24,10 @@ import {
 } from "@/registry/default/lib/live-table"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type LiveTableRow = {
   id: string
   /** What the row is about, such as a company. */
@@ -255,7 +259,7 @@ function Detail({ row, column, cell, onCorrect, onAskAgain, holdFocus }: DetailP
           </ul>
         </div>
       ) : (
-        <p className="text-attention">The agent didn’t say where it looked.</p>
+        <p className={flagged}>The agent didn’t say where it looked.</p>
       )
     ) : null
 
@@ -270,12 +274,12 @@ function Detail({ row, column, cell, onCorrect, onAskAgain, holdFocus }: DetailP
         </p>
         <div className="text-pretty">
           {cell.doubt && !correction && (
-            <p className="text-attention">
-              <span className="font-medium">Unsure.</span> {cell.doubt}
+            <p className="text-foreground">
+              <span className="font-medium text-attention">Unsure.</span> {cell.doubt}
             </p>
           )}
           {state === "missing" && <p>{cell.note ?? "The agent found nothing, so it left this empty."}</p>}
-          {state === "unchecked" && <p className="text-attention">The agent stopped before it got to this.</p>}
+          {state === "unchecked" && <p className={flagged}>The agent stopped before it got to this.</p>}
           {state === "waiting" && <p className="text-muted-foreground">The agent gets to this later.</p>}
           {correction && (
             <p className="text-muted-foreground">
@@ -284,8 +288,8 @@ function Detail({ row, column, cell, onCorrect, onAskAgain, holdFocus }: DetailP
             </p>
           )}
           {cell.newer && (
-            <p className="text-attention">
-              <span className="font-medium">The agent now says “{cell.newer}”.</span> Yours stays until you take it back.
+            <p className="text-foreground">
+              <span className="font-medium text-attention">The agent now says “{cell.newer}”.</span> Yours stays until you take it back.
             </p>
           )}
         </div>
@@ -322,7 +326,7 @@ function Detail({ row, column, cell, onCorrect, onAskAgain, holdFocus }: DetailP
               <input id={`${id}-hint`} autoFocus autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} className={field} />
             </div>
             {asking === "failed" && (
-              <p role="alert" className="text-attention">
+              <p role="alert" className={flagged}>
                 That didn’t reach the agent. Try again.
               </p>
             )}

@@ -22,6 +22,10 @@ import {
 } from "@/registry/default/lib/two-person-approval"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const small =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] font-medium transition-[transform,background-color,color,opacity] active:scale-97 aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none"
 const quiet = "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -394,7 +398,7 @@ function Review({ request, me, approvals, rejection, result, onApprove, onReject
         </ol>
 
         {outdated.length > 0 && !closed && (
-          <p className="flex gap-2.5 border-b bg-attention-soft px-4 py-3 text-[0.8125rem]/5 text-attention @lg:px-5">
+          <p className="flex gap-2.5 border-b bg-attention-soft px-4 py-3 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention @lg:px-5">
             <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
             <span>
               The request changed after {new Intl.ListFormat("en").format(outdated.map(({ person }) => (person.id === me.id ? "you" : person.name)))} approved it. That
@@ -429,7 +433,7 @@ function Review({ request, me, approvals, rejection, result, onApprove, onReject
         {rejection && quote(rejection)}
 
         {request.points.length === 0 && (
-          <p className="border-t px-4 py-3.5 text-attention @lg:px-5">The agent did not say what this is based on.</p>
+          <p className={cn("border-t px-4 py-3.5 @lg:px-5", flagged)}>The agent did not say what this is based on.</p>
         )}
         {groups.map(({ title, points }) => (
           <section key={title} aria-label={title} className="border-t px-4 pt-3.5 @lg:px-5">
@@ -468,7 +472,7 @@ function Review({ request, me, approvals, rejection, result, onApprove, onReject
       {canAct ? (
         <>
           {rejectFailed && (
-            <p role="alert" className="px-4.5 text-[0.8125rem]/5 text-attention">
+            <p role="alert" className={cn("px-4.5 text-[0.8125rem]/5", flagged)}>
               Your rejection was not saved. Try again.
             </p>
           )}
@@ -517,7 +521,7 @@ function Review({ request, me, approvals, rejection, result, onApprove, onReject
             <>
               {blocked}
               {next && <span className="block">{next.length > 0 ? `${listNames(next)} can approve it.` : "Nobody else is allowed to approve this."}</span>}
-              {withdrawing === "failed" && <span className="block text-attention">Not taken back. Your approval still counts. Try again.</span>}
+              {withdrawing === "failed" && <span className={cn("block", flagged)}>Not taken back. Your approval still counts. Try again.</span>}
             </>
           }
         >

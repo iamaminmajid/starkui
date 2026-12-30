@@ -15,6 +15,10 @@ import {
 } from "@/registry/default/lib/spending-limit"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const button =
   "inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-[transform,background-color,opacity] active:scale-97 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [&_svg]:size-3.5"
 const primary = "bg-primary text-primary-foreground shadow-xs hover:opacity-90"
@@ -123,7 +127,7 @@ function LimitForm({ money, limit, needed, toFinish, maxLimit, sending, onSubmit
           className="field-sizing-content min-w-9 bg-transparent tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />
       </span>
-      <span id={`${id}-problem`} role="status" className="text-[0.8125rem] text-attention empty:hidden">
+      <span id={`${id}-problem`} role="status" className={cn("text-[0.8125rem] empty:hidden", flagged)}>
         {problem}
       </span>
       {!problem && choices.length > 1 && (
@@ -389,7 +393,7 @@ export function SpendingLimit({
       {(pause || editing) && (
         <div className="mt-3 border-t pt-3">
           {outOfReach && (
-            <p className="mb-2.5 text-[0.8125rem]/5 text-attention">
+            <p className={cn("mb-2.5 text-[0.8125rem]/5", flagged)}>
               It needs a limit of {money.up(needed)}. You can allow up to {money.down(maxLimit!)}.
             </p>
           )}
@@ -425,7 +429,7 @@ export function SpendingLimit({
           )}
         </div>
       )}
-      <div role="alert" className="mt-2 text-[0.8125rem]/5 text-attention empty:hidden">
+      <div role="alert" className={cn("mt-2 text-[0.8125rem]/5 empty:hidden", flagged)}>
         {request?.failed && notConfirmed[request.type]}
       </div>
 

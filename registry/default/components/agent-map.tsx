@@ -19,6 +19,10 @@ import {
 import { layoutMap } from "@/registry/default/lib/agent-map-layout"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type AgentMapProps = Omit<React.ComponentProps<"section">, "title" | "children"> &
   Pick<MapOptions, "arriveLimit" | "circleLimit"> & {
     title?: string
@@ -249,7 +253,7 @@ export function AgentMap({
 
   const doubts = (place: WorkPlace) =>
     (place.work.unchecked?.length ?? 0) > 0 && (
-      <p className="text-attention">Not checked: {place.work.unchecked!.join("; ")}</p>
+      <p className="text-foreground"><span className="font-medium text-attention">Not checked:</span> {place.work.unchecked!.join("; ")}</p>
     )
 
   const workRow = (place: WorkPlace) => (
@@ -283,7 +287,7 @@ export function AgentMap({
           >
             {jam.agent.name}
           </button>
-          <p className="text-[0.8125rem]/5 text-attention">{explain(jam, nameOf, clock)}</p>
+          <p className={cn("text-[0.8125rem]/5", flagged)}>{explain(jam, nameOf, clock)}</p>
         </div>
         {button && (
           <button type="button" onClick={button.onClick} className={cn(small, "border bg-background shadow-xs hover:bg-muted")}>
@@ -331,7 +335,7 @@ export function AgentMap({
       </header>
 
       {!live && (
-        <p role="status" className="border-b px-4.5 py-2 text-[0.8125rem]/5 text-attention">
+        <p role="status" className={cn("border-b px-4.5 py-2 text-[0.8125rem]/5", flagged)}>
           No news for {formatSince(clock, now)}. This is how it was then, not how it is now.
         </p>
       )}
@@ -515,7 +519,7 @@ export function AgentMap({
               <>
                 {agentJams.length > 0
                   ? agentJams.map((jam) => (
-                      <p key={jam.reason.type} className="text-[0.8125rem]/5 text-attention">
+                      <p key={jam.reason.type} className={cn("text-[0.8125rem]/5", flagged)}>
                         {explain(jam, nameOf, clock)}
                       </p>
                     ))

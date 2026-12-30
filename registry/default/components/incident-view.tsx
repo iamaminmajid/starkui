@@ -27,6 +27,10 @@ import {
 } from "@/registry/default/lib/incident"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type IncidentViewProps = Omit<React.ComponentProps<"article">, "title" | "children"> & {
   incident: Incident
   /** Small line above the title, such as "Incident 14". */
@@ -82,7 +86,7 @@ function Section({ title, note, order, children }: SectionProps) {
 
 function Unknown({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex gap-3 py-3 text-attention">
+    <p className="flex gap-3 py-3 text-foreground [&>svg]:text-attention">
       <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
       {children}
     </p>
@@ -170,7 +174,7 @@ function Stop({ stop, onStop, onCheckStop }: StopProps) {
             <span className={cn(!over && "font-medium text-attention")}>{stopText[stop.state]}</span>
             {stop.detail && `. ${stop.detail}`}
           </div>
-          <div role="status" className="text-[0.8125rem]/5 text-attention">
+          <div role="status" className={cn("text-[0.8125rem]/5", flagged)}>
             {action.failed && (stop.state === "running" ? "That didn’t work, so it may still run. Try again." : "Could not check. Try again.")}
           </div>
         </div>
@@ -273,7 +277,7 @@ function Effect({ effect, onEffectChange }: { effect: IncidentEffect } & Pick<In
                   ))}
                 </ul>
                 {missing !== 0 && (
-                  <p className="border-t py-1.5 text-attention">
+                  <p className={cn("border-t py-1.5", flagged)}>
                     {missing === null
                       ? "There may be more. Nobody counted them."
                       : missing > 0

@@ -15,6 +15,10 @@ import {
 import { layoutTrail, LINE_Y, ROW_HEIGHT, type LayoutNode } from "@/registry/default/lib/search-trail-layout"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type SearchTrailProps = Omit<React.ComponentProps<"section">, "title" | "children"> & {
   title?: string
   question: string
@@ -362,7 +366,7 @@ export function SearchTrail({
             >
               {node!.step.kind === "search" ? `Searched “${node!.step.label}”` : node!.step.label}
             </button>
-            <p className={node!.doubt || node!.outcome === "failed" || node!.outcome === "unopened" ? "text-attention" : "text-muted-foreground"}>
+            <p className={node!.doubt || node!.outcome === "failed" || node!.outcome === "unopened" ? flagged : "text-muted-foreground"}>
               {describeStep(node!)}
             </p>
             {node!.step.found && <p>It noted: {node!.step.found}</p>}
@@ -582,13 +586,13 @@ export function SearchTrail({
               <p className={cn("inline-block", shine)}>Still looking</p>
             )}
             {hasAnswer && used.length === 0 && (
-              <p className="mt-1 text-attention">
-                <b className="font-semibold">Not checked:</b> No path leads here. It is not known where this answer comes from.
+              <p className="mt-1 text-foreground">
+                <b className="font-semibold text-attention">Not checked:</b> No path leads here. It is not known where this answer comes from.
               </p>
             )}
             {hasAnswer && doubts.length > 0 && (
-              <p className="mt-1 text-attention">
-                <b className="font-semibold">Not checked:</b>{" "}
+              <p className="mt-1 text-foreground">
+                <b className="font-semibold text-attention">Not checked:</b>{" "}
                 {doubts.length === used.length
                   ? used.length === 1
                     ? "The only place behind this was not read in full."
@@ -637,7 +641,7 @@ export function SearchTrail({
                 </li>
               ))}
             </ol>
-            <p className={picked.doubt || picked.outcome === "failed" || picked.outcome === "unopened" ? "text-attention" : "text-foreground"}>
+            <p className={picked.doubt || picked.outcome === "failed" || picked.outcome === "unopened" ? flagged : "text-foreground"}>
               {describeStep(picked)}
             </p>
             {picked.step.found && <p>It noted: {picked.step.found}</p>}
@@ -657,7 +661,7 @@ export function SearchTrail({
                 </a>
               )}
               {notSent === picked.step.id && (
-                <span role="alert" className="text-attention">
+                <span role="alert" className={flagged}>
                   The agent was not sent there. Try again.
                 </span>
               )}

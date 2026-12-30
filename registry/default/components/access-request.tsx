@@ -17,6 +17,10 @@ import {
 } from "@/registry/default/lib/access-request"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const button =
   "inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-medium transition-[transform,background-color,opacity] active:scale-97 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
 
@@ -69,10 +73,10 @@ function useNow(every: number | null) {
 
 function Unchecked({ children }: { children: React.ReactNode }) {
   return (
-    <span className="mt-0.5 flex gap-1.5 text-attention">
+    <span className="mt-0.5 flex gap-1.5 text-foreground [&>svg]:text-attention">
       <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
       <span>
-        <span className="font-medium">Not checked:</span> {children}
+        <span className="font-medium text-attention">Not checked:</span> {children}
       </span>
     </span>
   )
@@ -194,7 +198,7 @@ function Uses({ uses, grant, closed, timeZone }: { uses?: AccessUse[]; grant: Ac
         {checked.length > 0 && <span>{plural(checked.length, "time")}</span>}
       </h3>
       {!uses ? (
-        <p className="mt-1 text-attention">This was not recorded, so nobody can tell.</p>
+        <p className={cn("mt-1", flagged)}>This was not recorded, so nobody can tell.</p>
       ) : uses.length === 0 ? (
         <p className="mt-1">{closed ? "It never used it." : "Nothing yet."}</p>
       ) : (
@@ -400,7 +404,7 @@ function AccessRequestCard({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-t py-3 pr-3.5 pl-4.5">
             <div className="mr-auto min-w-0 flex-1 basis-48 text-[0.8125rem]/5 text-muted-foreground">
               {problem ? (
-                <span className="text-attention">{problem}</span>
+                <span className={flagged}>{problem}</span>
               ) : (
                 ifDenied && <>If you say no: {ifDenied}</>
               )}
@@ -444,7 +448,7 @@ function AccessRequestCard({
               <div className={cn("text-base/6 font-semibold tracking-tight", phase === "overdue" && "text-attention")}>
                 {phase === "active" ? `${formatLeft(left)} left` : phase === "overdue" ? "Time is up" : "Access closed"}
               </div>
-              <div className={cn("text-[0.8125rem]/5", failed === "takeBack" && phase !== "ended" ? "text-attention" : "text-muted-foreground")}>
+              <div className={cn("text-[0.8125rem]/5", failed === "takeBack" && phase !== "ended" ? flagged : "text-muted-foreground")}>
                 {phase === "ended"
                   ? describeEnd(grant.ended!, now, timeZone)
                   : failed === "takeBack"

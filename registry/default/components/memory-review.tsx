@@ -17,6 +17,10 @@ import {
 } from "@/registry/default/lib/agent-memory"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const button =
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium transition-[transform,background-color,opacity] active:scale-97 aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [&_svg]:size-3.5"
 const outlined = "border bg-background shadow-xs hover:bg-muted"
@@ -192,7 +196,7 @@ function DeleteForm({ dependents, canBlock, saving, onDelete, onCancel }: Delete
       </p>
       <p className="text-muted-foreground">Can’t be undone. The source and finished work stay as they are.</p>
       {dependents.length > 0 && (
-        <p className="mt-1.5 text-attention">
+        <p className={cn("mt-1.5", flagged)}>
           {count(dependents.length, "other memory is", "other memories are")} based on it. {dependents.length === 1 ? "It stays, and needs" : "They stay, and need"} a
           new check.
         </p>
@@ -288,7 +292,7 @@ function Row({ memory, memories, canBlock, showAbout, open, onOpenChange, toggle
         <span className="min-w-0 flex-1">
           <span className="block font-medium text-pretty wrap-anywhere">{memory.text}</span>
           {(mayRemain || problem) && (
-            <span className="block text-[0.8125rem]/5 text-attention">
+            <span className={cn("block text-[0.8125rem]/5", flagged)}>
               {mayRemain ? "Not confirmed as deleted. The agent may still remember it." : problem}
             </span>
           )}
@@ -316,9 +320,9 @@ function Row({ memory, memories, canBlock, showAbout, open, onOpenChange, toggle
           <div className="space-y-3.5 px-3 pt-1.5 pb-3.5 text-[0.8125rem]/5">
             {/* The row already shows the newest one. */}
             {doubts.length > 1 && (
-              <ul aria-label="More that speaks against it" className="text-attention">
+              <ul aria-label="More that speaks against it">
                 {doubts.slice(1).map((doubt, index) => (
-                  <li key={index}>{doubt.text}</li>
+                  <li key={index} className={flagged}>{doubt.text}</li>
                 ))}
               </ul>
             )}
@@ -335,7 +339,7 @@ function Row({ memory, memories, canBlock, showAbout, open, onOpenChange, toggle
               </section>
             ) : (
               memory.learned !== "person" && (
-                <p className="flex gap-2 border-t pt-3 text-attention">
+                <p className="flex gap-2 border-t pt-3 text-foreground [&>svg]:text-attention">
                   <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
                   Nobody can see where it learned this. No source was saved.
                 </p>
@@ -383,7 +387,7 @@ function Row({ memory, memories, canBlock, showAbout, open, onOpenChange, toggle
                   onDelete={(block) => void deleting.save(() => onDelete(memory, { block }), () => onChanged("deleted"))}
                   onCancel={() => cancel("delete")}
                 />
-                <div role="status" className="mt-2 text-attention">
+                <div role="status" className={cn("mt-2", flagged)}>
                   {mayRemain && "No answer. Try again, it is safe to delete twice."}
                 </div>
               </div>
@@ -540,7 +544,7 @@ export function MemoryReview({
           The agent remembers {count(memories.length, "thing")}
         </p>
         {all.length > 0 ? (
-          <p className="text-[0.8125rem]/5 text-attention">
+          <p className={cn("text-[0.8125rem]/5", flagged)}>
             {all.length === memories.length && all.length > 1 ? "None of them are checked" : `${all.length} not checked`}
             {usedUnchecked > 0 && `, and ${usedUnchecked === all.length ? "already used" : `${usedUnchecked} of those already used`} in its work`}.
           </p>

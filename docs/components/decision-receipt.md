@@ -30,7 +30,7 @@ const receipt = receiptFromRun(run, { id: "R-2041", details, evidence })
 const fingerprint = await fingerprintReceipt(receipt)
 ```
 
-- **Leave out what was not recorded.** A missing approval, time or evidence shows in orange. Evidence without a `source`, or with `checked: false`, shows as not checked.
+- **Leave out what was not recorded.** A missing approval, time or evidence shows in blue. Evidence without a `source`, or with `checked: false`, shows as not checked.
 - **Never add later findings to the receipt.** Pass them as `later`. The receipt keeps saying that this was not known at the time.
 - **The fingerprint only helps if it is out of reach.** Someone who can change both the receipt and the fingerprint can hide a change. It shows that something changed, not what, and it doesn't prove who approved.
 - Take the name and time from your server's login and clock, not from the browser.

@@ -1,290 +1,290 @@
 {
   "conversation": {
     "height": 482,
-    "source": "5454908c33c0"
+    "source": "f82f9c7a3c43"
   },
   "prompt-box": {
     "height": 208,
-    "source": "cedd44cbded7"
+    "source": "521389f2e1e8"
   },
   "voice-input": {
     "height": 192,
-    "source": "66793ca98693"
+    "source": "52c0935ce623"
   },
   "suggested-prompts": {
     "height": 425,
-    "source": "70d542113e4e"
+    "source": "8db1f08fdea8"
   },
   "file-attachments": {
     "height": 332,
-    "source": "63449e0c20ff"
+    "source": "f7bad3ea3608"
   },
   "model-picker": {
     "height": 74,
-    "source": "cf5d2969beca"
+    "source": "24ff72557395"
   },
   "image-results": {
     "height": 702,
-    "source": "96f39cde3208"
+    "source": "033ba61d1674"
   },
   "agent-steps": {
     "height": 62,
-    "source": "6d786bdf6d0c"
+    "source": "df6e1d84ddcd"
   },
   "tool-call": {
     "height": 451,
-    "source": "1d3494e39a59"
+    "source": "275000a90487"
   },
   "agent-team": {
     "height": 561,
-    "source": "86d7924a2a4c"
+    "source": "23cb9a5ec9b1"
   },
   "context-trail": {
     "height": 467,
-    "source": "6ed67b6fbc19"
+    "source": "9afae6628fde"
   },
   "sources": {
     "height": 244,
-    "source": "46e98e672288"
+    "source": "c30d13a865bc"
   },
   "streaming-answer": {
     "height": 182,
-    "source": "6ce06888a561"
+    "source": "ffa5e4cb5162"
   },
   "dont-know": {
     "height": 637,
-    "source": "2d8965da5259"
+    "source": "3adcc09fba1f"
   },
   "assumptions": {
     "height": 276,
-    "source": "bd601b0defe9"
+    "source": "6c2b5d2e2320"
   },
   "claim-check": {
     "height": 166,
-    "source": "67d1e23bee5e"
+    "source": "f55f0b437ccc"
   },
   "evidence-map": {
     "height": 458,
-    "source": "8efb7526b290"
+    "source": "481b565025a6"
   },
   "search-trail": {
     "height": 517,
-    "source": "25481a677e9c"
+    "source": "21ec04081679"
   },
   "change-of-mind": {
     "height": 667,
-    "source": "fb12c3121efc"
+    "source": "60d6d2c16ee3"
   },
   "stale-sources": {
     "height": 531,
-    "source": "395140c53ec3"
+    "source": "fdff5b86b5d1"
   },
   "number-trace": {
     "height": 238,
-    "source": "5c8388bd7ec7"
+    "source": "144574c54e6f"
   },
   "approval-bar": {
     "height": 161,
-    "source": "06c1b61ee9ac"
+    "source": "f10c4b39e155"
   },
   "approval-inbox": {
     "height": 354,
-    "source": "7324069a93c8"
+    "source": "00459615d6da"
   },
   "two-person-approval": {
     "height": 813,
-    "source": "059448f7fc32"
+    "source": "d327b30c00f7"
   },
   "plan-review": {
     "height": 514,
-    "source": "78796422d3eb"
+    "source": "4a718a249692"
   },
   "plan-and-reality": {
     "height": 587,
-    "source": "33aae58642ed"
+    "source": "bd7254cb6bcc"
   },
   "dry-run": {
     "height": 267,
-    "source": "d574ad896f80"
+    "source": "b8ccfbf5a001"
   },
   "affected-list": {
     "height": 563,
-    "source": "251b9411e567"
+    "source": "1a7f34597f7c"
   },
   "agent-question": {
     "height": 421,
-    "source": "43fa16489780"
+    "source": "56448d07d41e"
   },
   "agent-vote": {
     "height": 619,
-    "source": "8a491cd85a2c"
+    "source": "5fbbdfc15c41"
   },
   "agents-disagree": {
     "height": 642,
-    "source": "e302e0fd300a"
+    "source": "080a56a79137"
   },
   "compare-attempts": {
     "height": 721,
-    "source": "c467058cd0f4"
+    "source": "3842e1212322"
   },
   "conflicting-sources": {
     "height": 792,
-    "source": "4a6f03e6f5fa"
+    "source": "43fe40cd737e"
   },
   "collision-warning": {
     "height": 524,
-    "source": "f6e5a60ba65f"
+    "source": "6e20fb52b118"
   },
   "human-handoff": {
     "height": 731,
-    "source": "524dd8ef8069"
+    "source": "17be75f3cb62"
   },
   "shared-document": {
     "height": 778,
-    "source": "6a068e0abd3c"
+    "source": "e54e99289852"
   },
   "live-table": {
     "height": 475,
-    "source": "f7e3b01c13cf"
+    "source": "cd458df5ddd5"
   },
   "draft-review": {
     "height": 434,
-    "source": "933115555f0d"
+    "source": "8cc50705be4f"
   },
   "document-check": {
     "height": 820,
-    "source": "d0418c4e7799"
+    "source": "e77a3a238cb5"
   },
   "photo-check": {
     "height": 672,
-    "source": "25dfa0c9c5a7"
+    "source": "bd4b9d8164ab"
   },
   "record-changes": {
     "height": 391,
-    "source": "3c5c55511e2e"
+    "source": "478c6d6b365d"
   },
   "agent-permissions": {
     "height": 400,
-    "source": "d595c4e5b829"
+    "source": "67064a85868a"
   },
   "autonomy-setting": {
     "height": 820,
-    "source": "9d75ca5d5d25"
+    "source": "84b0bb68473b"
   },
   "sure-or-right": {
     "height": 820,
-    "source": "4ee4f129f8ce"
+    "source": "8637b73030d7"
   },
   "access-request": {
     "height": 400,
-    "source": "f906a5c9170c"
+    "source": "3eb3172b0d9a"
   },
   "agent-profile": {
     "height": 820,
-    "source": "9171e4da9468"
+    "source": "f59e40b0a6a8"
   },
   "run-list": {
     "height": 424,
-    "source": "60b900622ab4"
+    "source": "7b0e6585be01"
   },
   "agent-board": {
     "height": 758,
-    "source": "e090dc3441e5"
+    "source": "8ec939bc0a98"
   },
   "agent-map": {
     "height": 276,
-    "source": "4ea589fb8933"
+    "source": "569e657a095c"
   },
   "fleet-overview": {
     "height": 662,
-    "source": "665591107c26"
+    "source": "1bb97adcc419"
   },
   "live-lanes": {
     "height": 734,
-    "source": "0fc547e3a3b3"
+    "source": "a265bac0a13c"
   },
   "request-sorting": {
     "height": 820,
-    "source": "b41f314c442c"
+    "source": "55c181d0dca3"
   },
   "agent-org-chart": {
-    "height": 700,
-    "source": "6515ef1fa677"
+    "height": 720,
+    "source": "af8b8cd5bb71"
   },
   "task-queue": {
     "height": 575,
-    "source": "22018627664c"
+    "source": "c336856a8c88"
   },
   "away-recap": {
     "height": 753,
-    "source": "f0320d9a7076"
+    "source": "7752abb858d7"
   },
   "run-history": {
-    "height": 475,
-    "source": "23e4635f8636"
+    "height": 531,
+    "source": "004e943cae8f"
   },
   "decision-receipt": {
     "height": 743,
-    "source": "2a8ebebc17fc"
+    "source": "0711a1646d5c"
   },
   "incident-view": {
     "height": 820,
-    "source": "29bfb0124fc1"
+    "source": "a3cba2b3dc38"
   },
   "mistake-trace": {
     "height": 683,
-    "source": "9dc6562a37f6"
+    "source": "761715428212"
   },
   "run-controls": {
     "height": 353,
-    "source": "1210a8005ffe"
+    "source": "cbbf6d0afdf1"
   },
   "run-timeline": {
     "height": 640,
-    "source": "b109481d80d8"
+    "source": "9ba5209528a2"
   },
   "screen-replay": {
     "height": 710,
-    "source": "8dc6451b34c6"
+    "source": "8d8b4167a261"
   },
   "in-view": {
     "height": 820,
-    "source": "f3dc94449599"
+    "source": "02cd83f020b4"
   },
   "call-review": {
     "height": 759,
-    "source": "460b41fbf373"
+    "source": "a7815d469589"
   },
   "spending-limit": {
     "height": 303,
-    "source": "1cdbc226328e"
+    "source": "52a7e63dd786"
   },
   "steer-run": {
     "height": 403,
-    "source": "dd9ef7abab1c"
+    "source": "de857aad20bd"
   },
   "checkpoints": {
     "height": 234,
-    "source": "355f282bd9f6"
+    "source": "7d447452464e"
   },
   "undo-log": {
     "height": 438,
-    "source": "e4db4c74c398"
+    "source": "e467479df5ae"
   },
   "test-results": {
     "height": 575,
-    "source": "5f884c19f0e6"
+    "source": "120014e102f9"
   },
   "spot-check": {
     "height": 624,
-    "source": "0ccda06a27f4"
+    "source": "e1f65d929881"
   },
   "corrections-log": {
     "height": 820,
-    "source": "fa9138f65ab9"
+    "source": "b08492ef95e4"
   },
   "memory-review": {
     "height": 366,
-    "source": "606dad04cf3d"
+    "source": "9d621bfdc75e"
   }
 }

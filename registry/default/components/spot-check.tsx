@@ -12,6 +12,10 @@ import {
 } from "@/registry/default/lib/spot-check"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type SpotCheckItem = {
   id: string
   title: string
@@ -75,7 +79,7 @@ function headline({ open, size, verdict, fewest, most, total }: SpotCheckResult,
   return fewest === most ? `${percent(most / total)} are wrong` : `${percent(fewest / total, Math.floor)} to ${percent(most / total, Math.ceil)} are wrong`
 }
 
-/** Where the real error rate can be. Orange is the part that is only there because something was not checked. */
+/** Where the real error rate can be. Blue is the part that is only there because something was not checked. */
 function Scale({ result, limit }: { result: SpotCheckResult; limit?: number }) {
   const { fewest, most, mostIfRight, total, rate } = result
   const needed = Math.max(most / total, (limit ?? 0) * 1.3)
@@ -156,8 +160,8 @@ function Summary({ result, limit, noun, headingRef }: SummaryProps) {
               </>
             )}{" "}
             {pending.length > 0 && (
-              <span className="text-attention">
-                The orange part comes from {pending.join(" and ")}.
+              <span className={flagged}>
+                The colored part comes from {pending.join(" and ")}.
               </span>
             )}
             {enough !== null && enough > size && `At this rate, a new sample of about ${number(enough)} could tell.`}
@@ -231,7 +235,7 @@ function Card({ item, position, check, locked, headingRef, noteRef, onVerdict, o
           {item.input && part("What came in", item.input)}
           {part("What the agent did", item.output, true)}
           {item.evidence !== undefined &&
-            part("Compare with", item.evidence ?? <span className="text-attention">Nothing. The agent left no evidence for this one.</span>)}
+            part("Compare with", item.evidence ?? <span className={flagged}>Nothing. The agent left no evidence for this one.</span>)}
         </dl>
       </div>
       {(!locked || check) && (
@@ -376,7 +380,7 @@ export function SpotCheck({
                   "min-w-0 flex-1 rounded-[2px] transition-[background-color,transform] duration-300 motion-reduce:transition-none",
                   verdict ? verdicts[verdict].mark : "bg-muted inset-ring inset-ring-border",
                   item.id === currentId && "scale-y-150",
-                  item.id === currentId && !verdict && "bg-attention-soft inset-ring-attention"
+                  item.id === currentId && !verdict && "bg-foreground/10 inset-ring-foreground"
                 )}
               />
             )

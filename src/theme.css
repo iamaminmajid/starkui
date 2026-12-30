@@ -30,9 +30,9 @@
 }
 
 :root {
-  --attention: #c93a08;
+  --attention: #0067db;
   --attention-foreground: #ffffff;
-  --attention-soft: #fff1ea;
+  --attention-soft: #e8f2ff;
   --success: #0f7a4a;
   --lift-near: rgb(0 0 0 / 0.06);
   --lift-far: rgb(0 0 0 / 0.16);
@@ -52,16 +52,16 @@
   --primary-foreground: #ffffff;
   --border: rgb(0 0 0 / 0.1);
   --input: rgb(0 0 0 / 0.14);
-  --ring: #c93a08;
+  --ring: #6a6a74;
   --sidebar: #f1f1f2;
   --sidebar-foreground: #151517;
   --radius: 0.625rem;
 }
 
 .dark {
-  --attention: #ff8354;
-  --attention-foreground: #1a0d07;
-  --attention-soft: #2e1a12;
+  --attention: #45a8ff;
+  --attention-foreground: #04121f;
+  --attention-soft: #0d2640;
   --success: #54cf94;
   --lift-near: rgb(0 0 0 / 0.4);
   --lift-far: rgb(0 0 0 / 0.8);
@@ -81,7 +81,7 @@
   --primary-foreground: #131315;
   --border: rgb(255 255 255 / 0.1);
   --input: rgb(255 255 255 / 0.14);
-  --ring: #ff8354;
+  --ring: #a6a6b0;
   --sidebar: #0b0b0c;
   --sidebar-foreground: #f2f2f3;
 }

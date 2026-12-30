@@ -63,7 +63,7 @@ const wordStyles: Record<ShownStatus, string> = {
   supported: "",
   settled: "",
   waiting: "text-muted-foreground",
-  contradicted: "underline decoration-attention decoration-2 underline-offset-4",
+  contradicted: "underline decoration-attention decoration-wavy decoration-[1.5px] underline-offset-4",
   unchecked: "underline decoration-attention decoration-dotted decoration-[1.5px] underline-offset-4",
 }
 

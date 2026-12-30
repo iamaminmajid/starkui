@@ -64,7 +64,7 @@ function Fold({ open, id, children }: { open: boolean; id?: string; children: Re
 
 function Warning({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex gap-1.5 text-attention">
+    <p className="flex gap-1.5 text-foreground [&>svg]:text-attention">
       <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
       <span className="min-w-0">{children}</span>
     </p>
@@ -102,9 +102,9 @@ function Evidence({ answer, sources, nameOf, saidNoSource = false }: EvidencePro
                 {missing ? <TriangleAlert /> : (source.icon ?? <FileText />)}
               </span>
               <div className="min-w-0 flex-1">
-                <div className={cn("flex flex-wrap gap-x-2", missing && "text-attention")}>
+                <div className="flex flex-wrap gap-x-2">
                   <span className="font-medium">
-                    {missing && "Not checked: "}
+                    {missing && <span className="text-attention">Not checked: </span>}
                     {source.title}
                   </span>
                   {source.meta && <span className="text-muted-foreground">{source.meta}</span>}

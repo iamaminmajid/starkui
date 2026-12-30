@@ -16,6 +16,10 @@ import {
 import type { Handoff } from "@/registry/default/lib/human-handoff"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type DontKnowProps = Omit<React.ComponentProps<"article">, "title" | "children"> & {
   answer: DontKnowAnswer
   /** True while `answer.text` is still arriving. The rest shows once it is false. */
@@ -71,7 +75,7 @@ function Section({ title, order, children }: { title: string; order: number; chi
 
 function Warning({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className={cn("flex gap-1.5 text-[0.8125rem]/5 text-attention", className)}>
+    <p className={cn("flex gap-1.5 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention", className)}>
       <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
       <span>{children}</span>
     </p>
@@ -244,7 +248,7 @@ function Person({ person, draft, writing, onWritingChange, onAsk }: PersonProps)
           <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
             <div id={id} className={cn(small, "mr-auto min-w-0 wrap-anywhere")}>
               {state === "failed" ? (
-                <span className="text-attention">This may not have arrived. Sending again could ask twice.</span>
+                <span className={flagged}>This may not have arrived. Sending again could ask twice.</span>
               ) : (
                 person.contact && `Goes to ${person.contact}`
               )}
@@ -297,7 +301,7 @@ export function DontKnow({
           <Section title="Where it looked" order={0}>
             <div className="space-y-2.5 pt-3.5 pb-1.5">
               {places.length > 0 && <Coverage places={places} />}
-              <p className={cn("text-pretty", !sure.complete && "text-attention")}>{sure.text}</p>
+              <p className={cn("text-pretty", !sure.complete && flagged)}>{sure.text}</p>
             </div>
             {places.length > 0 && (
               <ul className="divide-y">
@@ -347,7 +351,7 @@ export function DontKnow({
             )}
             {onHandOff && (
               <div className="flex flex-wrap items-center gap-3 border-t pt-3">
-                <div role="status" className={cn("mr-auto", small, handOff.state === "failed" && "text-attention")}>
+                <div role="status" className={cn("mr-auto", small, handOff.state === "failed" && flagged)}>
                   {handOff.state === "done"
                     ? "Handed over with everything above."
                     : handOff.state === "failed"

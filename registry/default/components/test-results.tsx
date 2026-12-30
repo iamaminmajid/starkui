@@ -118,7 +118,7 @@ function Summary({ before, after, cases, result, formatCost }: {
             {counts.better} got better and {counts.worse} got worse.{" "}
             {winner === "unclear" && counts.better + counts.worse > 0 && "A difference this small can be chance. "}
             {counts.unchecked > 0 && (
-              <span className="text-attention">
+              <span className="text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">
                 {plural(counts.unchecked, "case was", "cases were")} not checked
                 {winner !== "none" && !settled ? " and could change this." : ", so not counted."}
               </span>

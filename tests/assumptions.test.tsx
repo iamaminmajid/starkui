@@ -192,7 +192,7 @@ test("a new assumption is reported until it is checked", async () => {
   press("45 days")
   await calls[0]!.finish((all) => [{ ...all[0]!, value: "45" }, { ...sales, id: "rate", label: "Rate", value: "32" }])
   expect(changed().getByText("No longer needed: Sales")).toBeTruthy()
-  expect(changed().getByText("New, not checked: Rate")).toBeTruthy()
+  expect(changed().getByText("New, not checked:").parentElement!.textContent).toBe("New, not checked: Rate")
   fireEvent.click(row(/^Rate/))
   press("32 is right")
   expect(changed().queryByText(/New, not checked/)).toBeNull()

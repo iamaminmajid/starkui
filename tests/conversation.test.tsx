@@ -151,7 +151,7 @@ test("an incomplete answer says so and why, and goes on in the same message", as
   const onContinue = vi.fn()
   const cut = ai("a1", "q1", { text: "Half", status: "cut-off", reason: "It reached the length limit." })
   render(<Conversation messages={[person("q1", null), cut]} onContinue={onContinue} onRetry={vi.fn()} />)
-  expect(screen.getByText("This answer is not complete. It reached the length limit.").parentElement!.className).toContain("text-attention")
+  expect(screen.getByText("This answer is not complete. It reached the length limit.").className).toContain("bg-attention")
   fireEvent.click(button("Continue"))
   await settle()
   expect(onContinue).toHaveBeenCalledWith(cut)

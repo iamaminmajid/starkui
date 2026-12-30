@@ -23,6 +23,10 @@ import {
 } from "@/registry/default/lib/run-timeline"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const stripes = "bg-[repeating-linear-gradient(135deg,currentColor_0_2px,transparent_2px_5px)]"
 const focus = "focus-visible:outline-2 focus-visible:outline-ring"
 // Bars grow in a straight line, and only change rows with a bounce.
@@ -252,7 +256,7 @@ function Detail({ id, item, timeline, heldUp, show, timeZone, onClose }: DetailP
         {end !== "unknown" && (
           <Fact label="Same time">
             {others.length > 0 ? quoted(others.map((other) => other.step)) : maybe.length > 0 ? "Nothing else for certain" : "Nothing else ran"}
-            {maybe.length > 0 && <span className="text-attention">. Maybe also {quoted(maybe)}, which never reported an end.</span>}
+            {maybe.length > 0 && <span className="text-foreground">. Maybe also {quoted(maybe)}, which never reported an end.</span>}
           </Fact>
         )}
         {step.kind !== "person" && (
@@ -462,7 +466,7 @@ export function RunTimeline({ steps, state, startedAt, endedAt, now: givenNow, c
         <p className="mt-2 px-4.5 text-[0.8125rem]/5 text-pretty text-muted-foreground">
           The run had to wait for these. Making any other step faster would not have helped.
           {holdUp!.unsure.length > 0 && (
-            <span className="text-attention"> Not certain, because nobody knows when {quoted(holdUp!.unsure)} ended.</span>
+            <span className={flagged}> Not certain, because nobody knows when {quoted(holdUp!.unsure)} ended.</span>
           )}
         </p>
       )}
@@ -610,7 +614,7 @@ export function RunTimeline({ steps, state, startedAt, endedAt, now: givenNow, c
       </div>
 
       {unplaced.length > 0 && (
-        <p className="border-t px-4.5 py-3 text-[0.8125rem]/5 text-pretty text-attention">
+        <p className={cn("border-t px-4.5 py-3 text-[0.8125rem]/5 text-pretty", flagged)}>
           Not on the timeline, because nobody reported when {unplaced.length === 1 ? "it" : "they"} started: {quoted(unplaced)}.
         </p>
       )}

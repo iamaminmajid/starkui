@@ -20,7 +20,7 @@ Shows how an agent looked for an answer. Paths grow from the question while it w
 - **Fill in `read` from what your tools returned**, not from what the model says it read. Left out, the trail says that nobody knows how much was read.
 - **Add pages the agent saw and skipped as `unopened`.** The trail can only show what it is told about, so a place nobody logged is missing without a trace.
 - A dead end is a page that was read in full and had nothing in it. If only a part was read, it counts as skimmed.
-- **An orange line into the answer** means that the page behind it was not read in full, never loaded or was never opened. A line into the answer doesn’t mean that the page is right.
+- **A blue line into the answer** means that the page behind it was not read in full, never loaded or was never opened. A line into the answer doesn’t mean that the page is right.
 - `onSend` adds “Look here”, “Try again” or “Read the rest” to a step. Set the step to `working` when the agent sets off, and add what it finds with `from` set to that step. Without `onSend` the trail is read-only.
 - From 24 steps on, paths that didn’t lead to the answer are folded. Change that with `foldFrom`. The counts at the top always include everything, and each one shows only those paths.
 - Arrow keys move along the paths, Enter opens a step and Escape closes it. “Show as text” gives the same as a list in full sentences.

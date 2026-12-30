@@ -253,18 +253,18 @@ function Reality({ row, running, asked, onAskWhy }: { row: ComparedRow; running:
       ))}
       {row.agreedBy.length > 0 && <p className="text-muted-foreground">Agreed by {row.agreedBy.join(", ")}.</p>}
       {(row.gaps.length > 0 || row.unchecked.length > 0) && !active && (
-        <div className="mt-1 flex animate-agent-in gap-1.5 text-attention motion-reduce:animate-none">
+        <div className="mt-1 flex animate-agent-in gap-1.5 text-foreground [&>svg]:text-attention motion-reduce:animate-none">
           <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
           <p className="min-w-0">
             {unchecked.length > 0 && (
               <>
-                <span className="font-medium">Not checked:</span> {sentence(unchecked.join("; "))}{" "}
+                <span className="font-medium text-attention">Not checked:</span> {sentence(unchecked.join("; "))}{" "}
               </>
             )}
             {row.gaps.flatMap((gap) => explainGap(gap, running) ?? []).join(" ")}
             {row.gaps.includes("reason") &&
               (asked ? (
-                <span className="font-medium"> Asked, no answer yet.</span>
+                <span className="font-medium text-attention"> Asked, no answer yet.</span>
               ) : (
                 onAskWhy && (
                   <>

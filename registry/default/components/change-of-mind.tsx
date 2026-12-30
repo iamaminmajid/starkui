@@ -285,8 +285,8 @@ export function ChangeOfMind({ question, answers, moments, sources, working = fa
                               {original.checked ? (source?.icon ?? <FileText />) : <TriangleAlert />}
                             </span>
                             <div className="min-w-0 text-pretty">
-                              <span className={cn("font-medium", !original.checked && "text-attention")}>
-                                {!original.checked && "Not checked: "}
+                              <span className="font-medium">
+                                {!original.checked && <span className="text-attention">Not checked: </span>}
                                 {titleOf(sourceId)}
                               </span>
                               {source?.meta && <span className="text-muted-foreground">, {source.meta}</span>}
@@ -303,7 +303,7 @@ export function ChangeOfMind({ question, answers, moments, sources, working = fa
                           Its reason: {moment.reason}
                         </p>
                       )}
-                      {gap && <p className={cn("mt-1 font-medium text-pretty", alert && "text-attention")}>{gap}</p>}
+                      {gap && <p className={cn("mt-1 font-medium text-pretty", alert && "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden")}>{gap}</p>}
                     </div>
                   </li>
                 )
@@ -322,7 +322,7 @@ export function ChangeOfMind({ question, answers, moments, sources, working = fa
         </div>
 
         {!working && !replaying && (isUnbacked(now) || summary.unexplained.length + summary.unchecked.length > 0) && (
-          <div data-slot="change-of-mind-unverified" className="flex gap-2 border-t px-4.5 py-3 text-[0.8125rem]/5 text-attention">
+          <div data-slot="change-of-mind-unverified" className="flex gap-2 border-t px-4.5 py-3 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention">
             <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
             <ul className="min-w-0 space-y-1 text-pretty">
               {isUnbacked(now) && (
@@ -340,7 +340,7 @@ export function ChangeOfMind({ question, answers, moments, sources, working = fa
               {summary.unexplained.length > (isUnbacked(now) && now.standing !== "guess" ? 1 : 0) && (
                 <li>{summary.unexplained.length === 1 ? "1 shift has" : `${summary.unexplained.length} shifts have`} no new, checked evidence behind {summary.unexplained.length === 1 ? "it" : "them"}.</li>
               )}
-              {summary.unchecked.length > 0 && <li><span className="font-medium">Not checked:</span> {listNames.format(summary.unchecked.map(titleOf))}.</li>}
+              {summary.unchecked.length > 0 && <li><span className="font-medium text-attention">Not checked:</span> {listNames.format(summary.unchecked.map(titleOf))}.</li>}
             </ul>
           </div>
         )}

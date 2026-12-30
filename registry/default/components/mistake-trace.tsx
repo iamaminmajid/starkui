@@ -17,6 +17,10 @@ import {
 import { layoutTrace } from "@/registry/default/lib/mistake-trace-layout"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type MistakeTraceProps = Omit<React.ComponentProps<"section">, "title" | "children"> & {
   title?: string
   /** Every step of the run, in the order they ran, and what later used their results. */
@@ -174,7 +178,7 @@ export function MistakeTrace({
     return (
       <section aria-label={title} data-slot="mistake-trace" className={cn("rounded-2xl border bg-card px-4.5 py-4 text-sm text-card-foreground shadow-xs", className)} {...props}>
         <div className="font-semibold">{title}</div>
-        <p className="text-attention">The steps behind this answer were not recorded, so it can’t be traced.</p>
+        <p className={flagged}>The steps behind this answer were not recorded, so it can’t be traced.</p>
       </section>
     )
   }
@@ -366,7 +370,7 @@ export function MistakeTrace({
       <div className="grid border-t @2xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div id={panelId} role="region" aria-label={active.label} className="min-w-0 px-4.5 py-4">
           <div className="font-semibold wrap-anywhere">{active.label}</div>
-          <p className={cn("mt-0.5", reason.doubt ? "text-attention" : "text-muted-foreground")}>{reason.text}</p>
+          <p className={cn("mt-0.5", reason.doubt ? flagged : "text-muted-foreground")}>{reason.text}</p>
 
           {next && (
             <button type="button" onClick={() => setPicked(next.id)} className={cn(small, "mt-2.5 border bg-background shadow-xs hover:bg-muted")}>
@@ -382,7 +386,7 @@ export function MistakeTrace({
                 <dd>
                   <ul className="-my-1.5">{activeInputs.ids.map((id) => stepRow(byId.get(id)!, stateOf(byId.get(id)!)))}</ul>
                   {activeInputs.unrecorded && (
-                    <p className="text-attention">{activeInputs.ids.length > 0 ? "Something else that was not recorded." : "Not recorded."}</p>
+                    <p className={flagged}>{activeInputs.ids.length > 0 ? "Something else that was not recorded." : "Not recorded."}</p>
                   )}
                 </dd>
               </>
@@ -414,7 +418,7 @@ export function MistakeTrace({
                   {activeState !== "unchecked" ? (
                     active.checkedBy
                   ) : (
-                    <span className="text-attention">Nobody. Only the agent says that it is {said}.</span>
+                    <span className={flagged}>Nobody. Only the agent says that it is {said}.</span>
                   )}
                 </dd>
               </>
@@ -462,7 +466,7 @@ export function MistakeTrace({
             </p>
           )}
           {trace.mayReach.length > 0 && (
-            <p className="mt-2 text-[0.8125rem]/5 text-attention">
+            <p className={cn("mt-2 text-[0.8125rem]/5", flagged)}>
               If it started earlier, {joinNames(trace.mayReach)} may be wrong too.
             </p>
           )}

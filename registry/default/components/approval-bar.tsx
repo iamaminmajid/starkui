@@ -165,7 +165,7 @@ export function ApprovalBar({
         </svg>
       )}
       {warning && status === "waiting" && (
-        <div className="mb-3 flex gap-2 border-b pb-3 text-[0.8125rem]/5 text-attention">
+        <div className="mb-3 flex gap-2 border-b pb-3 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
           <div>{warning}</div>
         </div>

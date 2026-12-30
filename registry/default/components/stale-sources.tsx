@@ -24,6 +24,10 @@ import {
 } from "@/registry/default/lib/source-freshness"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 /** update: read the new version and correct the answer. replace: find a newer source. recheck: try to look again. */
 export type StaleSourceAction = "update" | "replace" | "recheck"
 
@@ -314,7 +318,7 @@ function Passage({ source }: { source: DatedSource }) {
 
 function Uses({ source }: { source: DatedSource }) {
   if (source.usedFor.length === 0)
-    return <p className="text-[0.8125rem]/5 text-attention">Nobody recorded which parts of the answer rely on this.</p>
+    return <p className={cn("text-[0.8125rem]/5", flagged)}>Nobody recorded which parts of the answer rely on this.</p>
 
   return (
     <div>
@@ -422,7 +426,7 @@ function Row({ source, onHandled }: RowProps) {
             <Passage source={source} />
             <Uses source={source} />
             {message && (
-              <p role="alert" className="text-[0.8125rem]/5 text-pretty text-attention">
+              <p role="alert" className={cn("text-[0.8125rem]/5 text-pretty", flagged)}>
                 {message}
               </p>
             )}
@@ -572,7 +576,7 @@ export function StaleSources({ className, ...props }: StaleSourcesProps) {
           {checking ? (
             `${looked.length} of ${sources.length} looked at`
           ) : sources.length === 0 ? (
-            <span className="text-attention">Nobody can tell how old this is.</span>
+            <span className={flagged}>Nobody can tell how old this is.</span>
           ) : (
             <>
               {open > 0 && (

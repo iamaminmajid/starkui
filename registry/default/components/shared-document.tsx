@@ -24,6 +24,10 @@ import {
 } from "@/registry/default/lib/shared-document"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type DocumentCursor = {
   /** Where the writer is. With a suggestion, the cursor stands in its new words. */
   passageId?: string
@@ -176,8 +180,8 @@ function findSpot(pieces: HTMLElement[], offset = Infinity): { left: number; top
 
 function Doubt({ children }: { children: React.ReactNode }) {
   return (
-    <p className={cn(small, "text-pretty text-attention")}>
-      <span className="font-medium">Not checked:</span> {children}
+    <p className={cn(small, "text-pretty text-foreground")}>
+      <span className="font-medium text-attention">Not checked:</span> {children}
     </p>
   )
 }
@@ -383,7 +387,7 @@ export function SharedDocument({ title, document: doc, writers, you, onAction, c
     if (state === "agent") return `${nameOf(passage.check!.by)} compared it, but no person has checked it.`
     return "Nobody has checked it."
   }
-  const failure = <p className={cn(small, "text-attention")}>That may not have arrived. Try again.</p>
+  const failure = <p className={cn(small, flagged)}>That may not have arrived. Try again.</p>
 
   const editor = (passage: Passage, reject?: string[]) => (
     <Editor
@@ -424,7 +428,7 @@ export function SharedDocument({ title, document: doc, writers, you, onAction, c
         </p>
         {suggestion.reason && <p className={cn(small, "text-pretty text-muted-foreground")}>{suggestion.reason}</p>}
         {outdated && (
-          <p className={cn(small, "text-pretty text-attention")}>
+          <p className={cn(small, "text-pretty", flagged)}>
             The sentence changed in the meantime. The edit was “{suggestion.replace}” to “{suggestion.text}”.
           </p>
         )}

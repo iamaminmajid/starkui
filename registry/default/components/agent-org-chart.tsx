@@ -22,11 +22,15 @@ import {
 import { coverLine, fitsTree, layoutOrg, readingOrder, TILE, type OrgBranch } from "@/registry/default/lib/agent-org-layout"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type AgentOrgChartProps = Omit<React.ComponentProps<"section">, "title" | "children"> & {
   title?: string
   people: OrgPerson[]
   agents: OrgAgent[]
-  /** The id of the person who is looking. Questions for them turn orange. */
+  /** The id of the person who is looking. Questions for them turn blue. */
   me?: string
   /**
    * Gives agents to someone else. Update `agents` first, then let the promise resolve.
@@ -695,7 +699,7 @@ export function AgentOrgChart({
         <div className="font-semibold wrap-anywhere">{agent.name}</div>
         <div className="space-y-0.5 text-[0.8125rem]/5 text-muted-foreground">
           <p>{agent.stopped ? "Stopped." : agent.now === undefined ? "No work right now." : `${agent.now}.`}</p>
-          <p className={cn(!answers && "text-attention")}>
+          <p className={cn(!answers && flagged)}>
             {!owner
               ? agent.ownerId === undefined
                 ? "Nobody is responsible for it."
@@ -706,8 +710,8 @@ export function AgentOrgChart({
                   ? `${name(owner)} is responsible.`
                   : `${name(owner)} is responsible, but away${until(owner)}, and nobody covers.`}
           </p>
-          {agent.accepted === false && owner && !movedIds.has(agent.id) && <p className="text-attention">Not confirmed: {owner.name} has not said yes yet.</p>}
-          <p className={cn(agent.checks === undefined && "text-attention")}>
+          {agent.accepted === false && owner && !movedIds.has(agent.id) && <p className="text-foreground"><span className="font-medium text-attention">Not confirmed:</span> {owner.name} has not said yes yet.</p>}
+          <p className={cn(agent.checks === undefined && flagged)}>
             {agent.checks === undefined ? "Not known: how much of its work has to be checked." : `${count(agent.checks, "result")} to check a day.`}
           </p>
         </div>
@@ -718,7 +722,7 @@ export function AgentOrgChart({
               return (
                 <li key={question.id} className="border-l-2 border-foreground/20 pl-3 text-[0.8125rem]/5">
                   <span className="wrap-anywhere">{question.text}</span>
-                  <span className={cn("block", answers && answers.id !== me ? "text-muted-foreground" : "text-attention")}>
+                  <span className={cn("block", answers && answers.id !== me ? "text-muted-foreground" : flagged)}>
                     {answers ? `Waits for ${answers.id === me ? "you" : answers.name}` : "Nobody can answer"}
                     {asked ? `, asked ${formatAge(asked, now)} ago` : ". It is not known since when"}
                   </span>
@@ -741,18 +745,18 @@ export function AgentOrgChart({
         </div>
         <div className="space-y-0.5 text-[0.8125rem]/5 text-muted-foreground">
           {away && (
-            <p className={cn(!answers && "text-attention")}>
+            <p className={cn(!answers && flagged)}>
               Away{until(person)}. {answers ? `${name(answers)} answers for their agents.` : own.length > 0 ? "Nobody answers for their agents." : "They have no agents."}
             </p>
           )}
           {covered.length > 0 && <p>Also answers for {list(covered.map((other) => other.name))}, who {covered.length === 1 ? "is" : "are"} away.</p>}
           {!away && (
-            <p className={cn(load.over && "text-attention")}>
+            <p className={cn(load.over && flagged)}>
               Gets {checksOf(load)} results to check a day.{" "}
               {person.canCheck === undefined ? "Nobody said how many they can check." : load.over ? `They can check ${person.canCheck}, so about ${load.checks - person.canCheck} go unchecked.` : `They can check ${person.canCheck}.`}
             </p>
           )}
-          {!away && load.unknown.length > 0 && <p className="text-attention">Not known, so not counted: {named(load.unknown)}.</p>}
+          {!away && load.unknown.length > 0 && <p className="text-foreground"><span className="font-medium text-attention">Not known,</span> so not counted: {named(load.unknown)}.</p>}
         </div>
         {own.length > 0 ? agentChips(own) : !away && <p className="text-[0.8125rem]/5 text-muted-foreground">No agents of their own.</p>}
       </>
@@ -804,7 +808,7 @@ export function AgentOrgChart({
       </header>
 
       {!live && heard && (
-        <p role="status" className="border-b px-4.5 py-2 text-[0.8125rem]/5 text-attention">
+        <p role="status" className={cn("border-b px-4.5 py-2 text-[0.8125rem]/5", flagged)}>
           No news for {formatAge(heard, now)}. This is how it was then, not how it is now.
         </p>
       )}
@@ -930,7 +934,7 @@ export function AgentOrgChart({
                   {pickedNobody && (
                     <>
                       <div className="font-semibold">Nobody responsible</div>
-                      <p className="text-[0.8125rem]/5 text-attention">{after.problems.filter((problem) => problem.type === "nobody").map(explainProblem)}</p>
+                      <p className={cn("text-[0.8125rem]/5", flagged)}>{after.problems.filter((problem) => problem.type === "nobody").map(explainProblem)}</p>
                       {agentChips(alone.map((id) => after.agents.get(id)!.agent))}
                     </>
                   )}
@@ -972,13 +976,13 @@ export function AgentOrgChart({
                   )}
                 </div>
                 {status === "failed" ? (
-                  <p role="alert" className="text-[0.8125rem]/5 text-attention">
+                  <p role="alert" className={cn("text-[0.8125rem]/5", flagged)}>
                     This was not confirmed. Check who has {moves.length === 1 ? "it" : "them"} before you try again.
                   </p>
                 ) : (
                   <ul aria-label="What changes" className="space-y-0.5 text-[0.8125rem]/5 text-muted-foreground">
                     {facts.map(({ text, alert }) => (
-                      <li key={text} className={cn(alert && "text-attention")}>
+                      <li key={text} className={cn(alert && flagged)}>
                         {text}
                       </li>
                     ))}
@@ -1013,7 +1017,7 @@ export function AgentOrgChart({
                   <li key={`${item.id}/${problem.type}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 first:pt-0 last:pb-0">
                     <div className="min-w-0 flex-1 basis-60">
                       <div className="font-medium">{problem.type === "nobody" ? "Nobody responsible" : name(problem.person)}</div>
-                      <p className="text-[0.8125rem]/5 text-attention">{explainProblem(problem)}</p>
+                      <p className={cn("text-[0.8125rem]/5", flagged)}>{explainProblem(problem)}</p>
                     </div>
                     <button type="button" aria-label={`Show ${problem.type === "nobody" ? "agents with nobody responsible" : problem.person.name}`} onClick={() => (pick(item), focusPanel())} className={outlined}>
                       Show

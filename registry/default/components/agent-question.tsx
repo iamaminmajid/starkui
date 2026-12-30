@@ -144,10 +144,10 @@ function Choice({ name, label, tag, outcome, unchecked, picked, onPick, onLabelC
           {tag && <span className="sr-only">{tag}. </span>}
           <span className="block">{outcome}</span>
           {unchecked && (
-            <span className="mt-0.5 flex gap-1.5 text-attention">
+            <span className="mt-0.5 flex gap-1.5 text-foreground [&>svg]:text-attention">
               <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
               <span>
-                <span className="font-medium">Not checked:</span> {unchecked}
+                <span className="font-medium text-attention">Not checked:</span> {unchecked}
               </span>
             </span>
           )}
@@ -338,7 +338,7 @@ export function AgentQuestion({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t py-3 pr-3.5 pl-4.5">
             <div className="mr-auto min-w-0 flex-1 basis-48 text-[0.8125rem]/5 text-muted-foreground">
               {status === "failed" ? (
-                <span className="text-attention">Your answer may not have arrived. Try again.</span>
+                <span className="text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">Your answer may not have arrived. Try again.</span>
               ) : (
                 untilAnswered
               )}

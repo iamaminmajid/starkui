@@ -28,7 +28,7 @@ const button =
 
 const small = "text-[0.8125rem]/5 text-muted-foreground"
 
-// Paper is white, also when the screen is dark.
+// Paper is white, also when the screen is dark. The same colors as the light theme.
 const paper = {
   colorScheme: "light",
   "--background": "#ffffff",
@@ -38,8 +38,8 @@ const paper = {
   "--muted": "#f5f5f6",
   "--muted-foreground": "#55555c",
   "--border": "rgb(0 0 0 / 0.2)",
-  "--attention": "#c93a08",
-  "--attention-soft": "#fff1ea",
+  "--attention": "#0067db",
+  "--attention-soft": "#e8f2ff",
   "--success": "#0f7a4a",
 } as React.CSSProperties
 
@@ -175,7 +175,7 @@ function Later({ check, timeZone, className }: { check: LaterCheck; timeZone?: s
 
 function Unknown({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex gap-3 py-3 text-attention">
+    <p className="flex gap-3 py-3 text-foreground [&>svg]:text-attention">
       <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
       {children}
     </p>
@@ -247,10 +247,10 @@ function Sheet({ receipt, later, fingerprint, seal, timeZone, actions, print = f
       {...props}
     >
       {seal === "changed" && (
-        <div className="flex gap-3 rounded-t-2xl border-b bg-attention-soft px-4 py-3 text-attention @lg:px-6">
+        <div className="flex gap-3 rounded-t-2xl border-b bg-attention-soft px-4 py-3 text-foreground [&>svg]:text-attention @lg:px-6">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
           <p>
-            <span className="font-medium">Don’t rely on this receipt.</span> Something in it was changed after it was recorded.
+            <span className="font-medium text-attention">Don’t rely on this receipt.</span> Something in it was changed after it was recorded.
           </p>
         </div>
       )}

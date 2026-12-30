@@ -20,6 +20,10 @@ import {
 } from "@/registry/default/lib/sure-or-right"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type SureOrRightProps = Omit<React.ComponentProps<"section">, "children"> & {
   /** Everything the agent decided in the period, also what nobody checked. */
   cases: SureCase[]
@@ -76,8 +80,8 @@ const missing = ({ unchecked, unsure }: { unchecked: number; unsure: number }) =
 /** What no rate can count. */
 function NotKnown({ unchecked, unsure }: { unchecked: number; unsure: number }) {
   return unchecked + unsure === 0 ? null : (
-    <span className="text-attention">
-      <span className="font-medium">{unchecked > 0 ? "Not checked:" : "Nobody could judge:"}</span> {unchecked || unsure}
+    <span className="text-foreground">
+      <span className="font-medium text-attention">{unchecked > 0 ? "Not checked:" : "Nobody could judge:"}</span> {unchecked || unsure}
       {unchecked > 0 && unsure > 0 && `, and ${unsure} nobody could judge`}.
     </span>
   )
@@ -480,7 +484,7 @@ function CaseList({ cases, line, label, onActive }: CaseListProps) {
                   <span><span className="text-muted-foreground">{entry.title}:</span> <span className="font-medium">{entry.answer}</span></span>
                   <span className="text-xs/5 text-muted-foreground">{skipsReview(entry.sure, line) ? "Skips review" : "A person checks"}</span>
                 </p>
-                <p className={cn("text-[0.8125rem]/5", isKnown(entry) ? "text-muted-foreground" : "text-attention")}>{verdictText(entry)}</p>
+                <p className={cn("text-[0.8125rem]/5", isKnown(entry) ? "text-muted-foreground" : flagged)}>{verdictText(entry)}</p>
               </div>
             </li>
           )
@@ -585,7 +589,7 @@ export function SureOrRight({
       </p>
 
       {cases.length === unsaid.length ? (
-        <p className="mt-6 rounded-xl bg-attention-soft px-4 py-3 text-attention">
+        <p className={cn("mt-6 rounded-xl bg-attention-soft px-4 py-3", flagged)}>
           {cases.length === 0 ? "There is nothing to compare yet." : "The agent never said how sure it was, so there is nothing to compare."} Everything needs review.
         </p>
       ) : (
@@ -607,7 +611,7 @@ export function SureOrRight({
                 </div>
                 <p role="status" className="text-[0.8125rem]/5 @xl:text-right">
                   {status === "saved" && !changed && <span className="inline-flex h-9 items-center gap-1.5 text-success"><Check aria-hidden className="size-4" /> Saved</span>}
-                  {status === "failed" && <span className="mt-1.5 block text-attention">Not saved. The old line still applies.</span>}
+                  {status === "failed" && <span className={cn("mt-1.5 block", flagged)}>Not saved. The old line still applies.</span>}
                 </p>
               </div>
             )}

@@ -153,7 +153,7 @@ test("opens an agent, then the way one piece of work took, and closes with Escap
   render(<AgentMap agents={agents} work={[doubtful, yours]} now={now} />)
   fireEvent.click(button(/^Checking/))
   fireEvent.click(within(screen.getByRole("list", { name: "Work at Checking" })).getByRole("button"))
-  expect(screen.getByText("Not checked: the address")).toBeTruthy()
+  expect(screen.getByText("Not checked:").parentElement!.textContent).toBe("Not checked: the address")
   expect(within(screen.getByRole("list", { name: "Where it went" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Reading", "Checking"])
   fireEvent.keyDown(button("Close"), { key: "Escape" })
   expect(screen.queryByRole("list", { name: "Where it went" })).toBeNull()
@@ -162,7 +162,7 @@ test("opens an agent, then the way one piece of work took, and closes with Escap
 test("lists everything that was not checked, also when it is finished", () => {
   render(<AgentMap agents={agents} work={[doubtful, { ...yours, finishedAt: now, unchecked: ["the total"] }]} now={now} />)
   fireEvent.click(button("2 not checked"))
-  expect(screen.getByText("Not checked: the total")).toBeTruthy()
+  expect(screen.getAllByText("Not checked:").map((label) => label.parentElement!.textContent)).toContain("Not checked: the total")
   expect(screen.getByText("Finished")).toBeTruthy()
 })
 

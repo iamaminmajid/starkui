@@ -26,6 +26,10 @@ import {
 } from "@/registry/default/lib/image-results"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type ImageChange = {
   /** What should be different. */
   text: string
@@ -187,7 +191,7 @@ function Layers({ src, alt, done, onBroken }: LayersProps) {
 
   if (done && (!src || broken === src)) {
     return (
-      <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center text-xs/4.5 text-attention">
+      <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center text-xs/4.5 text-foreground [&>svg]:text-attention">
         <ImageOff aria-hidden className="size-4.5 stroke-[1.75]" />
         This picture was made, but it can’t be loaded.
       </span>
@@ -415,7 +419,7 @@ export function ImageResults({
   )
 
   const failure = problem && (
-    <p role="alert" className="flex gap-1.5 text-[0.8125rem]/5 text-attention">
+    <p role="alert" className="flex gap-1.5 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention">
       <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
       That did not go through. Nothing was changed.
     </p>
@@ -798,7 +802,7 @@ function Opened(props: OpenedProps) {
             !covered && (
               <div className="flex min-h-12 items-center gap-3 border-t px-4.5 py-1.5 text-[0.8125rem] @max-sm:px-3">
                 {trouble ? (
-                  <p className="mr-auto text-attention">
+                  <p className={cn("mr-auto", flagged)}>
                     {trouble.long}
                     {image.reason && `. ${image.reason}`}
                   </p>
@@ -1211,7 +1215,7 @@ function Made({ item, parent, onShow }: { item: NumberedImage; parent?: Numbered
           </React.Fragment>
         ))}
       </dl>
-      {settings.length === 0 && <p className="mt-1 text-[0.8125rem]/5 text-attention">The model did not report its settings.</p>}
+      {settings.length === 0 && <p className={cn("mt-1 text-[0.8125rem]/5", flagged)}>The model did not report its settings.</p>}
     </div>
   )
 }
