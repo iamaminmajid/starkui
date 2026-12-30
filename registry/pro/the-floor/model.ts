@@ -152,3 +152,33 @@ export function pointOn(path: Point[], part: number): Point {
 
 export const roomBounds = ([x, y, z]: Point) => boundsOf(corners([x, y, z - ROOM.slab], ROOM.width, ROOM.depth, STOREY))
 export const deskBounds = ({ at: [x, y, z], width }: Desk) => boundsOf(corners([x - 0.5, y - 0.4, z - 0.1], width + 1, 1.4, 1.5))
+
+/** The outline of some points on screen, without the points inside. */
+function hull(points: Flat[]): Flat[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const half = (list: Flat[]) => {
+    const line: Flat[] = []
+    for (const point of list) {
+      while (line.length > 1) {
+        const [a, b] = [line.at(-2)!, line.at(-1)!]
+        if ((b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0]) > 0) break
+        line.pop()
+      }
+      line.push(point)
+    }
+    return line.slice(0, -1)
+  }
+  return [...half(sorted), ...half(sorted.reverse())]
+}
+
+export const roomOutline = ([x, y, z]: Point) => hull(corners([x, y, z - ROOM.slab], ROOM.width, ROOM.depth, STOREY).map(project))
+export const deskOutline = ({ at: [x, y, z], width }: Desk) => hull(corners([x - 0.15, y - 0.2, z], width + 0.3, 1.1, 1.3).map(project))
+/** Everything that stands on the ground: the rooms, the lift and the plate below them. */
+export function buildingOutlines({ rooms, storeys }: Building): Flat[][] {
+  const right = Math.max(0, ...rooms.map(([x]) => x)) + ROOM.width
+  return [
+    ...rooms.map(roomOutline),
+    hull(corners([-LIFT, 0, -ROOM.slab], LIFT, WALK, (storeys - 1) * STOREY + ROOM.height * 0.55 + ROOM.slab).map(project)),
+    hull(corners([-LIFT - 0.6, -0.9, -ROOM.slab - 0.1], right + LIFT + 1.1, ROOM.depth + 1.4, 0.1).map(project)),
+  ]
+}

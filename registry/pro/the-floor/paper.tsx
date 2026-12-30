@@ -215,21 +215,24 @@ export type Walk = {
   room: string
   path: Point[]
   sheet: Sheet
-  /** How far along, from 0 to 1. Left out: it starts now and moves by itself. */
+  /** How far along, from 0 to 1. Left out: it moves by itself. */
   part?: number
+  /** When it left, on the clock of `performance.now()`. */
+  startedAt?: number
 }
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2)
 
 /** One figure that carries one sheet. It moves by itself, so the rest doesn't have to redraw for it. */
-function Courier({ walk, seconds, onArrive }: { walk: Walk; seconds: number; onArrive?: (key: string) => void }) {
+function Courier({ walk, seconds, floor, onArrive }: { walk: Walk; seconds: number; /** Only show it on this height. */ floor?: number; onArrive?: (key: string) => void }) {
   const [own, setOwn] = React.useState(0)
   const arrive = React.useRef(onArrive)
   React.useEffect(() => void (arrive.current = onArrive))
   const alone = walk.part === undefined
+  const started = walk.startedAt
   React.useEffect(() => {
     if (!alone) return
-    const start = performance.now()
+    const start = started ?? performance.now()
     let frame = requestAnimationFrame(function step(time) {
       const part = (time - start) / (seconds * 1000)
       if (part >= 1) return arrive.current?.(walk.key)
@@ -237,9 +240,10 @@ function Courier({ walk, seconds, onArrive }: { walk: Walk; seconds: number; onA
       frame = requestAnimationFrame(step)
     })
     return () => cancelAnimationFrame(frame)
-  }, [alone, seconds, walk.key])
+  }, [alone, seconds, started, walk.key])
 
   const at = pointOn(walk.path, ease(walk.part ?? own))
+  if (floor !== undefined && (Math.abs(at[2] - floor) > 0.01 || at[0] < 0)) return null
   return (
     <g data-slot="floor-courier" className="pointer-events-none">
       {at[0] < -0.1 && <Block at={[-LIFT + 0.15, 0.1, at[2] - 0.05]} width={LIFT - 0.35} depth={WALK - 0.15} height={0.05} />}
@@ -253,7 +257,7 @@ function Courier({ walk, seconds, onArrive }: { walk: Walk; seconds: number; onA
 export function PaperModel({ building, rooms, picked, walks, seconds, route, onArrive }: {
   building: Building
   rooms: RoomDrawing[]
-  /** The id of the room to bring forward. The rest goes behind a sheet of tracing paper. */
+  /** The id of the room to bring forward. The rest fades. */
   picked?: string
   walks: Walk[]
   /** How long one walk takes. */
@@ -265,33 +269,23 @@ export function PaperModel({ building, rooms, picked, walks, seconds, route, onA
   // From the bottom up, and from left to right. That is from far to near.
   const order = [...rooms].sort((a, b) => a.origin[2] - b.origin[2] || a.origin[0] - b.origin[0])
   const chosen = order.find((drawing) => drawing.id === picked)
-  const { left, top, right, bottom } = building.bounds
-  const courier = (walk: Walk) => <Courier key={walk.key} walk={walk} seconds={seconds} onArrive={onArrive} />
+  const way = route && route.length > 1 ? route : null
   return (
     <>
-      <Shell building={building} />
-      {order.map((drawing) => drawing !== chosen && <Room key={drawing.id} drawing={drawing} />)}
-      {chosen && walks.filter((walk) => walk.room !== picked).map(courier)}
-      {chosen && (
-        <>
-          <rect
-            x={left - 20} y={top - 20} width={right - left + 40} height={bottom - top + 40}
-            className="pointer-events-none fill-card stroke-none opacity-70 transition-opacity duration-500 motion-reduce:transition-none starting:opacity-0"
-          />
-          <Room drawing={chosen} />
-        </>
-      )}
-      {route && route.length > 1 && (
-        <>
-        <rect x={left - 20} y={top - 20} width={right - left + 40} height={bottom - top + 40} className="pointer-events-none fill-card stroke-none opacity-55 transition-opacity duration-300 motion-reduce:transition-none starting:opacity-0" />
+      {/* Faded as one picture, so nothing shines through anything else. */}
+      <g className="transition-opacity duration-500 motion-reduce:transition-none" opacity={chosen ? 0.28 : way ? 0.45 : 1}>
+        <Shell building={building} />
+        {order.map((drawing) => drawing !== chosen && <Room key={drawing.id} drawing={drawing} />)}
+        {walks.map((walk) => <Courier key={walk.key} walk={walk} seconds={seconds} onArrive={onArrive} />)}
+      </g>
+      {chosen && <Room drawing={chosen} />}
+      {chosen && walks.filter((walk) => walk.room === picked).map((walk) => <Courier key={walk.key} walk={walk} seconds={seconds} floor={chosen.origin[2]} />)}
+      {way && (
         <g fill="none" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none">
-          <polyline points={polygon(...route)} className="stroke-card" style={{ strokeWidth: 5 }} />
-          <polyline points={polygon(...route)} className="stroke-foreground" style={{ strokeWidth: 2 }} />
-          <circle cx={project(route.at(-1)!)[0]} cy={project(route.at(-1)!)[1]} r={0.13} className="fill-foreground stroke-card" />
+          <polyline points={polygon(...way)} className="stroke-foreground" style={{ strokeWidth: 2 }} />
+          <circle cx={project(way.at(-1)!)[0]} cy={project(way.at(-1)!)[1]} r={0.13} className="fill-foreground stroke-none" />
         </g>
-        </>
       )}
-      {walks.filter((walk) => !chosen || walk.room === picked).map(courier)}
     </>
   )
 }

@@ -2,7 +2,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, expect, test, vi } from "vitest"
 
 import { formatSpan, readDay, readFloor, readVisits, YOU, type FloorAgent, type FloorMove, type FloorOptions, type FloorRoom, type FloorWork } from "@/registry/pro/the-floor/floor"
-import { build, fit, MAX_DESKS, placeDesks, planBuilding, pointOn, project, ROOM, sheetHeight, walkBetween } from "@/registry/pro/the-floor/model"
+import { CARD, placeCards, type CardSpace } from "@/registry/pro/the-floor/cards"
+import { build, buildingOutlines, fit, MAX_DESKS, placeDesks, planBuilding, pointOn, project, ROOM, sheetHeight, walkBetween } from "@/registry/pro/the-floor/model"
 import { TheFloor, type TheFloorProps } from "@/registry/pro/the-floor/the-floor"
 import FloorDemo from "@/pro/the-floor/demo"
 import { restart, startOffice, step } from "@/pro/the-floor/day"
@@ -114,72 +115,153 @@ test("desks stay in the room, piles stay under the ceiling, and a walk starts an
   expect(path.some(([x]) => x < 0)).toBe(true)
 })
 
+const outline = (left: number, top: number, right: number, bottom: number): [number, number][] => [[left, top], [right, top], [right, bottom], [left, bottom]]
+const space: CardSpace = { width: 1200, top: 60, bottom: 700, sides: ["left", "right"], outlines: [outline(400, 100, 800, 700)] }
+const overlap = (a: { x: number; y: number; height: number }, b: { x: number; y: number; height: number }) =>
+  a.x < b.x + CARD.width && b.x < a.x + CARD.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+test("cards float beside the building, on the side of their pile, and never on each other", () => {
+  const requests = Array.from({ length: 30 }, (_, index) => ({ key: `${index}`, x: 420 + ((index * 97) % 360), y: 120 + ((index * 53) % 560), height: index === 0 ? 300 : 104 }))
+  const spots = placeCards(requests, space)
+  // The most important ones get a place, the others keep their number on the pile.
+  expect(spots.has("0")).toBe(true)
+  expect(spots.size).toBeGreaterThan(6)
+  expect(spots.size).toBeLessThan(30)
+  const cards = requests.flatMap(({ key, height }) => (spots.has(key) ? [{ ...spots.get(key)!, height }] : []))
+  cards.forEach((card, index) => {
+    expect(card.x + CARD.width <= 400 || card.x >= 800).toBe(true)
+    expect(card.x >= 0 && card.x + CARD.width <= space.width && card.y >= space.top && card.y + card.height <= space.bottom).toBe(true)
+    for (const other of cards.slice(index + 1)) expect(overlap(card, other)).toBe(false)
+  })
+  expect(placeCards([{ key: "a", x: 450, y: 300, height: 104 }, { key: "b", x: 750, y: 300, height: 104 }], space)).toEqual(
+    new Map([["a", { x: 400 - CARD.distance - CARD.width, y: 248, side: "left" }], ["b", { x: 800 + CARD.distance, y: 248, side: "right" }]])
+  )
+  expect(placeCards([{ key: "a", x: 450, y: 300, height: 104 }], { ...space, sides: ["right"] }).get("a")!.side).toBe("right")
+})
+
+test("the outlines hold the whole building", () => {
+  const building = build(8, 3)
+  const xs = buildingOutlines(building).flat().map(([x]) => x)
+  for (const [x, y, z] of building.rooms) {
+    const [sx] = project([x + ROOM.width, y + ROOM.depth, z])
+    expect(sx).toBeLessThanOrEqual(Math.max(...xs) + 1e-9)
+  }
+})
+
 const pile = [work("old", [move("a", "b", 30)]), work("new", [move("a", "b", 5)], { unchecked: ["If the date is right"] })]
 const show = (props: Partial<TheFloorProps> = {}) => render(<TheFloor rooms={rooms} agents={agents} work={pile} now={now} timeZone="UTC" {...props} />)
-const panel = () => within(document.querySelector<HTMLElement>("[data-slot=floor-panel]")!)
 const level = () => document.querySelector("[data-slot=floor-model]")!.getAttribute("data-level")
+const cards = () => [...document.querySelectorAll<HTMLElement>("[data-slot=floor-card]")]
+const card = (name: string) => within(cards().find((item) => item.getAttribute("aria-label") === name)!)
+const button = (name: string | RegExp) => screen.getByRole("button", { name })
 
-test("names the stuck room, and zooms to the room, the desk and back", () => {
+test("every stuck place has a small card, which opens to show more", () => {
   show()
-  expect(panel().getByText(/2 pieces of work wait here, the oldest for 30 min. The limit is 15 min/)).toBeTruthy()
-  fireEvent.click(screen.getByRole("button", { name: "Checking. 2 waiting" }))
+  expect(cards()).toHaveLength(1)
+  expect(document.querySelectorAll("[data-slot=floor-line]")).toHaveLength(1)
+  expect(card("Checking").queryByText("The limit here is 15 min.")).toBeNull()
+  fireEvent.click(button("Checking: 2 waiting, 30 min"))
+  expect(card("Checking").getByText("The limit here is 15 min.")).toBeTruthy()
+  expect(card("Checking").getByRole("button", { name: /Work old/ })).toBeTruthy()
+  fireEvent.keyDown(screen.getByRole("region"), { key: "Escape" })
+  expect(card("Checking").queryByText("The limit here is 15 min.")).toBeNull()
+})
+
+test("a click on a pile opens its card, and a click beside the building closes it", () => {
+  show()
+  fireEvent.click(document.querySelector('[data-room="b"] [data-work=old] polygon')!)
+  expect(level()).toBe("building")
+  expect(button(/^Checking: /).getAttribute("aria-expanded")).toBe("true")
+  fireEvent.click(document.querySelector("[data-slot=floor-model] > svg")!)
+  expect(button(/^Checking: /).getAttribute("aria-expanded")).toBe("false")
+})
+
+test("a card leaves when its work is no longer stuck", () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+  const { rerender } = show()
+  rerender(<TheFloor rooms={rooms} agents={agents} work={[]} now={now} />)
+  expect(cards()).toHaveLength(0)
+  expect(document.querySelectorAll("[inert]")).toHaveLength(1)
+  act(() => void vi.advanceTimersByTime(300))
+  expect(document.querySelectorAll("[inert]")).toHaveLength(0)
+  expect(button("Nothing is stuck")).toBeTruthy()
+})
+
+test("the count goes through what needs you", () => {
+  show({ work: [...pile, work("yours", [move("a", YOU, 3)])] })
+  const expanded = () => screen.getAllByRole("button", { expanded: true }).map((item) => item.getAttribute("aria-label"))
+  const next = () => fireEvent.click(button("2 places need you, show the next"))
+  next()
+  expect(expanded()).toEqual(["Your office: 1 for you, 3 min"])
+  next()
+  expect(expanded()).toEqual(["Checking: 2 waiting, 30 min"])
+  next()
+  expect(expanded()).toEqual(["Your office: 1 for you, 3 min"])
+})
+
+test("zooms to the room, the desk and back", () => {
+  show()
+  fireEvent.click(button("Checking. 2 waiting"))
   expect(level()).toBe("room")
-  expect(panel().getByText("Work old")).toBeTruthy()
-  fireEvent.click(panel().getByRole("button", { name: /Checker 1/ }))
+  expect(button(/^Checking: /).getAttribute("aria-expanded")).toBe("true")
+  fireEvent.click(button(/^Checker 1/))
   expect(level()).toBe("agent")
-  expect(panel().getByText("It has no work.")).toBeTruthy()
+  expect(card("Checker 1").getByText("It has no work.")).toBeTruthy()
   fireEvent.keyDown(screen.getByRole("region"), { key: "Escape" })
   expect(level()).toBe("room")
   fireEvent.keyDown(screen.getByRole("region"), { key: "Escape" })
   expect(level()).toBe("building")
 })
 
-test("a click in the drawing opens the room, then the sheet", () => {
+test("in a room, a sheet shows the way of that piece of work", () => {
   show()
+  fireEvent.click(button("Checking. 2 waiting"))
   fireEvent.click(document.querySelector('[data-room="b"] [data-work=old] polygon')!)
-  expect(level()).toBe("room")
-  fireEvent.click(document.querySelector('[data-room="b"] [data-work=old] polygon')!)
-  expect(panel().getByRole("heading", { name: "Work old" })).toBeTruthy()
-  expect(panel().getByText("waited 30 min")).toBeTruthy()
+  expect(card("Work old").getByRole("list", { name: "Way through the building" }).textContent).toBe("Checking30 min")
 })
 
 test("a room says that an agent stopped before anything is stuck there", () => {
   show({ work: [], agents: [agents[0]!, { ...agents[1]!, stops: [{ at: ago(30), note: "Its key ran out." }] }] })
-  fireEvent.click(screen.getByRole("button", { name: "Checking. Nothing waiting" }))
-  expect(panel().getByText("Checker 1 stopped at 14:30. Its key ran out. Nothing is stuck here.")).toBeTruthy()
+  fireEvent.click(button("Checking. Nothing waiting, 1 stopped"))
+  expect(card("Checking").getByText("Checker 1 stopped at 14:30. Its key ran out. Nothing is stuck here.")).toBeTruthy()
 })
 
 test("shows what nobody checked", () => {
   show()
-  fireEvent.click(screen.getByRole("button", { name: "1 not checked" }))
-  expect(panel().getByText("Not checked:").parentElement!.textContent).toBe("Not checked: If the date is right")
+  fireEvent.click(button(/1 not checked/))
+  const list = within(screen.getByRole("list", { name: "Not checked" }))
+  expect(list.getByText("If the date is right")).toBeTruthy()
+  fireEvent.click(list.getByRole("button"))
+  expect(card("Work new").getByText("If the date is right")).toBeTruthy()
 })
 
 test("rewinds to where it began, without buttons that act now", () => {
   const onClick = vi.fn()
   const early = work("first", [move(undefined, "a", 120)], { finishedAt: ago(100) })
   show({ work: [early, ...pile], action: () => ({ label: "Restart", onClick }) })
-  fireEvent.click(screen.getByRole("button", { name: "Restart" }))
+  fireEvent.click(button("Restart"))
   expect(onClick).toHaveBeenCalledOnce()
-  fireEvent.click(screen.getByRole("button", { name: "See how it began, 14:30" }))
-  expect(screen.getByText("in the past")).toBeTruthy()
+  fireEvent.click(button(/^Checking: /))
+  fireEvent.click(button("See how it began, 14:30"))
+  expect(screen.getByText("past")).toBeTruthy()
+  expect(level()).toBe("room")
   expect(screen.queryByRole("button", { name: "Restart" })).toBeNull()
-  expect(panel().getByRole("heading", { name: "Nothing is stuck" })).toBeTruthy()
+  expect(button("Nothing is stuck")).toBeTruthy()
   fireEvent.change(screen.getByRole("slider"), { target: { value: ago(10).getTime() } })
   expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toBe("14:50, 1 stuck")
-  fireEvent.click(screen.getByRole("button", { name: "Now" }))
-  expect(screen.queryByText("in the past")).toBeNull()
+  fireEvent.click(button("Now"))
+  expect(screen.queryByText("past")).toBeNull()
 })
 
 test("plays the day until now", () => {
   vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance", "setTimeout", "clearTimeout"] })
   show()
-  fireEvent.click(screen.getByRole("button", { name: "Replay the day" }))
+  fireEvent.click(button("Replay the day"))
   act(() => void vi.advanceTimersByTime(2000))
-  expect(screen.getByText("in the past")).toBeTruthy()
+  expect(screen.getByText("past")).toBeTruthy()
   act(() => void vi.advanceTimersByTime(6000))
-  expect(screen.queryByText("in the past")).toBeNull()
-  expect(screen.getByRole("button", { name: "Replay the day" })).toBeTruthy()
+  expect(screen.queryByText("past")).toBeNull()
+  expect(button("Replay the day")).toBeTruthy()
 })
 
 test("only a handover that happens while you look is carried through the building", () => {
@@ -194,12 +276,27 @@ test("only a handover that happens while you look is carried through the buildin
   expect(document.querySelector('[data-room="b"] [data-work=fresh]')).toBeTruthy()
 })
 
+test("on a phone the cards are a strip, and open as a sheet", () => {
+  const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(375)
+  const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(740)
+  show({ work: [...pile, work("yours", [move("a", YOU, 3)])] })
+  expect(cards()).toHaveLength(0)
+  expect(document.querySelectorAll("[data-slot=floor-strip] > li")).toHaveLength(2)
+  expect([...document.querySelectorAll("[data-slot=floor-count]")].map((item) => item.textContent)).toEqual(["2", "1"])
+  fireEvent.click(button(/^Checking: /))
+  expect(document.querySelector("[data-slot=floor-sheet]")!.textContent).toContain("The limit here is 15 min.")
+  fireEvent.click(button("Close"))
+  expect(document.querySelector("[data-slot=floor-sheet]")).toBeNull()
+  width.mockRestore()
+  height.mockRestore()
+})
+
 test("says when there is no news, and works with nothing in it", () => {
   show({ updatedAt: ago(10) })
-  expect(screen.getByText("No news for 10 min. This is how it was at 14:50, not how it is now.")).toBeTruthy()
+  expect(screen.getByText("No news for 10 min. This is how it was at 14:50.")).toBeTruthy()
   cleanup()
   show({ rooms: [], agents: [], work: [] })
-  expect(panel().getByRole("heading", { name: "Nothing is stuck" })).toBeTruthy()
+  expect(button("Nothing is stuck")).toBeTruthy()
   expect(screen.queryByRole("slider")).toBeNull()
 })
 
@@ -212,6 +309,6 @@ test("in the demo a stopped agent makes the pile, and a restart clears it", () =
   for (let second = 0; second < 240; second++) office = step(office, new Date(office.now.getTime() + 1000), 0.5)
   expect(waiting()).toBeLessThan(before)
   render(<FloorDemo />)
-  fireEvent.click(screen.getByRole("button", { name: "Approve all" }))
-  expect(screen.getByRole("button", { name: "Your office. Nothing waiting" })).toBeTruthy()
+  fireEvent.click(button("Approve all"))
+  expect(button("Your office. Nothing waiting")).toBeTruthy()
 })

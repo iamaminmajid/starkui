@@ -18,20 +18,19 @@ export default function FloorDemo() {
   }, [])
 
   return (
-    <div className="mx-auto w-full max-w-7xl p-3 sm:p-6">
-      <TheFloor
-        title="Bike claims"
-        rooms={rooms}
-        agents={office.agents}
-        work={office.work}
-        now={office.now}
-        action={(jam) => {
-          if (jam.type === "needs-you") return { label: "Approve all", onClick: () => setOffice(decideAll) }
-          if (jam.down.length > 0) return { label: "Renew key and restart", onClick: () => setOffice((now) => restart(now, jam.room.id)) }
-          if (jam.type === "lost") return { label: "Send again", onClick: () => setOffice((now) => sendAgain(now, jam.places.map((place) => place.work.id))) }
-        }}
-      />
-      <p className="mt-3 px-1 text-xs text-muted-foreground">Made-up claims, people and times. The buttons change the made-up office, nothing else.</p>
-    </div>
+    <TheFloor
+      className="h-[calc(100dvh-3.5rem)]"
+      title="Bike claims"
+      about="Made-up claims, people and times. The buttons change the made-up office, nothing else."
+      rooms={rooms}
+      agents={office.agents}
+      work={office.work}
+      now={office.now}
+      action={(jam) => {
+        if (jam.type === "needs-you") return { label: "Approve all", onClick: () => setOffice(decideAll) }
+        if (jam.down.length > 0) return { label: "Restart agent", onClick: () => setOffice((now) => restart(now, jam.room.id)) }
+        if (jam.type === "lost") return { label: "Send again", onClick: () => setOffice((now) => sendAgain(now, jam.places.map((place) => place.work.id))) }
+      }}
+    />
   )
 }
