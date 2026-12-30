@@ -26,10 +26,13 @@ function sheet(width: number, height: number, ratio: number) {
   return context
 }
 
+/** How thick the sheet under the station is, in pixels. */
+export const slab = 7
+
 /** What doesn't move. Drawn once, then copied for every picture. */
 export function drawFloor(floor: Floor, paints: Paints, ratio: number) {
   const size = toScreen(floor, { a: floor.length, b: floor.breadth })
-  const context = sheet(size.x, size.y, ratio)
+  const context = sheet(size.x, size.y + (floor.upright ? 0 : slab), ratio)
   if (!context) return null
   const box = (from: Spot, to: Spot) => {
     const start = toScreen(floor, from)
@@ -45,11 +48,26 @@ export function drawFloor(floor: Floor, paints: Paints, ratio: number) {
     context.stroke()
   }
 
+  const first = floor.halls[0]!.from
+  const last = floor.halls.at(-1)!.to
+  if (!floor.upright) {
+    // The edge of the sheet it stands on.
+    context.fillStyle = paints.foreground
+    context.globalAlpha = 0.1
+    context.fillRect(0, size.y, size.x, slab)
+    context.globalAlpha = 1
+  }
   context.fillStyle = paints.card
   context.fillRect(0, 0, size.x, size.y)
   context.fillStyle = paints.foreground
   context.globalAlpha = 0.045
-  box({ a: floor.halls[0]!.from, b: floor.pool.from }, { a: floor.length, b: floor.pool.to })
+  box({ a: first, b: floor.pool.from }, { a: last, b: floor.pool.to })
+  // The walls throw a little shadow.
+  context.globalAlpha = 0.05
+  for (const a of [...floor.halls.map(({ from }) => from), last]) {
+    box({ a, b: 0 }, { a: a + 7, b: floor.gate.at - floor.gate.half })
+    box({ a, b: floor.gate.at + floor.gate.half }, { a: a + 7, b: floor.corridor.from })
+  }
 
   const { at, half } = floor.gate
   // Raised dots in front of every gate, like at the edge of a platform.
@@ -67,18 +85,21 @@ export function drawFloor(floor: Floor, paints: Paints, ratio: number) {
   context.strokeStyle = paints.foreground
   context.globalAlpha = 0.24
   context.lineWidth = 1.5
-  const ends = [...floor.halls.map(({ from }) => from), floor.length - 0.75]
+  const ends = [...floor.halls.map(({ from }) => from), last]
   for (const a of ends) {
     wall({ a, b: 0 }, { a, b: at - half })
     wall({ a, b: at + half }, { a, b: floor.corridor.from })
   }
-  let a = floor.halls[0]!.from
+  // The sheet ends at the edges of the screen, so only its long sides have a line.
+  wall({ a: 0, b: 0.75 }, { a: floor.length, b: 0.75 })
+  wall({ a: 0, b: floor.breadth - 0.75 }, { a: floor.length, b: floor.breadth - 0.75 })
+  let a = first
   for (let hall = 0; hall < floor.halls.length - 1; hall++) {
     const door = doorOf(floor, hall)
     wall({ a, b: floor.corridor.from }, { a: door - doorHalf, b: floor.corridor.from })
     a = door + doorHalf
   }
-  wall({ a, b: floor.corridor.from }, { a: floor.length, b: floor.corridor.from })
+  wall({ a, b: floor.corridor.from }, { a: last, b: floor.corridor.from })
 
   // The posts people walk between.
   context.lineCap = "round"
@@ -91,10 +112,10 @@ export function drawFloor(floor: Floor, paints: Paints, ratio: number) {
   context.globalAlpha = 0.9
   context.font = `500 12px ${paints.font}`
   context.textBaseline = "middle"
-  const sign = toScreen(floor, { a: doorOf(floor, 0) + 24, b: (floor.corridor.from + floor.corridor.to) / 2 })
+  const sign = toScreen(floor, { a: doorOf(floor, 0) + doorHalf + 6, b: (floor.corridor.from + floor.corridor.to) / 2 })
   context.translate(sign.x, sign.y)
   if (floor.upright) context.rotate(Math.PI / 2)
-  context.fillText("To your team  →", 0, 0.5)
+  context.fillText("Your team  →", 0, 0.5)
   return context.canvas
 }
 
@@ -171,6 +192,7 @@ export function paintScene(context: CanvasRenderingContext2D, { walk, ground, pe
   const { floor } = walk
   context.setTransform(1, 0, 0, 1, 0, 0)
   context.globalAlpha = 1
+  context.clearRect(0, 0, ground.width, ground.height)
   context.drawImage(ground, 0, 0)
   const piece = people.box * people.ratio
   const stride = floor.size * 1.5

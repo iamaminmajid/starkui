@@ -189,7 +189,7 @@ function talk(shopper: Shopper, fixes: AgentFixes): Pick<CrowdCustomer, "turns" 
     say("agent", "Sorry, I didn’t get that. Could you say it in other words?")
     blame("The agent has no rule for Spanish, so it asks the same question again.")
     say("log", `${shopper.name.split(" ")[0]} left the chat.`)
-    return end({ result: "stuck", reason: "Doesn’t understand Spanish", checkedBy: "Chat log" })
+    return end({ result: "stuck", reason: "Doesn’t know Spanish", checkedBy: "Chat log" })
   }
 
   enter("find")
@@ -213,7 +213,7 @@ function talk(shopper: Shopper, fixes: AgentFixes): Pick<CrowdCustomer, "turns" 
     if (tries < shopper.patience) continue
     blame(shopper.number === null ? "The order exists. The agent can only search by number, not by email." : `The order exists as ${order.number}. The agent only accepts it written exactly like that.`)
     say("log", `${shopper.name.split(" ")[0]} left the chat.`)
-    return end({ result: "stuck", reason: shopper.number === null ? "Can’t find an order by email" : "Rejects order numbers in another form", checkedBy: "Chat log" })
+    return end({ result: "stuck", reason: shopper.number === null ? "Can’t search by email" : "Rejects loose numbers", checkedBy: "Chat log" })
   }
 
   enter("prove")
@@ -223,7 +223,7 @@ function talk(shopper: Shopper, fixes: AgentFixes): Pick<CrowdCustomer, "turns" 
     say("log", "Compared the postcode: different.")
     say("agent", "That is not the postcode we have. Is there another one?")
     say("customer", shopper.patience === 1 ? "Forget it." : "I just moved. That is my new one, I don't know which one you have.")
-    if (shopper.patience === 1) return end({ result: "stuck", reason: "Leaves at the identity check", checkedBy: "Chat log" })
+    if (shopper.patience === 1) return end({ result: "stuck", reason: "Leaves at the check", checkedBy: "Chat log" })
     say("agent", "Then a colleague has to check this. I’m passing you on, with everything you wrote.")
     return end({ result: "handed-over", reason: "The postcode doesn’t match the order.", checkedBy: "Team inbox" })
   }
@@ -242,7 +242,7 @@ function talk(shopper: Shopper, fixes: AgentFixes): Pick<CrowdCustomer, "turns" 
     blame("The agent has no way to exchange something, so it goes round in circles.")
     if (shopper.patience === 1 || next() < 0.55) {
       say("customer", "This is useless.")
-      return end({ result: "stuck", reason: "Can’t exchange, goes round in circles", checkedBy: "Chat log" })
+      return end({ result: "stuck", reason: "Goes round in circles", checkedBy: "Chat log" })
     }
     say("customer", "Fine, then a refund.")
   }
@@ -287,11 +287,11 @@ function talk(shopper: Shopper, fixes: AgentFixes): Pick<CrowdCustomer, "turns" 
   if (promised) return end({ result: "helped", uncheckedReason: "The agent promised a call from the courier. The shop has no record of the courier’s calls." })
   if (wish === "address" && order.shipTo !== shopper.newAddress) {
     turns.at(-2)!.problem = "The order still has the old address. The parcel had already left."
-    return end({ result: "stuck", reason: "Says it is done, but nothing changed", checkedBy: "Order record" })
+    return end({ result: "stuck", reason: "Done, but nothing changed", checkedBy: "Order record" })
   }
   if (wish === "cancel" && order.status !== "canceled") {
     turns.at(-2)!.problem = "The order is not canceled. The parcel had already left."
-    return end({ result: "stuck", reason: "Says it is done, but nothing changed", checkedBy: "Order record" })
+    return end({ result: "stuck", reason: "Done, but nothing changed", checkedBy: "Order record" })
   }
   return end({ result: "helped", checkedBy: wish === "where" ? "Courier tracking" : "Order record" })
 }

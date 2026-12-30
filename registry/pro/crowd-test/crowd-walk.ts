@@ -32,8 +32,8 @@ export type Floor = {
   laneSpots: Spot[][]
 }
 
-/** Room in front of the first wall, so you see people come in. */
-const entrance = 12
+/** Room before the first wall and after the last one, so you see people come in and leave. */
+const outside = (upright: boolean) => (upright ? 12 : 30)
 
 function lattice(from: Spot, to: Spot, gap: number): Spot[] {
   const spots: Spot[] = []
@@ -46,13 +46,14 @@ export function planFloor(options: { width: number; height: number; upright: boo
   const { width, height, upright, steps, biggestPile } = options
   const length = upright ? height : width
   const breadth = upright ? width : height
-  const hallLength = (length - entrance) / (steps + 1)
+  const entrance = outside(upright)
+  const hallLength = (length - entrance * 2) / (steps + 1)
   const laneEnd = breadth * (upright ? 0.34 : 0.32)
   const pool = { from: laneEnd, to: breadth - Math.min(34, breadth * 0.12) }
   // On a phone the name of the hall stands in a corner of the pool.
-  const sign = upright ? { a: 52, b: Math.min(112, (pool.to - pool.from) * 0.6) } : { a: 0, b: 0 }
+  const sign = upright ? { a: 28, b: Math.min(130, (pool.to - pool.from) * 0.7) } : { a: 0, b: 0 }
   const area = Math.max(1, (hallLength - 8) * (pool.to - pool.from - 8) - sign.a * sign.b)
-  const size = Math.max(3, Math.min(upright ? 13 : 17, Math.sqrt((area * 0.72) / (0.87 * Math.max(1, biggestPile)))))
+  const size = Math.max(3, Math.min(upright ? 13 : 20, Math.sqrt((area * 0.72) / (0.87 * Math.max(1, biggestPile)))))
   const halls = Array.from({ length: steps + 1 }, (_, index) => ({ from: entrance + index * hallLength, to: entrance + (index + 1) * hallLength }))
   const middle = pool.from + (pool.to - pool.from) * 0.52
 
@@ -85,6 +86,13 @@ export function doorOf(floor: Floor, hall: number) {
   return from + (to - from) * 0.24
 }
 export const doorHalf = 10
+
+/** The middle of a pile's edge, where a line can point at it without covering anybody. */
+export function pileEdge(floor: Floor, hall: number, people: number): Spot {
+  const middle = floor.pool.from + (floor.pool.to - floor.pool.from) * 0.52
+  const radius = Math.sqrt((2 * 0.87 * people) / Math.PI) * floor.size
+  return { a: floor.halls[hall]!.to - Math.min(radius * 0.4, 30) - 6, b: Math.min(floor.pool.to - 6, middle + radius + 4) }
+}
 
 const OUTSIDE = -1
 const CORRIDOR = -2
@@ -257,7 +265,9 @@ export class CrowdWalk {
       }
       const leaves = place.type === "helped" || place.type === "handed-over"
       if (walker.hall === GONE && leaves) {
-        walker.shown = Math.max(0, walker.shown - seconds * 4)
+        // They walk on while they fade.
+        walker.a += Math.max(0, walker.va) * seconds
+        walker.shown = walker.a > floor.length + floor.size ? 0 : Math.max(0, walker.shown - seconds * 2.5)
         continue
       }
       const goal = this.goalOf(walker)

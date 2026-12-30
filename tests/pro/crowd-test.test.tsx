@@ -181,20 +181,52 @@ const results = [
   make("d", "helped"),
 ]
 const panel = () => document.querySelector<HTMLElement>("[data-slot=crowd-panel]")!
+const piles = () => screen.getByRole("list", { name: "Piles" })
 const share = () => document.querySelector("[data-slot=crowd-share]")!.textContent
 
-test("shows the range, and lets you read who got stuck", () => {
+test("each pile has a card, and you read who got stuck beside it", () => {
   render(<CrowdTest title="Test" steps={steps} customers={results} openAtEnd />)
   expect(share()).toBe("25 to 75% helped")
-  fireEvent.click(within(panel()).getByRole("button", { name: /Loops/ }))
+  expect(panel()).toBeNull()
+  const cause = within(piles()).getByRole("button", { name: /Loops/ })
+  cause.focus()
+  fireEvent.click(cause)
   fireEvent.click(within(panel()).getByRole("button", { name: /Person b/ }))
   expect(document.activeElement?.textContent).toBe("Person b")
   expect(within(panel()).getByText("Hello b")).toBeTruthy()
-  expect(within(panel()).getByText("Stuck at: Solve")).toBeTruthy()
+  expect(within(panel()).getByText("Stuck at Solve")).toBeTruthy()
   fireEvent.keyDown(panel(), { key: "Escape" })
-  expect(document.activeElement?.textContent).toBe("Loops")
+  expect(document.activeElement?.textContent).toBe("Loops1")
   fireEvent.keyDown(panel(), { key: "Escape" })
-  expect(within(panel()).getByText("Where it goes wrong")).toBeTruthy()
+  expect(panel()).toBeNull()
+  // The keyboard goes on from where it was.
+  expect(document.activeElement).toBe(cause)
+})
+
+test("a pile with more causes than its card has room for shows all of them when it opens", () => {
+  const many = ["One", "Two", "Three"].map((reason, index) => make(String(index), "stuck", { reason }))
+  render(<CrowdTest title="Test" steps={steps} customers={many} openAtEnd />)
+  expect(within(piles()).queryByRole("button", { name: /Three/ })).toBeNull()
+  fireEvent.click(within(piles()).getByRole("button", { name: "Solve: 3 stuck" }))
+  expect(within(within(panel()).getByRole("list", { name: "Causes" })).getAllByRole("button")).toHaveLength(3)
+})
+
+test("compares kinds of customers", () => {
+  render(<CrowdTest title="Test" steps={steps} customers={[...results, make("e", "handed-over", { kind: "Hurry" })]} openAtEnd />)
+  fireEvent.click(screen.getByRole("button", { name: "Who gets stuck" }))
+  fireEvent.click(within(panel()).getByRole("button", { name: /Hurry.*1\/2/ }))
+  expect(within(panel()).getByRole("button", { name: /Person b/ })).toBeTruthy()
+  expect(within(panel()).queryByRole("button", { name: /Person e/ })).toBeNull()
+  fireEvent.click(within(panel()).getByRole("button", { name: "Back to all kinds" }))
+  expect(within(panel()).getByRole("heading").textContent).toBe("Who gets stuck")
+})
+
+test("lists the helped and the handed over too", () => {
+  render(<CrowdTest title="Test" steps={steps} customers={results} openAtEnd />)
+  fireEvent.click(screen.getByRole("button", { name: "1 helped" }))
+  expect(within(panel()).getByRole("button", { name: /Person a/ })).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "1 helped" }))
+  expect(panel()).toBeNull()
 })
 
 test("a person can settle what nobody checked, and a failed save changes nothing", async () => {
@@ -215,9 +247,12 @@ test("a person can settle what nobody checked, and a failed save changes nothing
     )
   }
   render(<Screen />)
-  fireEvent.click(within(panel()).getByRole("button", { name: /2 results not checked/ }))
-  fireEvent.click(within(panel()).getByRole("button", { name: /Person c/ }))
+  const chip = screen.getByRole("button", { name: "2 not checked, show the next" })
+  fireEvent.click(chip)
   expect(within(panel()).getByText("The courier has no record.")).toBeTruthy()
+  fireEvent.click(chip)
+  expect(within(panel()).getByRole("heading", { name: "Person d" })).toBeTruthy()
+  fireEvent.click(chip)
   fireEvent.click(within(panel()).getByRole("button", { name: "Helped" }))
   await within(panel()).findByText("This was not saved. Try again.")
   expect(share()).toBe("25 to 75% helped")
@@ -226,22 +261,26 @@ test("a person can settle what nobody checked, and a failed save changes nothing
   await within(panel()).findByRole("heading", { name: "Person d" })
   expect(share()).toBe("50 to 75% helped")
   fireEvent.click(within(panel()).getByRole("button", { name: "Not helped" }))
-  await within(panel()).findByText("Where it goes wrong")
+  await waitFor(() => expect(panel()).toBeNull())
   expect(share()).toBe("50% helped")
   expect(onJudge.mock.calls).toEqual([["c", "helped"], ["c", "helped"], ["d", "stuck"]])
 })
 
-test("runs one group again", async () => {
-  const onRerun = vi.fn()
+test("runs one pile or one cause again, and says so if it can't", async () => {
+  const onRerun = vi.fn().mockRejectedValueOnce(new Error("offline"))
   render(<CrowdTest title="Test" steps={steps} customers={results} openAtEnd onRerun={onRerun} />)
-  fireEvent.click(within(panel()).getByRole("button", { name: /Loops/ }))
+  fireEvent.click(within(piles()).getByRole("button", { name: "Run these 1 again" }))
+  await screen.findByText("They could not be run again. Try again.")
+  fireEvent.click(within(piles()).getByRole("button", { name: /Loops/ }))
   fireEvent.click(within(panel()).getByRole("button", { name: "Run this one again" }))
-  await waitFor(() => expect(onRerun).toHaveBeenCalledWith(["b"]))
+  await waitFor(() => expect(panel()).toBeNull())
+  expect(onRerun.mock.calls).toEqual([[["b"]], [["b"]]])
 })
 
 test("plays from the start, and only tells what has happened by then", async () => {
   render(<CrowdTest title="Test" steps={steps} customers={results} />)
-  expect(share()).toBe("Nobody finished yet")
+  expect(share()).toBe("– helped")
+  expect(within(piles()).queryAllByRole("listitem")).toHaveLength(0)
   expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy()
   fireEvent.change(screen.getByRole("slider"), { target: { value: "20" } })
   expect(share()).toBe("25 to 75% helped")
@@ -256,7 +295,7 @@ test("starts at the end for people who don't want motion", () => {
 
 test("shows an empty run, then starts when results come in", () => {
   const { rerender } = render(<CrowdTest title="Test" steps={steps} customers={[]} running />)
-  expect(within(panel()).getByText(/No customers yet/)).toBeTruthy()
+  expect(screen.getByText("No customers yet")).toBeTruthy()
   rerender(<CrowdTest title="Test" steps={steps} customers={results} running />)
   expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy()
 })
