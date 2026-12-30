@@ -333,7 +333,7 @@ function Recipe({ piece, query, dataset, datasets, building, onChange }: PanelPr
         )}
       </fieldset>
       {problem && (
-        <p role="alert" className="mt-2 text-attention">
+        <p role="alert" className="mt-2 text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">
           {problem}
         </p>
       )}
@@ -367,7 +367,7 @@ function Rows({ piece, outcome, dataset, used, filtered, locale }: PanelProps & 
     <section className="mt-6">
       <div className="flex gap-1" role="group" aria-label="Rows">
         {tabs.map(({ id, label }) => (
-          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={cn("h-8 rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors first:-ml-2.5 hover:text-foreground aria-pressed:text-foreground", tabs.length > 1 && "first:ml-0 aria-pressed:bg-muted", id === "left" && "text-attention hover:text-attention aria-pressed:text-attention", focusRing)}>
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={cn("h-8 rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors first:-ml-2.5 hover:text-foreground aria-pressed:text-foreground", tabs.length > 1 && "first:ml-0 aria-pressed:bg-muted", id === "left" && "before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden", focusRing)}>
             {label}
           </button>
         ))}

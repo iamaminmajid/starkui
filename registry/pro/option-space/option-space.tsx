@@ -21,6 +21,10 @@ import { SpaceMap, type MapItem } from "@/registry/pro/option-space/space-map"
 import { useOptionSpace, type Judge, type Make, type Making, type PlacingRun } from "@/registry/pro/option-space/use-option-space"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const button =
   "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-[transform,background-color,opacity] active:scale-97 disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [&_svg]:size-4 [&_svg]:stroke-[1.75]"
 const quiet = cn(button, "text-muted-foreground hover:bg-foreground/6 hover:text-foreground")
@@ -35,7 +39,7 @@ type Words = { one: string; many: string }
 
 function Unchecked({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className={cn("flex gap-1.5 text-xs/4.5 text-attention", className)}>
+    <p className={cn("flex gap-1.5 text-xs/4.5 text-foreground [&>svg]:text-attention", className)}>
       <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 stroke-[1.75]" />
       <span>{children}</span>
     </p>
@@ -133,7 +137,7 @@ function DirectionPicker({ side, directions, suggestions, missing, what, onPick 
                 </div>
               ))}
             </div>
-            {problem && <p className="mt-2 text-xs text-attention">{problem}</p>}
+            {problem && <p className={cn("mt-2 text-xs", flagged)}>{problem}</p>}
             <button type="submit" disabled={!next.from || !next.to || problem !== null || compareDirections(next, current) === 1} className={cn(solid, "mt-3 w-full")}>
               {cost > 0 && !problem ? `Let the AI place ${cost} ${cost === 1 ? what.one : what.many}` : "Use this direction"}
             </button>
@@ -295,7 +299,7 @@ function RunLine({ run, what, onStop, onAgain }: { run: PlacingRun; what: Words;
   }
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span className="mr-auto min-w-0 text-attention">
+      <span className={cn("mr-auto min-w-0", flagged)}>
         {run.status === "failed" ? "The AI stopped working" : "You stopped the AI"} with {many(left)} left to place from {arrow(run.direction)}.
       </span>
       <button type="button" className={cn(outlined, "-my-1")} onClick={onAgain}>
@@ -309,7 +313,7 @@ function MakingLine({ making, what, onCancel, onAgain }: { making: Making; what:
   const spot = describeSpot(making.asked.spot, making.asked.directions).toLowerCase()
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span className={cn("mr-auto min-w-0", making.status === "failed" ? "text-attention" : "text-muted-foreground")}>
+      <span className={cn("mr-auto min-w-0", making.status === "failed" ? flagged : "text-muted-foreground")}>
         {making.status === "failed" ? `No ${what.one} for “${spot}”. ${making.problem}` : `Making the missing ${what.one}: ${spot}`}
       </span>
       {making.status === "failed" && (
@@ -603,7 +607,7 @@ export function OptionSpace({
                 </button>
               )}
               {using === "failed" && (
-                <p role="alert" className="mt-2 text-xs text-attention">
+                <p role="alert" className={cn("mt-2 text-xs", flagged)}>
                   That didn’t work. Try again.
                 </p>
               )}

@@ -14,6 +14,10 @@ import {
 import { PaperModel, paperStyles, type RoomDrawing, type Sheet, type Walk } from "@/registry/pro/the-floor/paper"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export { YOU } from "@/registry/pro/the-floor/floor"
 export type { FloorAgent, FloorDoubt, FloorJam, FloorMove, FloorRoom, FloorStop, FloorWork } from "@/registry/pro/the-floor/floor"
 
@@ -339,7 +343,7 @@ export function TheFloor({
       >
         <span className="block font-medium wrap-anywhere">{place.work.title}</span>
         <span className={cn("block tabular-nums", place.stuck ? "text-attention" : "text-muted-foreground")}>{stateText(place)}</span>
-        {place.doubts.length > 0 && <span className="block text-attention">Not checked: {place.doubts.map((doubt) => doubt.text).join("; ")}</span>}
+        {place.doubts.length > 0 && <span className="block"><span className="font-medium text-attention">Not checked:</span> {place.doubts.map((doubt) => doubt.text).join("; ")}</span>}
       </button>
     </li>
   )
@@ -358,7 +362,7 @@ export function TheFloor({
             {jam.room.name}
           </button>
         )}
-        <p className="text-[0.8125rem]/5 wrap-anywhere text-attention">{explain(jam, clock, crewOf(jam.room.id).length, clockText)}</p>
+        <p className={cn("text-[0.8125rem]/5 wrap-anywhere", flagged)}>{explain(jam, clock, crewOf(jam.room.id).length, clockText)}</p>
         {(button || began) && (
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
             {button && <button type="button" onClick={button.onClick} className={outlined}>{button.label}</button>}
@@ -475,8 +479,8 @@ export function TheFloor({
       <>
         <p className={cn("tabular-nums", pickedPlace.stuck ? "text-attention" : "text-muted-foreground")}>{stateText(pickedPlace)}</p>
         {pickedPlace.doubts.length > 0 && (
-          <div className="rounded-xl bg-attention-soft px-3 py-2.5 text-[0.8125rem]/5 text-attention">
-            <h4 className="font-medium">Not checked</h4>
+          <div className="rounded-xl bg-attention-soft px-3 py-2.5 text-[0.8125rem]/5 text-foreground">
+            <h4 className="font-medium text-attention">Not checked</h4>
             <ul>{pickedPlace.doubts.map((doubt) => <li key={doubt.text}>{doubt.text}{rewound && doubt.undated && " (nobody recorded since when)"}</li>)}</ul>
           </div>
         )}
@@ -560,7 +564,7 @@ export function TheFloor({
       </header>
 
       {!live && (
-        <p role="status" className="border-b px-4.5 py-2 text-[0.8125rem]/5 text-attention">
+        <p role="status" className={cn("border-b px-4.5 py-2 text-[0.8125rem]/5", flagged)}>
           No news for {formatSpan((now.getTime() - latest.getTime()) / 1000)}. This is how it was at {clockText(latest)}, not how it is now.
         </p>
       )}
@@ -756,7 +760,7 @@ export function TheFloor({
             </div>
             {panel}
             {rewound && reading.undated > 0 && (
-              <p className="text-[0.8125rem]/5 text-attention">{pieces(reading.undated)} {reading.undated === 1 ? "has" : "have"} no times and can’t be shown in the past.</p>
+              <p className={cn("text-[0.8125rem]/5", flagged)}>{pieces(reading.undated)} {reading.undated === 1 ? "has" : "have"} no times and can’t be shown in the past.</p>
             )}
           </div>
         </div>

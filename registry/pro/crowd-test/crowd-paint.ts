@@ -12,7 +12,7 @@ export function readPaints(element: Element): Paints {
     card: read("--card", "#ffffff"),
     foreground: read("--foreground", "#151517"),
     quiet: read("--muted-foreground", "#68686f"),
-    attention: read("--attention", "#c93a08"),
+    attention: read("--attention", "#0067db"),
     font: style.fontFamily || "sans-serif",
   }
 }

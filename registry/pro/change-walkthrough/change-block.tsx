@@ -160,7 +160,7 @@ export function ChangeBlock({ change, pointed, onPoint, decision, onDecide }: Ch
           </div>
           {facts.length > 0 && <div className="wrap-anywhere text-muted-foreground">{facts.join(". ")}</div>}
           {notices.length > 0 && <div className="font-medium wrap-anywhere">{notices.map((notice) => notice.text).join(". ")}</div>}
-          {told === "loosely" && <div className="text-attention">The agent names this file, but not this change</div>}
+          {told === "loosely" && <div className="text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">The agent names this file, but not this change</div>}
         </div>
         {own.length > 0 && (
           <span className="text-muted-foreground">

@@ -25,7 +25,7 @@ type Marks = {
 
 export function NotChecked({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className={cn("flex gap-1.5 text-xs/4.5 text-attention", className)}>
+    <p className={cn("flex gap-1.5 text-xs/4.5 text-foreground [&>svg]:text-attention", className)}>
       <TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0 stroke-[1.75]" />
       <span>{children}</span>
     </p>

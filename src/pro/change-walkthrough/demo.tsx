@@ -77,7 +77,7 @@ function Own() {
             Change the text
           </button>
         </div>
-        {reading.problems.length > 0 && <p className="text-[0.8125rem] text-attention">{reading.problems.join(" ")}</p>}
+        {reading.problems.length > 0 && <p className="text-[0.8125rem] text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">{reading.problems.join(" ")}</p>}
         <Walk diff={text.diff} account={reading.account} request={text.request || undefined} />
       </>
     )

@@ -37,6 +37,10 @@ import { GroupRow, PublishPane, StepPane, WayPane, WorkPane, type OpenPoint } fr
 import { mainButton, plainButton, plural, quietButton, Sample, shine, small } from "@/registry/pro/flow-studio/parts"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type Measure = {
   id: string
   label: string
@@ -322,7 +326,7 @@ export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icon
                 {same} end the same
               </li>
               {untested > 0 && (
-                <li className={cn(row, "text-attention")}>
+                <li className={cn(row, "text-foreground")}>
                   <span className="flex h-5 items-center">
                     <Sample look="untested" />
                   </span>
@@ -344,7 +348,7 @@ export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icon
                     </div>
                   )
                 })}
-                {untested > 0 && <p className="text-xs text-attention">Both without the {untested} that could not be tested</p>}
+                {untested > 0 && <p className={cn("text-xs", flagged)}>Both without the {untested} that could not be tested</p>}
               </dl>
             )}
             {(waiting.length > 0 || asking || notAnswered > 0) && (
@@ -363,7 +367,7 @@ export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icon
                     </button>
                   )
                 )}
-                {notAnswered > 0 && !asking && <span className={cn(small, "text-attention")}>{plural(notAnswered, "question")} got no answer.</span>}
+                {notAnswered > 0 && !asking && <span className={cn(small, flagged)}>{plural(notAnswered, "question")} got no answer.</span>}
               </div>
             )}
           </div>
@@ -388,7 +392,7 @@ export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icon
             </ul>
           )}
           {(offRecord.length > 0 || doubtful.length > 0) && (
-            <div className={cn(small, "space-y-1.5 border-t px-4 py-3 text-attention sm:px-5")}>
+            <div className={cn(small, "space-y-1.5 border-t px-4 py-3 text-foreground sm:px-5")}>
               {offRecord.length > 0 && <Note text={`In ${offRecord.length}, the test doesn’t match what really happened`} items={offRecord} onPick={pickWork} />}
               {doubtful.length > 0 && <Note text={`In ${doubtful.length}, an answer on the way is uncertain`} items={doubtful} onPick={pickWork} />}
             </div>
@@ -447,7 +451,7 @@ export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icon
 
 function Note({ text, items, onPick }: { text: string; items: Result[]; onPick: (id: string) => void }) {
   return (
-    <p className="text-pretty">
+    <p className={cn("text-pretty", flagged)}>
       {text}:{" "}
       {items.slice(0, 4).map((result, index) => (
         <React.Fragment key={result.item.id}>

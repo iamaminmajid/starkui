@@ -24,7 +24,7 @@ export function Marked({ text, words }: { text: string; words: string[] }) {
   const pattern = new RegExp(`(${known.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`)
   return text.split(pattern).map((part, index) =>
     known.includes(part) ? (
-      <mark key={index} className="rounded-sm bg-attention-soft text-attention underline decoration-attention decoration-2 underline-offset-4">
+      <mark key={index} className="rounded-sm bg-attention-soft text-foreground underline decoration-attention decoration-dotted decoration-2 underline-offset-4">
         {part}
       </mark>
     ) : (

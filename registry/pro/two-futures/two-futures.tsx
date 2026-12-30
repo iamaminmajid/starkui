@@ -28,6 +28,10 @@ import {
 import { useFutures, type Rerun } from "@/registry/pro/two-futures/use-futures"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const button =
   "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-[transform,background-color,opacity] active:scale-97 disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [&_svg]:size-4 [&_svg]:stroke-[1.75]"
 const quiet = cn(button, "text-muted-foreground hover:bg-foreground/6 hover:text-foreground")
@@ -167,7 +171,7 @@ function StepEditor({ step, values, onValues, onPlay, onCancel }: { step: Future
               ) : (
                 <input id={`${id}${field.id}`} inputMode={field.type === "number" ? "decimal" : undefined} value={value} onChange={(event) => set(event.target.value)} aria-invalid={problems[index] ? true : undefined} className={cn(input, "h-10")} />
               )}
-              {problems[index] && <p className="mt-1 text-xs text-attention">{problems[index]}</p>}
+              {problems[index] && <p className={cn("mt-1 text-xs", flagged)}>{problems[index]}</p>}
             </div>
           )
         })}
@@ -228,7 +232,7 @@ function DifferenceDetail({ difference, verdict, direct, position, path, onStep,
           <X aria-hidden />
         </button>
       </div>
-      <p className={cn("max-w-prose text-sm/5.5", verdict.kind === "unknown" ? "text-attention" : "text-muted-foreground")}>
+      <p className={cn("max-w-prose text-sm/5.5", verdict.kind === "unknown" ? flagged : "text-muted-foreground")}>
         {explain(verdict, direct)}
         {verdict.kind === "varies" && verdict.values.length > 0 && verdict.values.join("").length < 90 && ` They gave ${verdict.values.join(", ")}.`}
       </p>

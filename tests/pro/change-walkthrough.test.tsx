@@ -301,15 +301,15 @@ describe("on screen", () => {
     expect(outcome.diffId).toBe(diffId(parseDiff(diffText)))
   })
 
-  test("orange goes away once every unexplained change has a decision", () => {
+  test("blue goes away once every unexplained change has a decision", () => {
     const { container } = show()
-    const orange = () => container.querySelectorAll("[data-tone^=open]").length
-    expect(orange()).toBe(8)
+    const blue = () => container.querySelectorAll("[data-tone^=open]").length
+    expect(blue()).toBe(8)
     open(/never told you/)
     fireEvent.click(screen.getByRole("button", { name: /Keep the change in package.json/ }))
-    expect(orange()).toBe(7)
+    expect(blue()).toBe(7)
     fireEvent.click(screen.getByRole("button", { name: "Undo all 7" }))
-    expect(orange()).toBe(0)
+    expect(blue()).toBe(0)
     expect(screen.getByText("8 changes it never mentioned, all decided")).toBeTruthy()
   })
 

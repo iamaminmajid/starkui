@@ -24,6 +24,10 @@ import { focusRing, Fork, Mark, Marked, Redline } from "@/registry/pro/redline-r
 import { RoomMap } from "@/registry/pro/redline-room/room-map"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type RoomActivity = {
   /** Id of the agent. */
   by: string
@@ -85,21 +89,21 @@ function linkReason(link: ClauseLink) {
 const Label = ({ children }: { children: React.ReactNode }) => <h4 className="text-xs font-medium text-muted-foreground">{children}</h4>
 
 const Doubt = ({ children }: { children: React.ReactNode }) => (
-  <p className={cn(small, "text-pretty text-attention")}>
-    <span className="font-medium">Not checked:</span> {children}
+  <p className={cn(small, "text-pretty text-foreground")}>
+    <span className="font-medium text-attention">Not checked:</span> {children}
   </p>
 )
 
 function Problems({ problems, read }: { problems: Problem[]; read: ReadRoom }) {
   if (problems.length === 0) return null
   return (
-    <ul className={cn(small, "space-y-1 text-attention")}>
+    <ul className={cn(small, "space-y-1")}>
       {problems.map((problem) => {
         const clause = read.byId.get(problem.clauseId)?.clause
         const who = clause ? `Clause ${clause.number}` : "The new clause"
         return (
           <li key={`${problem.clauseId}${problem.kind === "number" ? problem.number : problem.term}`} className="flex gap-1.5">
-            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-attention" />
             {problem.kind === "number" ? `${who} points to clause ${problem.number}, which would not be there.` : `${who} uses “${problem.term}”, and no clause would explain it.`}
           </li>
         )
@@ -223,7 +227,7 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
 
   const failure = (clauseId: string) =>
     failed?.clauseId === clauseId && (
-      <p role="alert" className={cn(small, "text-attention")}>
+      <p role="alert" className={cn(small, flagged)}>
         {failed.text}
       </p>
     )
@@ -342,7 +346,7 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
           className="block h-9 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:border-foreground max-md:text-base"
         />
         {outdated && failed === null && (
-          <p role="status" className={cn(small, "text-attention")}>
+          <p role="status" className={cn(small, flagged)}>
             {theirSide.name} changed their wording while you were writing.
           </p>
         )}
@@ -378,7 +382,7 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
         <span className="mt-1.25">{position ? markOf(position.by) : <Mark kind="person" yours={false} className="opacity-40" />}</span>
         <span className="min-w-0">
           <span className="font-medium">{side.name}</span>
-          <span className={cn("block text-pretty", position && !position.person && "text-attention")}>
+          <span className={cn("block text-pretty", position && !position.person && flagged)}>
             {!position
               ? "Has not answered yet"
               : !position.person
@@ -615,7 +619,8 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
             )}
           </p>
           {waiting.length > 0 && (
-            <button type="button" disabled={editing !== null} onClick={next} className={cn(button, "bg-attention text-attention-foreground hover:opacity-90")}>
+            <button type="button" disabled={editing !== null} onClick={next} className={cn(button, "bg-primary text-primary-foreground hover:opacity-90")}>
+              <span aria-hidden className="size-1.5 rounded-full bg-attention" />
               {waiting.length} {waiting.length === 1 ? "needs" : "need"} you
               <ArrowRight aria-hidden className="size-4" />
             </button>

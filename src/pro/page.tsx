@@ -36,7 +36,7 @@ class Catch extends Component<{ children: ReactNode }, { problem?: string }> {
 }
 
 const Problem = ({ text }: { text: string }) => (
-  <p role="alert" className="p-6 text-sm wrap-anywhere text-attention">
+  <p role="alert" className="p-6 text-sm wrap-anywhere text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">
     This demo doesn’t open. {text}
   </p>
 )

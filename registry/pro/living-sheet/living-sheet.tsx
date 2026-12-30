@@ -9,6 +9,10 @@ import { addressOf, cornersOf, errorTexts, isError, isFormula, moveFormula, plac
 import { rangeOf, SheetGrid, type Selection } from "./grid"
 import { applyEdits, calculate, cellsIn, doubtsBehind, findings, inWords, nameOf, namesOf, pathTo, showCell, showValue, trace, type SheetCells, type SheetEdit, type SheetProposal } from "./ripple"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const needsPerson =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type SheetRequest = {
   text: string
   /** The sheet when the person asked. Use `sheetAsText` to give it to a model. */
@@ -540,8 +544,8 @@ export function LivingSheet({
             <div className="flex min-h-8 items-center gap-2 border-t bg-muted/60 px-3 py-1 text-xs/4.5">
               <p data-slot="living-sheet-note" className="mr-auto min-w-0 text-pretty text-muted-foreground @3xl:truncate">
                 <span className="font-medium text-foreground">{typeof activeValue === "string" && !activeFormula ? "Text" : activeInput ? nameOf(active, cellsNow) : "Empty"}</span> {note}
-                {error && <span className="text-attention"> {error}</span>}
-                {unsure && <span className="text-attention"> Not checked. {unsure}</span>}
+                {error && <span className={needsPerson}> {error}</span>}
+                {unsure && <span className="text-foreground"> <span className="font-medium text-attention">Not checked.</span> {unsure}</span>}
               </p>
               {unsure && !proposal && (
                 <button
@@ -639,7 +643,7 @@ export function LivingSheet({
                 <button type="button" aria-label="Redo" disabled={!canRedo} onClick={redo} className={smallButton}>
                   <Redo2 aria-hidden />
                 </button>
-                {hidden > 0 && <p className="truncate px-2 text-xs text-attention">{count(hidden, "cell")} further out can’t be shown, but {hidden === 1 ? "it counts" : "they count"}.</p>}
+                {hidden > 0 && <p className={cn("truncate px-2 text-xs", needsPerson)}>{count(hidden, "cell")} further out can’t be shown, but {hidden === 1 ? "it counts" : "they count"}.</p>}
                 {numbers.length > 1 && (
                   <p className="ml-auto truncate px-2 text-xs text-muted-foreground">
                     Sum <span className="font-medium text-foreground">{showValue(sum, selectedFormat)}</span>

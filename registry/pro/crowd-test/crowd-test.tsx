@@ -23,6 +23,10 @@ import { drawFloor, drawPeople, paintScene, readPaints, type Paints, type People
 import { CrowdWalk, drawnShare, fromScreen, mostWalkers, planFloor, toScreen, type Floor } from "@/registry/pro/crowd-test/crowd-walk"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type CrowdTestProps = Omit<React.ComponentProps<"section">, "title" | "children"> & {
   /** What was tested, such as "Order support, version 12". */
   title: string
@@ -617,7 +621,7 @@ export function CrowdTest({ title, steps: given, customers, running = false, ope
                     {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
                     {copied ? "Copied" : "Copy"}
                   </button>
-                  <p role="status" className="w-full text-[0.8125rem] text-attention empty:hidden">
+                  <p role="status" className={cn("w-full text-[0.8125rem] empty:hidden", flagged)}>
                     {failed}
                   </p>
                 </div>
@@ -797,7 +801,7 @@ function Conversation({ person, steps, now, heading, back, onBack, place, onEarl
             </div>
           </div>
         )}
-        <p role="status" className="mt-2 text-attention empty:hidden">
+        <p role="status" className={cn("mt-2 empty:hidden", flagged)}>
           {failed}
         </p>
       </div>

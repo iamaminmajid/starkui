@@ -152,7 +152,7 @@ test("a room says that an agent stopped before anything is stuck there", () => {
 test("shows what nobody checked", () => {
   show()
   fireEvent.click(screen.getByRole("button", { name: "1 not checked" }))
-  expect(panel().getByText("Not checked: If the date is right")).toBeTruthy()
+  expect(panel().getByText("Not checked:").parentElement!.textContent).toBe("Not checked: If the date is right")
 })
 
 test("rewinds to where it began, without buttons that act now", () => {

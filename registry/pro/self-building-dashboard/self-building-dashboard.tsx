@@ -264,7 +264,8 @@ export function SelfBuildingDashboard({ title, datasets, build, defaultValue, on
               </span>
             )}
             {unchecked.length > 0 ? (
-              <button type="button" onClick={nextUnchecked} className={cn(button, "bg-attention text-attention-foreground hover:bg-attention/90")}>
+              <button type="button" onClick={nextUnchecked} className={cn(button, "bg-primary text-primary-foreground hover:bg-primary/90")}>
+                <span aria-hidden className="size-1.5 rounded-full bg-attention" />
                 {plural(unchecked.length, "piece")} not checked <ArrowRight aria-hidden />
               </button>
             ) : (
@@ -386,7 +387,7 @@ function Outcomes({ version, first, onAgain }: { version: Version; first: boolea
       {(counts.length > 0 || waiting > 0) && (
         <p className="text-[0.8125rem] text-muted-foreground">
           {counts.join(", ")}
-          {waiting > 0 && <span className="text-attention">{counts.length > 0 && ". "}The agent wants to change {plural(waiting, "pinned piece")}.</span>}
+          {waiting > 0 && <span className="text-foreground">{counts.length > 0 && ". "}The agent wants to change {plural(waiting, "pinned piece")}.</span>}
         </p>
       )}
       {version.leftOut.map(({ title, problem }, index) => (
@@ -535,7 +536,7 @@ function Card({ piece, outcome, standing, before, rect, view, held, lifted, mark
 
       {piece.wish ? (
         <div className="mt-1 flex h-9 shrink-0 items-center gap-1 border-t border-attention/40 pr-1.5 pl-4 text-xs">
-          <button type="button" data-source={piece.id} onClick={() => onPick(null)} className={cn("mr-auto min-w-0 truncate rounded-sm text-left text-attention hover:underline", focusRing)}>
+          <button type="button" data-source={piece.id} onClick={() => onPick(null)} className={cn("mr-auto min-w-0 truncate rounded-sm text-left text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden hover:underline", focusRing)}>
             {"remove" in piece.wish ? "Agent would remove it" : `Agent suggests ${piece.wish.piece.title === piece.title ? "a change" : `“${piece.wish.piece.title}”`}`}
           </button>
           {view.w > 270 && (
@@ -556,7 +557,7 @@ function Card({ piece, outcome, standing, before, rect, view, held, lifted, mark
           aria-label={`Where “${piece.title}” comes from`}
           title={standing === "unchecked" ? outcome.doubts[0]?.text : undefined}
           onClick={() => onPick(null)}
-          className={cn("mt-1 mr-9 mb-1.5 ml-2 flex h-7 shrink-0 items-center gap-1.5 self-start truncate rounded-md px-2 text-left text-xs text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground", standing === "unchecked" && "text-attention hover:text-attention", focusRing)}
+          className={cn("mt-1 mr-9 mb-1.5 ml-2 flex h-7 shrink-0 items-center gap-1.5 self-start truncate rounded-md px-2 text-left text-xs text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground", standing === "unchecked" && "text-foreground before:size-1.5 before:shrink-0 before:rounded-full before:bg-attention", focusRing)}
           style={{ maxWidth: "calc(100% - 2.75rem)" }}
         >
           {standing === "checked" && <Check aria-hidden className="size-3.5 shrink-0" />}

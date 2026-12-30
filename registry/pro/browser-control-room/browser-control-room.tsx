@@ -23,6 +23,10 @@ import type { ScreenControls } from "@/registry/pro/browser-control-room/screens
 import { hangWall, type WallBox, type WallSize } from "@/registry/pro/browser-control-room/wall"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type BrowserControlRoomProps = Omit<React.ComponentProps<"section">, "children" | "title"> & {
   browsers: RoomBrowser[]
   /** The person looking at the room. */
@@ -391,7 +395,7 @@ function Tile({ browser, box, size, standing, now, staleAfter, session, hushed, 
     done: "Done and checked",
     stopped: "Ended",
   }[standing]
-  const orange = standing === "lost" || standing === "asking" || standing === "unchecked"
+  const needsYou = standing === "lost" || standing === "asking" || standing === "unchecked"
 
   return (
     <article
@@ -405,7 +409,7 @@ function Tile({ browser, box, size, standing, now, staleAfter, session, hushed, 
         "absolute top-0 left-0 flex flex-col outline-none transition-[transform,width,height,opacity]",
         glide,
         main ? "z-20" : size === "raised" ? "z-10" : "z-0",
-        hushed && size === "small" && !orange && "opacity-55 hover:opacity-100 focus-within:opacity-100",
+        hushed && size === "small" && !needsYou && "opacity-55 hover:opacity-100 focus-within:opacity-100",
         !box && "invisible"
       )}
       style={{ width, height: box?.height ?? 0, transform: `translate(${box?.x ?? 0}px, ${box?.y ?? 0}px)` }}
@@ -511,11 +515,11 @@ function Tile({ browser, box, size, standing, now, staleAfter, session, hushed, 
                       <h3 id={titleId} className={cn("font-semibold tracking-tight", main ? "text-base/6" : "text-sm/5")}>
                         {browser.job}
                       </h3>
-                      <p className={cn("mt-0.5 text-[0.8125rem]/5", orange ? "text-attention" : "text-muted-foreground")}>{yours ? `${agent} is waiting for you to come back` : line}</p>
+                      <p className={cn("mt-0.5 text-[0.8125rem]/5", needsYou ? flagged : "text-muted-foreground")}>{yours ? `${agent} is waiting for you to come back` : line}</p>
                     </>
                   )}
                   {session.problem && (
-                    <p role="alert" className="mt-1.5 text-[0.8125rem]/5 text-attention">
+                    <p role="alert" className={cn("mt-1.5 text-[0.8125rem]/5", flagged)}>
                       {session.problem}
                     </p>
                   )}
@@ -552,12 +556,12 @@ function Tile({ browser, box, size, standing, now, staleAfter, session, hushed, 
 
       {size === "small" && (
         <div className="flex h-10.5 min-w-0 items-start gap-1.5 px-0.5 pt-1.5">
-          <Mouse hand={hand} className={cn("mt-px", orange ? "text-attention" : "text-muted-foreground")} />
+          <Mouse hand={hand} className={cn("mt-px", needsYou ? "text-attention" : "text-muted-foreground")} />
           <div className="min-w-0 text-xs/4">
             <h3 id={titleId} className="truncate font-medium">
               {browser.job}
             </h3>
-            <p key={standing} title={line} className={cn("truncate", orange ? "text-attention" : "text-muted-foreground")}>
+            <p key={standing} title={line} className={cn("truncate", needsYou ? "text-attention" : "text-muted-foreground")}>
               {line}
             </p>
           </div>
@@ -617,13 +621,13 @@ function Driving({ browser, agent, session, onPhone, onChange, onHandBack, onEnd
         <h3 className="font-semibold tracking-tight text-balance">{browser.ask?.title ?? browser.job}</h3>
         {browser.ask?.why && <p className="text-[0.8125rem]/5 text-pretty text-muted-foreground">{browser.ask.why}</p>}
         {late && (
-          <p className="mt-1.5 flex gap-1.5 text-[0.8125rem]/5 text-attention">
+          <p className="mt-1.5 flex gap-1.5 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention">
             <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
             {agent} didn’t stop in time. Its last click may still land.
           </p>
         )}
         <ol ref={list} aria-label="What you did" className="mt-2 max-h-20 overflow-y-auto border-l pl-3 text-[0.8125rem]/5 [scrollbar-width:thin]">
-          {blind && <li className="text-attention">This view can’t record what you do. Say it in the note.</li>}
+          {blind && <li className={flagged}>This view can’t record what you do. Say it in the note.</li>}
           {done.length === 0 && !blind && <li className="text-muted-foreground">Nothing done yet. What you do on the page is listed here, but never what you type.</li>}
           {done.map((action, index) => (
             <li key={index} className="animate-agent-in truncate motion-reduce:animate-none">
@@ -644,7 +648,7 @@ function Driving({ browser, agent, session, onPhone, onChange, onHandBack, onEnd
           />
         )}
         {problem && (
-          <p role="alert" className="text-[0.8125rem]/5 text-attention">
+          <p role="alert" className={cn("text-[0.8125rem]/5", flagged)}>
             {problem}
           </p>
         )}

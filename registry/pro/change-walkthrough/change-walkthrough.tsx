@@ -9,6 +9,10 @@ import { parseDiff } from "./diff"
 import { buildWalkthrough, takeOut, type AgentAccount, type Change, type CheckResult, type ReadClaim, type ReadStep, type Walkthrough } from "./walkthrough"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 /** What a person decided. The keys come from the code, so nothing carries over to a new version of it. */
 export type WalkthroughReview = {
   changes: Record<string, Decision>
@@ -89,7 +93,7 @@ function Claim({ claim, review, onCheck }: ClaimProps) {
       <div className="min-w-0">
         <div className="font-medium wrap-anywhere">{claim.text}</div>
         <div className="flex flex-wrap gap-x-2 wrap-anywhere text-muted-foreground">
-          <span className={cn(!done && "text-attention")}>{done && person && claim.status !== "shown" && claim.status !== "passed" ? `Checked by ${person.by}` : claimWords(claim)}</span>
+          <span className={cn(!done && "text-foreground")}>{done && person && claim.status !== "shown" && claim.status !== "passed" ? `Checked by ${person.by}` : claimWords(claim)}</span>
           {!wrong && (!done || person) && (
             <button
               type="button"
@@ -167,7 +171,7 @@ function Patch({ changes }: PatchProps) {
         </>
       )}
       {byHand.length > 0 && (
-        <p className={cn("px-3.5 py-2.5 text-attention", patch && "border-t")}>
+        <p className={cn("px-3.5 py-2.5", flagged, patch && "border-t")}>
           Take out by hand, because the diff doesn’t show enough: {byHand.map((change) => change.file.path).join(", ")}
         </p>
       )}
@@ -264,7 +268,7 @@ export function ChangeWalkthrough({
 
   const toneOf = (change: Change): MapTone => {
     if (writing && change.told === "never") return "waiting"
-    // Orange means it still needs you. Once you decide, the orange goes away.
+    // Blue means it still needs you. Once you decide, the blue goes away.
     const decision = review.changes[change.key]
     const open = change.told !== "told" && !writing && !decision
     if (decision === "take-out" && page.type !== "end") return "waiting"
@@ -378,7 +382,7 @@ export function ChangeWalkthrough({
       </div>
 
       {story.problems.length > 0 && (
-        <div role="alert" className="flex gap-2.5 border-b px-4.5 py-3 text-attention @2xl:px-6">
+        <div role="alert" className="flex gap-2.5 border-b px-4.5 py-3 text-foreground [&>svg]:text-attention @2xl:px-6">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
           <ul className="min-w-0 wrap-anywhere">
             {story.problems.map((problem, index) => (
@@ -430,7 +434,7 @@ export function ChangeWalkthrough({
             )}
             {page.step?.why && <p className="text-[0.9375rem]/6 text-pretty wrap-anywhere">{page.step.why}</p>}
             {page.step && (
-              <p className={cn("text-pretty text-muted-foreground", page.step.asked === "not-in-request" && "text-attention")}>
+              <p className={cn("text-pretty text-muted-foreground", page.step.asked === "not-in-request" && flagged)}>
                 {askedWords[page.step.asked]} {page.step.askedWords && <Quote>{page.step.askedWords}</Quote>}
               </p>
             )}
@@ -444,7 +448,7 @@ export function ChangeWalkthrough({
           {page.type === "opening" && (
             <>
               {changes.length === 0 && story.problems.length === 0 && <p className="text-muted-foreground">There is no change to walk through.</p>}
-              {!writing && changes.length > 0 && steps.length === 0 && <p className="text-attention">The agent didn’t explain any of this.</p>}
+              {!writing && changes.length > 0 && steps.length === 0 && <p className={flagged}>The agent didn’t explain any of this.</p>}
               {claimList(story.claims, "It says about the whole change")}
               {!writing && changes.length > 0 && (
                 <div className="flex flex-wrap gap-2">
@@ -471,17 +475,17 @@ export function ChangeWalkthrough({
             <>
               {claimList(page.step.claims, "It says")}
               {page.step.missing.length > 0 && !writing && (
-                <ul className="space-y-1 text-attention">
+                <ul className="space-y-1">
                   {page.step.missing.map((missing) => (
                     <li key={missing} className="flex gap-2.5 wrap-anywhere">
-                      <X aria-hidden className="mt-0.5 size-4 shrink-0 stroke-2" />
+                      <X aria-hidden className="mt-0.5 size-4 shrink-0 stroke-2 text-attention" />
                       <span className="min-w-0">The agent says it changed {missing}. The diff has no such change.</span>
                     </li>
                   ))}
                 </ul>
               )}
               {page.step.changes.length + page.step.missing.length === 0 && !writing && (
-                <p className="text-attention">The agent doesn’t say where it did this, so no change in the diff could be matched to it.</p>
+                <p className={flagged}>The agent doesn’t say where it did this, so no change in the diff could be matched to it.</p>
               )}
               {blocks(page.step.changes)}
             </>

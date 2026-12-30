@@ -182,7 +182,7 @@ export default function BrowserControlRoomDemo() {
               </button>
             )}
           </form>
-          <p role="alert" className="mt-2 text-attention empty:hidden">
+          <p role="alert" className="mt-2 text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden empty:hidden">
             {chrome.problem}
           </p>
         </section>

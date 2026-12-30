@@ -8,6 +8,10 @@ import { cn } from "@/lib/utils"
 import { isFormula } from "./formula"
 import { nameOf, type Finding, type Ripple, type SheetCells, type SheetEdit, type SheetProposal } from "./ripple"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 export const button = cn(
   "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition-[transform,background-color,opacity] active:scale-97 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none [&_svg]:size-4",
@@ -89,11 +93,11 @@ function EditRow({ edit, cells, onToggle, onType, onShow }: EditRowProps) {
               {edit.why && <p className="text-muted-foreground">{edit.why}</p>}
               {edit.basis && <p className="text-muted-foreground">From: {edit.basis}</p>}
               {edit.unsure && (
-                <p className="text-attention">
-                  <span className="font-medium">Not checked.</span> {edit.unsure}
+                <p className="text-foreground">
+                  <span className="font-medium text-attention">Not checked.</span> {edit.unsure}
                 </p>
               )}
-              {!edit.why && !edit.basis && !edit.unsure && <p className="text-attention">The agent didn’t say why.</p>}
+              {!edit.why && !edit.basis && !edit.unsure && <p className={flagged}>The agent didn’t say why.</p>}
             </>
           )}
         </div>
@@ -153,7 +157,7 @@ export function DraftView({ proposals, current, onPick, edits, lost, cells, ripp
         {found.length > 0 && (
           <section className="mt-4">
             <h4 className="text-xs/5 font-medium text-attention">Look at this first</h4>
-            <ul className="mt-1 divide-y divide-attention/15 rounded-xl bg-attention-soft">
+            <ul className="mt-1 divide-y divide-border rounded-xl bg-attention-soft">
               {found.map((finding) => (
                 <li key={finding.kind + finding.cells[0]}>
                   <button type="button" onClick={() => onShow(finding.cells[0]!)} className={cn("w-full rounded-xl px-3 py-2 text-left text-[0.8125rem]/5 text-pretty hover:underline", focus)}>
@@ -245,7 +249,7 @@ export function AskView({ onAsk, onStop, request, doing, answer, applied, canUnd
         ) : answer ? (
           <>
             {request && <p className="font-medium text-pretty">{request}</p>}
-            <p className={cn("mt-1 text-pretty", answer.failed ? "text-attention" : "text-muted-foreground")}>{answer.text}</p>
+            <p className={cn("mt-1 text-pretty", answer.failed ? flagged : "text-muted-foreground")}>{answer.text}</p>
           </>
         ) : (
           <>

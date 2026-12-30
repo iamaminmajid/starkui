@@ -29,6 +29,10 @@ import {
 import { field, focusRing, mainButton, plainButton, plural, quietButton, Sample, small } from "@/registry/pro/flow-studio/parts"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const Title = ({ children }: { children: React.ReactNode }) => <h4 className="text-xs font-medium text-muted-foreground">{children}</h4>
 
 /* Results */
@@ -237,7 +241,7 @@ export function StepPane({ flow, kinds, step, results, edit, untried, onSetting,
             <Trash2 aria-hidden />
           </button>
         </div>
-        {missing.length > 0 && <p className={cn(small, "text-attention")}>Still to fill in: {missing.join(", ")}.</p>}
+        {missing.length > 0 && <p className={cn(small, flagged)}>Still to fill in: {missing.join(", ")}.</p>}
         {(kind?.settings ?? [])
           .filter((setting) => setting.show?.(step.settings) !== false)
           .map((setting) => (
@@ -279,9 +283,9 @@ export function StepPane({ flow, kinds, step, results, edit, untried, onSetting,
       </div>
       <div className="min-w-0 space-y-4">
         {(kind?.blind || untried) && (
-          <div className={cn(small, "space-y-1 rounded-lg bg-attention-soft px-3 py-2 text-pretty text-attention")}>
-            {untried && <p>No past work got through this step, so the test says nothing about it.</p>}
-            {kind?.blind && <p>Can’t be tested: {kind.blind}</p>}
+          <div className={cn(small, "space-y-1 rounded-lg bg-attention-soft px-3 py-2 text-pretty text-foreground")}>
+            {untried && <p className={flagged}>No past work got through this step, so the test says nothing about it.</p>}
+            {kind?.blind && <p><span className="font-medium text-attention">Can’t be tested:</span> {kind.blind}</p>}
           </div>
         )}
         <div>
@@ -294,7 +298,7 @@ export function StepPane({ flow, kinds, step, results, edit, untried, onSetting,
                     <span className="min-w-0 truncate">{result.item.label}</span>
                     <span className="ml-auto shrink-0 font-medium">{open ? <span className="text-attention">Not tested</span> : (ways.find((one) => one.id === way)?.label ?? result.item.detail)}</span>
                   </span>
-                  {(note || doubt) && <span className={cn("block truncate", doubt ? "text-attention" : "text-muted-foreground")}>{doubt ?? note}</span>}
+                  {(note || doubt) && <span className={cn("block truncate", doubt ? flagged : "text-muted-foreground")}>{doubt ?? note}</span>}
                 </button>
               </li>
             ))}
@@ -408,7 +412,7 @@ function Route({ title, flow, kinds, trace, other }: { title: string; flow: Flow
                 {way && <span className="ml-2 font-medium">{way}</span>}
               </p>
               {hop.note && <p className="text-pretty text-muted-foreground">{hop.note}</p>}
-              {hop.doubt && <p className="text-pretty text-attention">Not checked: {hop.doubt}</p>}
+              {hop.doubt && <p className="text-pretty"><span className="font-medium text-attention">Not checked:</span> {hop.doubt}</p>}
               {hop.does.map((effect) => (
                 <p key={effect.text} className={cn("wrap-anywhere", same(effect) ? "text-muted-foreground" : "font-medium")}>
                   {effect.text}
@@ -418,8 +422,8 @@ function Route({ title, flow, kinds, trace, other }: { title: string; flow: Flow
           )
         })}
         {end.type !== "done" && (
-          <li className={cn(small, "border-l-2 pl-3 text-pretty", end.type === "failed" ? "border-foreground" : "border-attention text-attention")}>
-            <p className="font-medium">
+          <li className={cn(small, "border-l-2 pl-3 text-pretty", end.type === "failed" ? "border-foreground" : "border-attention text-foreground")}>
+            <p className={cn("font-medium", end.type !== "failed" && "text-attention")}>
               {stepAt(flow, end.stepId)?.name}: {end.type === "failed" ? "stops with an error" : "not tested"}
             </p>
             <p>{end.why}</p>
@@ -467,15 +471,15 @@ export function WorkPane({ published, draft, kinds, result, verdicts, onVerdict,
           </div>
         )}
       </div>
-      {verdict && !verdict.right && <p className={cn(small, "mt-2 text-pretty text-attention")}>You can’t publish until this ends in another way.</p>}
+      {verdict && !verdict.right && <p className={cn(small, "mt-2 text-pretty", flagged)}>You can’t publish until this ends in another way.</p>}
       {renderWork && <div className="mt-4">{renderWork(item)}</div>}
       <div className="mt-5 grid gap-x-8 gap-y-6 @lg:grid-cols-2">
         <Route title="Published version" flow={published} kinds={kinds} trace={result.before} other={result.after} />
         <Route title="Your version" flow={draft} kinds={kinds} trace={result.after} other={result.before} />
       </div>
       {result.offRecord && (
-        <div className={cn(small, "mt-5 rounded-lg bg-attention-soft px-3 py-2 text-pretty text-attention")}>
-          <p className="font-medium">The test is not reliable here.</p>
+        <div className={cn(small, "mt-5 rounded-lg bg-attention-soft px-3 py-2 text-pretty text-foreground")}>
+          <p className="font-medium text-attention">The test is not reliable here.</p>
           <p>
             Even for the published version it says “{endingName(result.before)}”. What really happened: {item.past?.did?.length ? item.past.did.join(", ") : "nothing"}.
           </p>
@@ -502,7 +506,7 @@ export function PublishPane({ edits, points, blockers, busy, failed, canPublish,
   onCancel: () => void
 }) {
   const row = (point: OpenPoint) => (
-    <li key={point.key}>
+    <li key={point.key} className={flagged}>
       {point.pick ? (
         <button type="button" onClick={point.pick} className={cn("rounded-sm text-left underline decoration-current/40 underline-offset-3 hover:decoration-current", focusRing)}>
           {point.text}
@@ -539,12 +543,12 @@ export function PublishPane({ edits, points, blockers, busy, failed, canPublish,
               {blockers.length > 0 && (
                 <div>
                   <Title>Solve this first</Title>
-                  <ul className={cn(small, "mt-2 space-y-1.5 text-pretty text-attention")}>{blockers.map(row)}</ul>
+                  <ul className={cn(small, "mt-2 space-y-1.5 text-pretty")}>{blockers.map(row)}</ul>
                 </div>
               )}
               <div>
                 <Title>What the test couldn’t check</Title>
-                <ul className={cn(small, "mt-2 space-y-1.5 text-pretty text-attention")}>{points.map(row)}</ul>
+                <ul className={cn(small, "mt-2 space-y-1.5 text-pretty")}>{points.map(row)}</ul>
                 {points.length === 0 && <p className={cn(small, "mt-2 text-muted-foreground")}>Nothing was left open.</p>}
               </div>
             </div>
