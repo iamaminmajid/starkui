@@ -13,6 +13,7 @@ import {
   judgeAgainstYou,
   layoutLabels,
   pictureShape,
+  placeCard,
   readPlace,
   writePlace,
   type Direction,
@@ -78,7 +79,7 @@ function show(props: Partial<OptionSpaceProps> = {}) {
 }
 
 function changeUp(from: string, to: string) {
-  fireEvent.click(button(/^Bottom to top/))
+  fireEvent.click(button(/^Bottom: /))
   fireEvent.change(screen.getByLabelText("Bottom"), { target: { value: from } })
   fireEvent.change(screen.getByLabelText("Top"), { target: { value: to } })
 }
@@ -119,7 +120,7 @@ test("finds the largest hole and the largest crowd", () => {
   expect(hole.across).toBeGreaterThan(0.5)
   expect(hole.up).toBeGreaterThan(0.4)
   expect(emptiestSpot([])).toEqual({ across: 0.5, up: 0.5 })
-  expect(crowdedFifth([...crowd, { across: 0.9, up: 0.9 }])).toMatchObject({ count: 9 })
+  expect(crowdedFifth([...crowd, { across: 0.9, up: 0.9 }])).toMatchObject({ count: 9, corner: { across: 0.1, up: 0.1 } })
   expect(crowdedFifth([])).toBeNull()
 })
 
@@ -141,7 +142,7 @@ test("written ideas and pictures never cover each other, and lonely ones are lar
   for (const picture of [false, true]) {
     const items = Array.from({ length: 40 }, (_, index) => ({ id: `i${index}`, text: `Night ${index}`, picture, x: 60 + ((index * 137) % 300), y: 60 + ((index * 89) % 260) }))
     items.push({ id: "alone", text: "Alone", picture, x: 700, y: 420 })
-    const labels = layoutLabels(items, size)
+    const labels = layoutLabels(items, { area: { x: 0, y: 0, ...size } })
     expect(labels.get("alone")!.size).toBe(Math.max(...[...labels.values()].map((label) => label.size)))
     const boxes = items.flatMap((item) => {
       const label = labels.get(item.id)
@@ -159,15 +160,23 @@ test("written ideas and pictures never cover each other, and lonely ones are lar
   }
 })
 
+test("a card stays inside the area, on the side with room", () => {
+  const area = { x: 10, y: 50, width: 980, height: 500 }
+  const card = { width: 200, height: 150 }
+  expect(placeCard({ x: 300, y: 300 }, card, area, 30)).toEqual({ side: "right", x: 330, y: 260 })
+  expect(placeCard({ x: 900, y: 540 }, card, area, 30)).toEqual({ side: "left", x: 670, y: 400 })
+  expect(placeCard({ x: 500, y: 20 }, card, area, 30).y).toBe(50)
+})
+
 test("a new direction asks the AI for every idea, and going back costs nothing", async () => {
   const judge = judgeAt(0.9)
   show({ judge })
   await flush(100)
   expect(judge.asked).toEqual([])
   changeUp("cold", "warm")
-  fireEvent.click(button("Let the AI place 3 ideas"))
+  fireEvent.click(button("Place 3 ideas"))
   await flush(15)
-  expect(screen.getByText("1 of 3")).toBeTruthy()
+  expect(screen.getByRole("status", { name: "The AI is placing ideas" })).toBeTruthy()
   expect(button(/^Top\. Being placed/)).toBeTruthy()
   await flush(100)
   expect(button("Top. Safe, very warm, the AI’s guess")).toBeTruthy()
@@ -188,16 +197,18 @@ test("both directions can't be the same", () => {
 test("ideas the AI can't place leave the map and say so, until a person places them", async () => {
   show({ judge: judgeAt(null) })
   changeUp("sweet", "salty")
-  fireEvent.click(button("Let the AI place 3 ideas"))
+  fireEvent.click(button("Place 3 ideas"))
   await flush(100)
-  expect(screen.getByText(/3 ideas are not on this map/)).toBeTruthy()
   expect(screen.queryByRole("button", { name: /^Top\. / })).toBeNull()
-  fireEvent.click(button("Show"))
+  fireEvent.click(button("3 not placed"))
   fireEvent.click(button("Top"))
-  expect(screen.getByText(/The AI couldn’t say where this sits/)).toBeTruthy()
-  fireEvent.change(screen.getByLabelText("Where it sits from sweet to salty"), { target: { value: "80" } })
-  expect(screen.getByText(/2 ideas are not on this map/)).toBeTruthy()
-  expect(button(/^Top\. Safe, salty/)).toBeTruthy()
+  expect(screen.getByText("Where does “Top” go?")).toBeTruthy()
+  const map = button("Pick a spot on the map for Top")
+  fireEvent.keyDown(map, { key: "ArrowRight" })
+  fireEvent.click(map)
+  expect(button("2 not placed")).toBeTruthy()
+  expect(button("Top. Between safe and bold, between sweet and salty, placed by you")).toBeTruthy()
+  expect(screen.getByRole("group", { name: "Top" })).toBeTruthy()
 })
 
 test("an AI that breaks off leaves a note, and only the rest is asked again", async () => {
@@ -211,13 +222,13 @@ test("an AI that breaks off leaves a note, and only the rest is asked again", as
   }
   show({ judge })
   changeUp("cold", "warm")
-  fireEvent.click(button("Let the AI place 3 ideas"))
+  fireEvent.click(button("Place 3 ideas"))
   await flush(50)
-  expect(screen.getByText(/The AI stopped working with 2 ideas left to place/)).toBeTruthy()
+  expect(screen.getByText(/The AI broke off, 2 left/)).toBeTruthy()
   fireEvent.click(button("Place the rest"))
   await flush(50)
   expect(asked).toEqual([["Low", "Mid", "Top"], ["Mid", "Top"]])
-  expect(screen.queryByText(/stopped working/)).toBeNull()
+  expect(screen.queryByText(/broke off/)).toBeNull()
 })
 
 test("makes an idea for the emptiest spot, and admits it when the AI places it elsewhere", async () => {
@@ -231,7 +242,7 @@ test("makes an idea for the emptiest spot, and admits it when the AI places it e
   fireEvent.click(button("Find the emptiest spot"))
   fireEvent.click(button(/^Make the missing idea/))
   await flush(5)
-  expect(screen.getByText(/^Making the missing idea: /)).toBeTruthy()
+  expect(button("Stop making this idea")).toBeTruthy()
   await flush(200)
   const { spot, nearest, words } = requests[0]!
   expect(spot.across).toBeGreaterThan(0.5)
@@ -241,9 +252,9 @@ test("makes an idea for the emptiest spot, and admits it when the AI places it e
   expect(fresh.asked!.spot).toEqual(spot)
   expect(judge.asked.map(({ direction }) => direction).sort()).toEqual(["safe-bold", "short-long"])
   expect(readPlace(fresh, bold).at).toBeCloseTo(0.1)
-  expect(screen.getByRole("heading", { name: "Fresh" })).toBeTruthy()
-  expect(screen.getByText(/then placed it somewhere else itself/)).toBeTruthy()
-  fireEvent.click(button("Try that spot again"))
+  expect(screen.getByRole("group", { name: "Fresh" })).toBeTruthy()
+  expect(screen.getByText("Missed your spot")).toBeTruthy()
+  fireEvent.click(button("Try again"))
   await flush(200)
   expect(requests[1]!.spot).toEqual(spot)
   expect(screen.getByText(/came up with “Fresh” again/)).toBeTruthy()
@@ -286,7 +297,7 @@ test("nothing is added when the AI breaks off or is stopped", async () => {
   expect(screen.getByText(/The AI stopped before it was finished/)).toBeTruthy()
   fireEvent.click(button("Try again"))
   await flush(5)
-  fireEvent.click(button("Stop"))
+  fireEvent.click(button("Stop making this idea"))
   await flush(100)
   expect(latest()).toBeUndefined()
   expect(screen.queryByText(/stopped before/)).toBeNull()
@@ -295,19 +306,20 @@ test("nothing is added when the AI breaks off or is stopped", async () => {
 test("a person's place wins, and teaches the AI", async () => {
   const judge = judgeAt(0.7)
   const { latest } = show({ judge })
-  fireEvent.click(button(/^Low\./))
-  fireEvent.change(screen.getByLabelText("Where it sits from safe to bold"), { target: { value: "50" } })
-  expect(latest()[0]!.places![1]).toMatchObject({ ai: { at: 0.1 }, yours: 0.5 })
+  // Shift and an arrow key move an idea, so nobody has to drag.
+  const low = button(/^Low\./)
+  for (let step = 0; step < 10; step++) fireEvent.keyDown(low, { key: "ArrowRight", shiftKey: true })
+  expect(readPlace(latest()[0]!, bold).yours).toBeCloseTo(0.4)
+  expect(readPlace(latest()[0]!, bold).ai!.at).toBe(0.1)
   expect(judgeAgainstYou(latest(), directions)).toMatchObject({ ideas: 1 })
-  fireEvent.click(button("Close"))
-  expect(screen.getByText(/the AI was off by 40% of the map/)).toBeTruthy()
-  fireEvent.click(button("Let it learn from that"))
+  fireEvent.click(button(/^The AI was off by 15% of the map/))
   await flush(100)
-  expect(judge.asked).toEqual([{ direction: "safe-bold", ids: ["Mid", "Top"], examples: ["Low 0.50"] }])
-  expect(readPlace(latest()[0]!, bold).at).toBe(0.5)
+  expect(judge.asked).toMatchObject([{ direction: "safe-bold", ids: ["Mid", "Top"], examples: ["Low 0.40"] }, { direction: "short-long", ids: ["Mid", "Top"] }])
+  expect(readPlace(latest()[0]!, bold).at).toBeCloseTo(0.4)
   expect(readPlace(latest()[1]!, bold).at).toBe(0.7)
   fireEvent.click(button(/^Low\./))
-  fireEvent.click(button("Back to the AI’s guess"))
+  fireEvent.click(button("Low"))
+  fireEvent.click(button("AI’s guess"))
   expect(readPlace(latest()[0]!, bold)).toMatchObject({ at: 0.1, yours: undefined })
 })
 
@@ -316,12 +328,14 @@ test("dragging moves an idea, and a drag over the empty map makes nothing", asyn
   const low = button(/^Low\./)
   low.setPointerCapture = () => {}
   fireEvent.pointerDown(low, { button: 0, clientX: 100, clientY: 500 })
-  fireEvent.pointerMove(low, { clientX: 480, clientY: 300 })
-  fireEvent.pointerUp(low, { clientX: 480, clientY: 300 })
-  fireEvent.click(low, { detail: 1, clientX: 480, clientY: 300 })
+  fireEvent.pointerMove(low, { clientX: 600, clientY: 350 })
+  fireEvent.pointerUp(low, { clientX: 600, clientY: 350 })
+  fireEvent.click(low, { detail: 1, clientX: 600, clientY: 350 })
   expect(readPlace(latest()[0]!, bold).yours).toBeCloseTo(0.5, 1)
   expect(readPlace(latest()[0]!, long).yours).toBeCloseTo(0.5, 1)
-  expect(screen.getByRole("heading", { name: "Low" })).toBeTruthy()
+  expect(screen.getByRole("group", { name: "Low" })).toBeTruthy()
+  fireEvent.click(button("Pick a spot on the map for a new idea"), { detail: 1 })
+  expect(screen.queryByRole("group", { name: "Low" })).toBeNull()
   const map = button("Pick a spot on the map for a new idea")
   fireEvent.pointerDown(map, { clientX: 100, clientY: 100 })
   fireEvent.click(map, { detail: 1, clientX: 400, clientY: 200 })
@@ -347,12 +361,15 @@ test("keep, use, remove, undo and add", async () => {
   fireEvent.click(button("Copy 1 idea"))
   await flush()
   expect(onUse.mock.calls[0]![0].map(({ id }: Idea) => id)).toEqual(["Mid"])
+  expect(within(screen.getByRole("list", { name: "Kept ideas" })).getAllByRole("button")).toHaveLength(1)
+  fireEvent.click(within(screen.getByRole("group", { name: "Mid" })).getByRole("button", { name: "Mid" }))
   fireEvent.click(button("Remove Mid"))
   expect(latest()).toHaveLength(2)
   fireEvent.click(button("Undo"))
   expect(latest().map(({ id }) => id)).toEqual(["Low", "Mid", "Top"])
-  fireEvent.change(screen.getByLabelText("Add your own idea"), { target: { value: " Mine " } })
-  fireEvent.click(button("Add it"))
+  fireEvent.click(button("Add your own idea"))
+  fireEvent.change(screen.getByRole("textbox", { name: "Add your own idea" }), { target: { value: " Mine " } })
+  fireEvent.click(button("Add"))
   await flush(100)
   expect(latest().at(-1)).toMatchObject({ text: "Mine", by: "person" })
   expect(button(/^Mine\. Very bold, very long/)).toBeTruthy()
@@ -373,16 +390,17 @@ test("the demo judges every name on every suggested direction, and says no to ot
 test("the demo makes names and posters", async () => {
   render(<OptionSpaceDemo />)
   await flush(1000)
-  expect(screen.getByText(/^\d+ of 40$/)).toBeTruthy()
+  expect(screen.getByText(/^\d+ of 40 crowd together$/)).toBeTruthy()
+  fireEvent.click(button("Not checked"))
   expect(screen.getByText("Nobody checked if any of these names are already taken.")).toBeTruthy()
   fireEvent.click(button("Find the emptiest spot"))
   fireEvent.click(button(/^Make the missing name/))
   await flush(6000)
-  expect(within(screen.getByLabelText("About this map")).getAllByRole("heading")).toHaveLength(1)
+  expect(button("Keep this name")).toBeTruthy()
   fireEvent.click(button("posters"))
   await flush(5000)
   fireEvent.click(button("Find the emptiest spot"))
   fireEvent.click(button(/^Make the missing poster/))
   await flush(6000)
-  expect(screen.getByRole("heading", { name: "Poster 41" })).toBeTruthy()
+  expect(screen.getByRole("group", { name: "Poster 41" })).toBeTruthy()
 })

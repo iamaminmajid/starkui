@@ -122,17 +122,18 @@ export function emptiestSpot(spots: Spot[], aspect = 1.6): Spot {
   return best
 }
 
+export type Crowd = { count: number; /** The lower left corner of that part, and how wide and high it is. */ corner: Spot; side: number }
+
 /** The fifth of the map that holds the most ideas. */
-export function crowdedFifth(spots: Spot[]): { count: number; middle: Spot } | null {
+export function crowdedFifth(spots: Spot[]): Crowd | null {
   const side = Math.sqrt(0.2)
-  let best: { count: number; middle: Spot } | null = null
+  let best: Crowd | null = null
   for (const { across } of spots) {
     for (const { up } of spots) {
       const [left, low] = [Math.min(across, 1 - side), Math.min(up, 1 - side)]
       const inside = spots.filter((spot) => spot.across >= left && spot.across <= left + side && spot.up >= low && spot.up <= low + side)
       if (best && inside.length <= best.count) continue
-      const mean = (key: keyof Spot) => inside.reduce((sum, spot) => sum + spot[key], 0) / inside.length
-      best = { count: inside.length, middle: { across: mean("across"), up: mean("up") } }
+      best = { count: inside.length, corner: { across: left, up: low }, side }
     }
   }
   return best
@@ -220,12 +221,26 @@ function trace(field: Float32Array, columns: number, rows: number, level: number
   return path
 }
 
+// ---- The card of an idea ----
+
+/** Puts a card beside a dot, on the side with room, and never outside the area. */
+export function placeCard(dot: Point, card: Size, area: Box, distance: number): Point & { side: "left" | "right" } {
+  const right = dot.x + distance
+  const left = dot.x - distance - card.width
+  const side = right + card.width <= area.x + area.width || left < area.x ? "right" : "left"
+  return {
+    side,
+    x: clamp(side === "right" ? right : left, area.x, Math.max(area.x, area.x + area.width - card.width)),
+    y: clamp(dot.y - 40, area.y, Math.max(area.y, area.y + area.height - card.height)),
+  }
+}
+
 // ---- What is written next to each dot ----
 
 export type LabelSide = "right" | "left" | "above" | "below" | "middle"
 export type Label = { side: LabelSide; /** Letter size, or the width of a picture. */ size: number }
-export type LabelItem = Point & { id: string; text: string; picture?: boolean; /** Higher goes first. */ rank?: number }
-type Box = { x: number; y: number; width: number; height: number }
+export type LabelItem = Point & { id: string; text: string; picture?: boolean; /** Higher goes first. */ rank?: number; /** Only the dot. */ silent?: boolean }
+export type Box = { x: number; y: number; width: number; height: number }
 
 /** The height of a picture, in parts of its width. */
 export const pictureShape = 4 / 3
@@ -236,9 +251,9 @@ const overlap = (a: Box, b: Box, gap: number) => a.x < b.x + b.width + gap && b.
  * Writes as many ideas as there is room for. The further an idea is from the others, the larger it is written,
  * so the unusual ones stand out and the crowd does not. The rest stay dots.
  */
-export function layoutLabels(items: LabelItem[], size: Size, compact = false): Map<string, Label> {
+export function layoutLabels(items: LabelItem[], { area, blocked = [], compact = false }: { area: Box; /** Where nothing may be written. */ blocked?: Box[]; compact?: boolean }): Map<string, Label> {
   const labels = new Map<string, Label>()
-  const taken: Box[] = []
+  const taken: Box[] = [...blocked]
   const dot = (item: Point): Box => ({ x: item.x - 5, y: item.y - 5, width: 10, height: 10 })
   const alone = new Map(
     items.map((item) => {
@@ -251,6 +266,7 @@ export function layoutLabels(items: LabelItem[], size: Size, compact = false): M
   )
   const order = [...items].sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0) || alone.get(b.id)! - alone.get(a.id)!)
   for (const item of order) {
+    if (item.silent) continue
     const rare = alone.get(item.id)!
     const [small, large] = item.picture ? (compact ? [22, 50] : [28, 88]) : compact ? [11.5, 17] : [12.5, 25]
     const others = items.filter((other) => other !== item).map(dot)
@@ -263,7 +279,7 @@ export function layoutLabels(items: LabelItem[], size: Size, compact = false): M
         const x = side === "right" ? item.x + 9 : side === "left" ? item.x - 9 - width : item.x - width / 2
         const y = side === "above" ? item.y - 8 - height : side === "below" ? item.y + 8 : item.y - height / 2
         const box = { x, y, width, height }
-        if (x < 4 || y < 4 || x + width > size.width - 4 || y + height > size.height - 4) continue
+        if (x < area.x || y < area.y || x + width > area.x + area.width || y + height > area.y + area.height) continue
         if (taken.some((other) => overlap(box, other, 3)) || others.some((other) => overlap(box, other, 0))) continue
         taken.push(box)
         labels.set(item.id, { side, size: letter })
