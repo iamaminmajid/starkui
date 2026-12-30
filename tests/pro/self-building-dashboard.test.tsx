@@ -4,10 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import SelfBuildingDashboardDemo from "@/pro/self-building-dashboard/demo"
 import { asks, datasets as trains, trainAgent } from "@/pro/self-building-dashboard/night-trains"
 import { dashboardTools, describeData, eventFromCall, type BuildRequest } from "@/registry/pro/self-building-dashboard/agent-tools"
-import { arrange, closestFree, fitSize, nextFree, overlaps, stack, type Item, type Place } from "@/registry/pro/self-building-dashboard/arrange"
+import { arrange, closestFree, fitSize, nextFree, overlaps, sizeForLead, stack, type Item, type Place } from "@/registry/pro/self-building-dashboard/arrange"
 import { applyEvent, editPieces, noChanges, type BuildEvent, type Dashboard, type Version } from "@/registry/pro/self-building-dashboard/dashboard"
 import { calculate, fits, queryInWords, readDay, valueBefore, type Dataset, type Query, type Row } from "@/registry/pro/self-building-dashboard/data"
-import { readNote, readPiece, standingOf, workOut, type Piece } from "@/registry/pro/self-building-dashboard/pieces"
+import { leadOf, readNote, readPiece, standingOf, workOut, type Piece } from "@/registry/pro/self-building-dashboard/pieces"
 import { SelfBuildingDashboard } from "@/registry/pro/self-building-dashboard/self-building-dashboard"
 import type { Build } from "@/registry/pro/self-building-dashboard/use-builder"
 
@@ -202,6 +202,19 @@ test("tools name the real fields and never contain rows", () => {
   expect(eventFromCall("delete_everything", {})).toBeNull()
 })
 
+test("one chart leads, next to what is pinned", () => {
+  const chart = { ...cities, id: "chart", lead: true }
+  expect(leadOf([total, cities])).toBe("cities")
+  expect(leadOf([total, cities, chart])).toBe("chart")
+  expect(leadOf([total])).toBeNull()
+  // A pinned chart keeps the size it has, and a big one keeps leading.
+  expect(leadOf([{ ...chart, pin: { x: 0, y: 0, w: 4, h: 4 } }, cities])).toBe("cities")
+  expect(leadOf([{ ...chart, pin: { x: 0, y: 0, w: 12, h: 7 } }, cities])).toBeNull()
+  expect(sizeForLead([])).toEqual({ w: 12, h: 7 })
+  expect(sizeForLead([{ x: 9, y: 0, w: 3, h: 4 }])).toEqual({ w: 9, h: 7 })
+  expect(sizeForLead([{ x: 4, y: 0, w: 4, h: 4 }])).toEqual({ w: 12, h: 7 })
+})
+
 // ---- On the screen ----
 
 function agent(...rounds: (BuildEvent | Error)[][]): Build & { asked: BuildRequest[] } {
@@ -222,6 +235,7 @@ async function say(text: string) {
   fireEvent.click(button("Build"))
   await flush(500)
 }
+const openCard = (title: string) => fireEvent.click(button(title))
 
 test("what you pin stays exactly where it is when the agent rebuilds", async () => {
   const build = agent(put(total, cities), [{ type: "remove", id: "cities" }, { type: "remove", id: "total" }, ...put(guess)])
@@ -233,9 +247,11 @@ test("what you pin stays exactly where it is when the agent rebuilds", async () 
   expect(card("cities").getAttribute("style")).toBe(before)
   expect(card("total")).toBeNull()
   expect(build.asked[1]!.pieces.map(({ id, pinned }) => [id, pinned])).toEqual([["total", false], ["cities", true]])
+  fireEvent.click(button("1 needs you"))
   expect(screen.getByText("Agent would remove it")).toBeTruthy()
-  fireEvent.click(within(card("cities")).getByRole("button", { name: "Keep mine" }))
-  expect(screen.queryByText("Agent would remove it")).toBeNull()
+  fireEvent.click(button("Keep mine"))
+  expect(screen.queryByText("1 needs you")).toBeNull()
+  expect(card("cities")).toBeTruthy()
 
   // The version before is still there.
   fireEvent.click(button("Version 1: Overview"))
@@ -275,29 +291,31 @@ test("dragging pins, and Escape puts it back", async () => {
   send("pointerup", 0, 400)
   expect(card("total").dataset.pinned).toBe("true")
   expect(card("total").getAttribute("style")).not.toBe(start)
+  await flush()
 })
 
 test("walks through what nobody checked, and stores the check", async () => {
   const saved: Dashboard[] = []
   render(<SelfBuildingDashboard title="Shop" datasets={[orders]} build={agent(put(guess))} pace={0} person="Kim" onChange={(value) => saved.push(value)} />)
   await say("Overview")
-  fireEvent.click(button("1 piece not checked"))
+  fireEvent.click(button(/1 not checked/))
   const panel = screen.getByRole("dialog")
   expect(panel.textContent).toContain("It says it comes from a report.")
-  fireEvent.click(within(panel).getByRole("button", { name: "I checked this" }))
+  fireEvent.click(within(panel).getByRole("button", { name: "I checked it" }))
   expect(panel.textContent).toContain("Checked by Kim")
-  expect(screen.getByText("Nothing open")).toBeTruthy()
+  expect(screen.queryByText(/not checked/)).toBeNull()
   cleanup()
 
   // Stored as JSON and opened again, the check is still there.
   render(<SelfBuildingDashboard title="Shop" datasets={[orders]} build={agent()} defaultValue={JSON.parse(JSON.stringify(saved.at(-1)))} />)
-  expect(within(card("guess")).getByText("Checked")).toBeTruthy()
+  expect(within(card("guess")).getByLabelText("Checked")).toBeTruthy()
 })
 
 test("a person can change the recipe, and it becomes theirs", async () => {
   render(<SelfBuildingDashboard title="Shop" datasets={[orders]} build={agent(put(cities))} pace={0} />)
   await say("Overview")
-  fireEvent.click(button("Where “Per city” comes from"))
+  openCard("Per city")
+  fireEvent.click(button("How it is made"))
   const panel = screen.getByRole("dialog")
   fireEvent.change(within(panel).getByLabelText("Calculate"), { target: { value: JSON.stringify({ how: "count" }) } })
   expect(card("cities").textContent).toContain("Oslo4")
@@ -315,10 +333,10 @@ test("one bar can filter everything, except what isn't in the data", async () =>
   await say("Overview")
   fireEvent.click(within(card("cities")).getByRole("button", { name: /^Oslo/ }))
   expect(screen.getByRole("dialog").textContent).toContain("Oslo")
-  fireEvent.click(button("Show only Oslo everywhere"))
+  fireEvent.click(button("Only Oslo"))
   expect(card("total").textContent).toContain("37")
   expect(card("guess").textContent).toContain("not filtered")
-  fireEvent.click(button("Remove the filter"))
+  fireEvent.click(button("Remove the filter: Oslo"))
   expect(card("total").textContent).toContain("72")
 })
 
@@ -327,8 +345,8 @@ test("keeps what was built when the agent breaks off or is stopped", async () =>
   render(<SelfBuildingDashboard title="Shop" datasets={[orders]} build={build} pace={0} />)
   await say("Overview")
   expect(card("total")).toBeTruthy()
-  expect(screen.getByText(/No connection/)).toBeTruthy()
-  fireEvent.click(button("Go on"))
+  expect(button(/Broke off/).title).toBe("No connection.")
+  fireEvent.click(button(/Broke off/))
   await flush(100)
   expect(screen.getByText(/Still none/)).toBeTruthy()
   expect(screen.getAllByRole("button", { name: /^Version/ })).toHaveLength(1)
@@ -338,7 +356,7 @@ test("keeps what was built when the agent breaks off or is stopped", async () =>
   await flush(100)
   expect(card("guess")).toBeTruthy()
   expect(card("cities")).toBeNull()
-  expect(screen.getByText("You stopped the agent.")).toBeTruthy()
+  expect(screen.getByRole("button", { name: /^Stopped/ })).toBeTruthy()
 })
 
 test("a dashboard stored in the middle of a build opens as stopped", () => {
@@ -368,6 +386,6 @@ test("every question of the demo builds without a broken piece", async () => {
 test("the demo builds itself when it opens", async () => {
   render(<SelfBuildingDashboardDemo />)
   for (let n = 0; n < 40; n++) await flush(500)
-  expect(document.querySelectorAll("[data-piece]")).toHaveLength(8)
-  expect(button("3 pieces not checked")).toBeTruthy()
+  expect(document.querySelectorAll("[data-piece]")).toHaveLength(7)
+  expect(button(/2 not checked/)).toBeTruthy()
 })

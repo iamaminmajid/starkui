@@ -7,12 +7,12 @@ export const views = ["number", "line", "bars", "grid", "table", "note"] as cons
 export type View = (typeof views)[number]
 
 export const sizes: Record<View, { least: Size; usual: Size }> = {
-  number: { least: { w: 2, h: 2 }, usual: { w: 3, h: 3 } },
-  line: { least: { w: 4, h: 4 }, usual: { w: 6, h: 5 } },
-  bars: { least: { w: 3, h: 4 }, usual: { w: 6, h: 5 } },
-  grid: { least: { w: 4, h: 4 }, usual: { w: 6, h: 5 } },
-  table: { least: { w: 4, h: 4 }, usual: { w: 6, h: 5 } },
-  note: { least: { w: 3, h: 2 }, usual: { w: 6, h: 2 } },
+  number: { least: { w: 2, h: 2 }, usual: { w: 2, h: 2 } },
+  line: { least: { w: 3, h: 3 }, usual: { w: 4, h: 4 } },
+  bars: { least: { w: 3, h: 3 }, usual: { w: 4, h: 4 } },
+  grid: { least: { w: 4, h: 3 }, usual: { w: 4, h: 4 } },
+  table: { least: { w: 3, h: 3 }, usual: { w: 4, h: 4 } },
+  note: { least: { w: 3, h: 2 }, usual: { w: 4, h: 2 } },
 }
 
 export type Piece = {
@@ -20,6 +20,8 @@ export type Piece = {
   id: string
   title: string
   view: View
+  /** The one big chart that answers the question. The others stay small around it. */
+  lead?: boolean
   size: Size
   /** What to calculate. Everything has one, except a note and a number the agent gives itself. */
   query?: Query
@@ -144,6 +146,7 @@ export function readPiece(value: unknown, datasets: Dataset[]): { piece: Piece }
     if (!isObject(value) || !isText(value.id)) return fail("It has no id.")
     const view = views.find((known) => known === value.view) ?? fail(`There is no view called “${String(value.view)}”.`)
     const piece: Piece = { id: value.id, title, view, size: readSize(view, value.size) }
+    if (value.lead === true && view !== "number" && view !== "note") piece.lead = true
     if (isText(value.unsure)) piece.unsure = value.unsure.trim()
 
     if (view === "note") {
@@ -277,6 +280,16 @@ export function workOut(piece: Piece, datasets: Dataset[], options: Options = {}
   outcome.seen = JSON.stringify([recipe, only, result.value, result.rows.length, result.groups.map((group) => [group.key, group.value]), result.gaps.map((gap) => gap.rows.length), dataset.total ?? null])
   return outcome
 }
+
+/** The chart that leads: the one the agent chose, or else the first chart. A pinned piece keeps the size a person gave it. */
+export function leadOf(pieces: Placed[]): string | null {
+  const charts = pieces.filter((piece) => piece.view !== "number" && piece.view !== "note")
+  const chosen = charts.find((piece) => piece.lead && !piece.pin)
+  if (chosen) return chosen.id
+  return charts.some((piece) => piece.pin && piece.pin.w >= wideLead) ? null : (charts.find((piece) => !piece.pin)?.id ?? null)
+}
+/** From this many columns on, a chart stands free on the page instead of in a box. */
+export const wideLead = 9
 
 /** A person's check. It only counts for the numbers that were on the screen at that moment. */
 export type Check = { seen: string; at: string; by?: string }

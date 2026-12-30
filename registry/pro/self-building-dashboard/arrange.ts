@@ -63,6 +63,16 @@ export function fitSize(wish: Place, least: Size, taken: Place[], width = column
   return place
 }
 
+export const leadSize: Size = { w: columns, h: 7 }
+
+/** The biggest size for the leading chart that still fits at the top, next to what is pinned there. */
+export function sizeForLead(pins: Place[]): Size {
+  for (let w = leadSize.w; w >= 6; w--) {
+    for (let x = 0; x + w <= columns; x++) if (isFree({ x, y: 0, w, h: leadSize.h }, pins)) return { w, h: leadSize.h }
+  }
+  return leadSize
+}
+
 /** Pieces that aren't pinned flow around the pinned ones, and grow a little to close the holes. Without `grow` they keep their size, for as long as more pieces are coming. */
 export function arrange(items: Item[], grow = true, width = columns): Map<string, Place> {
   const places = new Map<string, Place>()

@@ -13,6 +13,8 @@ export type ViewProps = {
   /** The number of the period before. Undefined if the piece doesn't compare. */
   before?: number | null
   unchecked: boolean
+  /** The big chart. */
+  lead: boolean
   /** The room for the view, in pixels. */
   width: number
   height: number
@@ -25,7 +27,20 @@ export type ViewProps = {
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
 /** Marks numbers and bars that stand for missing data. */
 const hatched = "repeating-linear-gradient(-45deg, var(--attention) 0 1.5px, transparent 1.5px 5px)"
+/** Blue stays on the dot, and the word stays gray. */
+const dotted = "before:mr-1.5 before:inline-block before:size-1.5 before:shrink-0 before:rounded-full before:bg-attention"
 const unsureLine = "underline decoration-attention decoration-dashed decoration-[1.5px] underline-offset-[0.2em]"
+
+/** Opens the card that says why nobody can vouch for a number. */
+export function NotChecked({ why, onClick, className }: { why: string; onClick?: () => void; className?: string }) {
+  const look = cn("grid size-4 shrink-0 place-items-center rounded-full bg-attention text-[0.625rem]/none font-bold tracking-normal text-attention-foreground", className)
+  if (!onClick) return <span role="img" aria-label="Not checked" className={look}>?</span>
+  return (
+    <button type="button" data-key="?" aria-label={`Not checked. ${why}`} title={why} onClick={onClick} className={cn(look, "relative transition-transform before:absolute before:-inset-2.5 hover:scale-115 motion-reduce:transition-none", focusRing)}>
+      ?
+    </button>
+  )
+}
 
 export const keyOfGroup = (group: { key: string | null; rest?: boolean }) => (group.rest ? "\u0000rest" : group.key === null ? "\u0000none" : group.key)
 
@@ -47,7 +62,7 @@ type Known = ViewProps & { dataset: Dataset; result: Result }
 
 // ---- A number ----
 
-function NumberView({ piece, outcome, before, unchecked, width, height, locale }: ViewProps) {
+function NumberView({ piece, outcome, before, unchecked, width, height, locale, onPick }: ViewProps) {
   const { dataset, result } = outcome
   const text = piece.said
     ? typeof piece.said.value === "number"
@@ -59,7 +74,7 @@ function NumberView({ piece, outcome, before, unchecked, width, height, locale }
   const line = result && result.groups.length > 1 ? result.groups : null
   const compares = before !== undefined
   // As big as the card allows, so the size of a card says how much it matters.
-  const size = Math.max(20, Math.min(72, (width / Math.max(3, text.length)) * 1.62, (height - (compares ? 24 : 0)) * (line ? 0.52 : 0.8)))
+  const size = Math.max(20, Math.min(72, (width / Math.max(3, text.length)) * 1.62, (height - (compares ? 24 : 0)) * (line && height > 120 ? 0.52 : 0.8)))
   const percent = dataset && piece.query ? formatOf(dataset, piece.query.measure).style === "percent" : false
   // From 50% to 55% is 5 points more. "10% more" would be easy to read as 60%.
   const change = before == null || result?.value == null ? null : percent ? Math.round((result.value - before) * 100) : before === 0 ? null : (result.value - before) / Math.abs(before)
@@ -67,26 +82,29 @@ function NumberView({ piece, outcome, before, unchecked, width, height, locale }
 
   return (
     <div className="flex h-full flex-col">
-      <div className="leading-[1.1] font-semibold tracking-tight whitespace-nowrap [font-variant-numeric:proportional-nums]" style={{ fontSize: size }}>
-        <span className={cn(unchecked && unsureLine)}>{text}</span>
+      <div className="flex items-start gap-1.5 leading-[1.1] font-semibold tracking-tight whitespace-nowrap [font-variant-numeric:proportional-nums]" style={{ fontSize: size }}>
+        <button type="button" data-key="" aria-label={`${piece.title}: ${text}`} onClick={() => onPick(null)} className={cn("-mx-1 rounded-md px-1 transition-colors hover:bg-foreground/5", focusRing)}>
+          {text}
+        </button>
+        {unchecked && <NotChecked why={outcome.doubts[0]?.text ?? ""} onClick={() => onPick("?")} />}
       </div>
       {compares && (
-        <div className="mt-0.5 truncate text-xs/5 text-muted-foreground">
+        <div title={change === null ? undefined : `Compared with the ${piece.query!.period!.days} days before`} className="mt-0.5 truncate text-xs/5 text-muted-foreground">
           {change === null ? (
-            "Nothing earlier to compare with"
+            "Nothing earlier"
           ) : (
             <>
               <span className="font-medium text-foreground">{write(change, { ...(!percent && { style: "percent" }), maximumFractionDigits: 0, signDisplay: "exceptZero" }, locale)}
                 {percent && (Math.abs(change) === 1 ? " point" : " points")}
               </span>{" "}
-              {width > 180 ? `from the ${piece.query!.period!.days} days before` : "vs before"}
+              {width > 165 && `vs ${piece.query!.period!.days} days before`}
             </>
           )}
         </div>
       )}
       {line && room > 18 && (
-        <div className="mt-auto -mx-4">
-          <Spark key={line.length} groups={line} width={width + 32} height={Math.min(64, room)} />
+        <div className="mt-auto -mx-4 -mb-3">
+          <Spark key={line.length} groups={line} width={width + 32} height={Math.min(72, room + 12)} />
         </div>
       )}
     </div>
@@ -139,13 +157,14 @@ function areaOf(points: Point[], bottom: number) {
   return parts.filter((part) => part.length > 1).map((part) => `${lineOf(part)}L${part.at(-1)!.x.toFixed(1)} ${bottom}L${part[0]!.x.toFixed(1)} ${bottom}Z`).join("")
 }
 
-function LineView({ piece, dataset, result, unchecked, width, height, locale, picked, onPick }: Known) {
+function LineView({ piece, outcome, dataset, result, unchecked, lead, width, height, locale, picked, onPick }: Known) {
   const { groups } = result
   const [hovered, setHovered] = React.useState<number | null>(null)
   const measure = piece.query!.measure
   const format = formatOf(dataset, measure)
   const short = { ...format, notation: "compact" as const, maximumFractionDigits: 1 }
-  const [head, foot] = [44, 20]
+  const big = lead && width > 500
+  const [head, foot] = [big ? 84 : 40, 20]
   const bottom = height - head - foot
   const left = 44
   const { points, ticks, y } = plot(groups, width - 6, bottom, 8, measure.how === "sum" || measure.how === "count", left)
@@ -164,9 +183,10 @@ function LineView({ piece, dataset, result, unchecked, width, height, locale, pi
 
   return (
     <div>
-      <div className="flex items-baseline gap-2" style={{ height: head }}>
-        <span className={cn("text-2xl font-semibold tracking-tight [font-variant-numeric:proportional-nums]", unchecked && unsureLine)}>{write(group ? group.value : result.value, format, locale)}</span>
-        <span className="min-w-0 truncate text-xs text-muted-foreground">{group ? `${rangeName(piece, group.label)}${group.partial ? ", not complete" : ""}` : piece.query!.period ? `last ${piece.query!.period.days} days` : "in total"}</span>
+      <div className={cn("flex", big ? "items-start gap-3" : "items-baseline gap-2")} style={{ height: head }}>
+        <span className={cn("font-semibold tracking-tight [font-variant-numeric:proportional-nums]", big ? "text-6xl/16" : "text-2xl/8")}>{write(group ? group.value : result.value, format, locale)}</span>
+        {unchecked && <NotChecked why={outcome.doubts[0]?.text ?? ""} onClick={() => onPick("?")} className={cn(big ? "mt-2" : "self-start mt-1")} />}
+        <span className={cn("min-w-0 truncate text-muted-foreground", big ? "mt-10 text-sm" : "text-xs")}>{group ? `${rangeName(piece, group.label)}${group.partial ? ", not complete" : ""}` : piece.query!.period ? `${piece.query!.period.days} days` : ""}</span>
       </div>
       <button
         type="button"
@@ -194,9 +214,9 @@ function LineView({ piece, dataset, result, unchecked, width, height, locale, pi
           <g ref={reveal}>
             <path d={areaOf(solid, bottom)} className="fill-foreground/6" />
             {loose.map((d, index) => (
-              <path key={index} d={d} fill="none" strokeDasharray="3 4" strokeWidth={2} strokeLinecap="round" className="stroke-foreground/50" />
+              <path key={index} d={d} fill="none" strokeDasharray="3 5" strokeWidth={2} strokeLinecap="round" className="stroke-foreground/35" />
             ))}
-            <path d={lineOf(solid)} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="stroke-foreground" />
+            <path d={lineOf(solid)} fill="none" strokeWidth={big ? 2.5 : 2} strokeLinejoin="round" strokeLinecap="round" className="stroke-foreground" />
             {active === null && last >= 0 && <circle cx={points[last]!.x} cy={points[last]!.y!} r={4} strokeWidth={2} className="fill-foreground stroke-card" />}
           </g>
           {active !== null && points[active] && (
@@ -211,6 +231,7 @@ function LineView({ piece, dataset, result, unchecked, width, height, locale, pi
             </text>
           ))}
         </svg>
+        {chosen >= 0 && points[chosen]!.y !== null && <span data-key={picked!} className="absolute size-0" style={{ left: points[chosen]!.x, top: points[chosen]!.y! }} />}
         <span aria-live="polite" className="sr-only">
           {hovered !== null && group ? `${rangeName(piece, group.label)}: ${write(group.value, format, locale)}` : ""}
         </span>
@@ -223,14 +244,14 @@ export const rangeName = (piece: Piece, label: string) => (piece.query?.by?.step
 
 // ---- Bars ----
 
-function BarsView({ piece, dataset, result, unchecked, width, height, locale, picked, onPick }: Known) {
+function BarsView({ piece, dataset, result, lead, width, height, locale, picked, onPick }: Known) {
   const format = formatOf(dataset, piece.query!.measure)
   const least = 28
   const fits = Math.max(1, Math.floor(height / least))
   const cut = result.groups.length > fits ? fits - 1 : result.groups.length
   const shown = result.groups.slice(0, cut)
   const most = Math.max(...result.groups.map((group) => Math.abs(group.value ?? 0)), 0)
-  const row = Math.min(44, height / (cut + (cut < result.groups.length ? 1 : 0)))
+  const row = Math.min(lead ? 72 : 44, height / (cut + (cut < result.groups.length ? 1 : 0)))
   return (
     <div>
       <ul className="-mx-2">
@@ -238,14 +259,14 @@ function BarsView({ piece, dataset, result, unchecked, width, height, locale, pi
           const key = keyOfGroup(group)
           return (
             <li key={key} style={{ height: row }}>
-              <button type="button" aria-pressed={picked === key} onClick={() => onPick(key)} className={cn("group/bar flex h-full w-full items-center gap-3 rounded-lg px-2 text-left text-[0.8125rem] transition-colors hover:bg-foreground/5 aria-pressed:bg-foreground/8", focusRing)}>
-                <span className={cn("shrink-0 truncate", group.key === null && "text-attention")} style={{ width: Math.min(150, width * 0.34) }}>
+              <button type="button" data-key={key} aria-pressed={picked === key} onClick={() => onPick(key)} className={cn("group/bar flex h-full w-full items-center gap-3 rounded-lg px-2 text-left text-[0.8125rem] transition-colors hover:bg-foreground/5 aria-pressed:bg-foreground/8", focusRing)}>
+                <span className={cn("shrink-0 truncate", group.key === null && "text-muted-foreground")} style={{ width: Math.min(170, width * 0.36) }}>
                   {group.label}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <Bar missing={group.key === null} rest={group.rest} part={most > 0 ? Math.abs(group.value ?? 0) / most : 0} thick={Math.min(20, row * 0.5)} index={index} />
+                  <Bar missing={group.key === null} rest={group.rest} part={most > 0 ? Math.abs(group.value ?? 0) / most : 0} thick={Math.min(lead ? 28 : 18, row * 0.46)} index={index} />
                 </span>
-                <span className={cn("shrink-0 text-right", unchecked && group.key === null && "text-attention")}>{write(group.value, format, locale)}</span>
+                <span className="shrink-0 text-right">{write(group.value, format, locale)}</span>
               </button>
             </li>
           )
@@ -273,26 +294,26 @@ function Bar({ part, thick, missing, rest, index }: { part: number; thick: numbe
 
 // ---- A grid ----
 
-function GridView({ piece, dataset, result, width, height, locale, picked, onPick }: Known) {
+function GridView({ piece, dataset, result, lead, width, height, locale, picked, onPick }: Known) {
   const format = formatOf(dataset, piece.query!.measure)
   const values = [...result.cells.values()].flatMap(({ value }) => (value === null ? [] : [value]))
   const [low, high] = [Math.min(...values), Math.max(...values)]
   const names = Math.min(130, width * 0.28)
   const cell = (width - names) / Math.max(1, result.across.length)
-  const row = Math.min(56, (height - 22) / Math.max(1, result.groups.length))
+  const row = Math.min(lead ? 90 : 56, (height - 22) / Math.max(1, result.groups.length))
   // Numbers are cut short before they are cut off, and left out if even that doesn't fit.
   const fit = [format, { ...format, notation: "compact" as const, maximumFractionDigits: 0 }].find((entry) => row > 20 && Math.max(...values.map((value) => write(value, entry, locale).length)) * 7 < cell - 6)
   return (
     <div role="group" aria-label={piece.title} className="grid text-[0.8125rem]" style={{ gridTemplateColumns: `${names}px repeat(${result.across.length}, minmax(0, 1fr))` }}>
       <span />
       {result.across.map((column) => (
-        <span key={keyOfGroup(column)} aria-hidden className={cn("h-5.5 truncate px-0.5 text-center text-[0.6875rem] text-muted-foreground", column.key === null && "text-attention")}>
+        <span key={keyOfGroup(column)} aria-hidden className={cn("h-5.5 truncate px-0.5 text-center text-[0.6875rem] text-muted-foreground", column.key === null && dotted)}>
           {column.label}
         </span>
       ))}
       {result.groups.map((group, y) => (
         <React.Fragment key={keyOfGroup(group)}>
-          <span className={cn("flex items-center pr-3", group.key === null && "text-attention")} style={{ height: row }}>
+          <span className={cn("flex items-center pr-3", group.key === null && dotted)} style={{ height: row }}>
             <span className="truncate">{group.label}</span>
           </span>
           {result.across.map((column, x) => {
@@ -303,12 +324,15 @@ function GridView({ piece, dataset, result, width, height, locale, picked, onPic
               <GridCell key={key} index={x + y} height={row}>
                 <button
                   type="button"
+                  data-key={key}
                   disabled={rows.length === 0}
                   aria-pressed={picked === key}
                   aria-label={`${group.label}, ${column.label}: ${value === null ? `no ${dataset.many}` : write(value, format, locale)}`}
                   onClick={() => onPick(key)}
                   className={cn(
-                    "size-full truncate rounded-[0.3125rem] text-xs transition-[background-color,box-shadow] duration-500 hover:ring-2 hover:ring-foreground/50 aria-pressed:ring-2 aria-pressed:ring-foreground disabled:pointer-events-none",
+                    "size-full truncate",
+                    lead && row > 44 && fit ? "rounded-lg text-base font-medium" : "rounded-[0.3125rem] text-xs",
+                    " transition-[background-color,box-shadow] duration-500 hover:ring-2 hover:ring-foreground/50 aria-pressed:ring-2 aria-pressed:ring-foreground disabled:pointer-events-none",
                     strength > 0.55 ? "text-background" : "text-foreground",
                     focusRing
                   )}
@@ -339,7 +363,7 @@ function GridCell({ index, height, children }: { index: number; height: number; 
 export function CellText({ dataset, row, field: id, locale }: { dataset: Dataset; row: Row; field: string; locale: string }) {
   const field = dataset.fields.find((other) => other.id === id)
   const cell = row[id]
-  if (cell === null || cell === undefined || cell === "") return <span className="text-attention">Missing</span>
+  if (cell === null || cell === undefined || cell === "") return <span className={cn("text-muted-foreground", dotted)}>Missing</span>
   if (field?.type === "number" && typeof cell === "number") return write(cell, field.format ?? { maximumFractionDigits: 2 }, locale)
   if (field?.type === "date" && /^\d{4}-\d{2}-\d{2}/.test(String(cell))) return new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${String(cell).slice(0, 10)}T00:00:00Z`))
   return String(cell)

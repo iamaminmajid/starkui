@@ -84,7 +84,7 @@ export function applyEvent(version: Version, event: BuildEvent, datasets: Datase
   const before = event.before === undefined ? -1 : rest.findIndex((other) => other.id === event.before)
   const at = before >= 0 ? before : old ? version.pieces.indexOf(old) : rest.length
   const back = version.changes.removed.includes(piece.id)
-  const kind = old && samePiece({ ...old, size: piece.size }, piece) ? "resized" : "changed"
+  const kind = old && samePiece({ ...old, size: piece.size, lead: piece.lead }, piece) ? "resized" : "changed"
   const changes = old ? (version.changes.added.includes(piece.id) ? version.changes : mark(version.changes, kind, piece.id)) : mark(unmark(version.changes, "removed", piece.id), back ? "changed" : "added", piece.id)
   return { ...version, pieces: rest.toSpliced(at, 0, piece), changes }
 }

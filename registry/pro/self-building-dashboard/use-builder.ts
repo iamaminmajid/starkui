@@ -61,6 +61,7 @@ export function useBuilder({ datasets, build, defaultValue, onChange, pace }: { 
 
     let status: Version["status"] = "done"
     let error: string | undefined
+    let words: string | undefined
     try {
       const events = build({ ask, only, pieces: describePieces(pieces), before: now.versions.filter((version) => version.status === "done").map(({ ask, answer }) => ({ ask, answer })) }, signal)[Symbol.asyncIterator]()
       try {
@@ -69,6 +70,7 @@ export function useBuilder({ datasets, build, defaultValue, onChange, pace }: { 
           if (next.done) break
           const event = next.value
           const pace = stillMotion() ? 0 : latest.current.pace
+          if (event.type === "say") words = event.text
           if (event.type === "say") setLive((old) => old && { ...old, say: event.text })
           else {
             // First the frame gets there, then the piece appears in it. So a fast agent can still be followed.
@@ -95,7 +97,7 @@ export function useBuilder({ datasets, build, defaultValue, onChange, pace }: { 
       const versions = old.versions.filter((other) => other !== version).map((other) => (other.id === base?.id ? { ...other, pieces: version.pieces } : other))
       return { ...old, versions, current: base?.id ?? null }
     })
-    return { status, error, id }
+    return { status, error, id, words }
   }
 
   const ask = async (text: string, only: Filter | null = null) => {
@@ -104,7 +106,7 @@ export function useBuilder({ datasets, build, defaultValue, onChange, pace }: { 
     // Reads the state after the last update went in.
     setDashboard((old) => {
       if (!old.versions.some((version) => version.id === ended.id) && ended.status !== "stopped") {
-        queueMicrotask(() => setNotice(ended.status === "failed" ? { kind: "failed", ask: text, text: ended.error! } : { kind: "nothing", ask: text, text: "The agent changed nothing." }))
+        queueMicrotask(() => setNotice(ended.status === "failed" ? { kind: "failed", ask: text, text: ended.error! } : { kind: "nothing", ask: text, text: ended.words ?? "Nothing changed." }))
       }
       return old
     })

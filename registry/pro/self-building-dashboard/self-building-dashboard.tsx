@@ -1,29 +1,35 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight, ArrowUp, Check, GripVertical, Pin, Square, X } from "lucide-react"
+import { ArrowUp, Check, ChevronRight, GripVertical, Info, Pin, Square, X } from "lucide-react"
 
-import { arrange, closestFree, fitSize, heightOf, inOrder, nextFree, overlaps, stack, type Item, type Place } from "@/registry/pro/self-building-dashboard/arrange"
-import { filterInWords, valueBefore, type Dataset, type Filter } from "@/registry/pro/self-building-dashboard/data"
+import { arrange, closestFree, fitSize, heightOf, inOrder, nextFree, overlaps, sizeForLead, stack, type Item, type Place } from "@/registry/pro/self-building-dashboard/arrange"
+import { valueBefore, type Dataset, type Filter } from "@/registry/pro/self-building-dashboard/data"
 import { versionOf, type Dashboard, type Version } from "@/registry/pro/self-building-dashboard/dashboard"
 import { spring, useEnter, useLeaving } from "@/registry/pro/self-building-dashboard/motion"
-import { button, outlined, PiecePanel, solid } from "@/registry/pro/self-building-dashboard/piece-panel"
-import { NoteText, PieceView } from "@/registry/pro/self-building-dashboard/piece-views"
-import { sizes, standingOf, workOut, type Outcome, type Placed, type Standing } from "@/registry/pro/self-building-dashboard/pieces"
-import { useBuilder, type Build } from "@/registry/pro/self-building-dashboard/use-builder"
+import { button, outlined, PieceCard, solid } from "@/registry/pro/self-building-dashboard/piece-panel"
+import { NotChecked, NoteText, PieceView } from "@/registry/pro/self-building-dashboard/piece-views"
+import { leadOf, sizes, standingOf, wideLead, workOut, type Outcome, type Placed, type Standing } from "@/registry/pro/self-building-dashboard/pieces"
+import { useBuilder, type Build, type Notice } from "@/registry/pro/self-building-dashboard/use-builder"
 import { cn } from "@/lib/utils"
 
 const gap = 12
-const rowHeight = 52
+/** The rows a screen should hold: the leading chart, and one line of small pieces under it. */
+const rowsOnScreen = 11
 /** Narrower than this, pieces are stacked and can't be moved. */
-const wide = 720
+const wide = 860
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+
+const surface = "rounded-2xl border bg-card text-card-foreground shadow-lift"
+const pill = cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-[0.8125rem] font-medium shadow-xs transition-colors hover:bg-muted", focusRing)
 
 type Rect = { x: number; y: number; w: number; h: number }
 type Drag = { id: string; kind: "move" | "resize"; place: Place; /** Where the pointer has it, in pixels. */ rect: Rect }
 
-export type SelfBuildingDashboardProps = Omit<React.ComponentProps<"section">, "title" | "onChange" | "defaultValue"> & {
+export type SelfBuildingDashboardProps = Omit<React.ComponentProps<"section">, "title" | "about" | "onChange" | "defaultValue"> & {
   title: string
+  /** Shown behind the small "i". */
+  about?: React.ReactNode
   /** Your data. Every number is calculated from it here, and again when it changes. */
   datasets: Dataset[]
   /** Your agent. It says what to show, never what the numbers are. */
@@ -43,24 +49,23 @@ export type SelfBuildingDashboardProps = Omit<React.ComponentProps<"section">, "
   pace?: number
 }
 
-function useWidth(ref: React.RefObject<HTMLElement | null>, fallback: number) {
-  const [width, setWidth] = React.useState(fallback)
+function useSize(ref: React.RefObject<HTMLElement | null>, fallback: { width: number; height: number }) {
+  const [size, setSize] = React.useState(fallback)
   React.useLayoutEffect(() => {
     const element = ref.current
     if (!element) return
-    const read = () => element.clientWidth > 0 && setWidth(element.clientWidth)
+    const read = () => element.clientWidth > 0 && setSize((old) => (old.width === element.clientWidth && old.height === element.clientHeight ? old : { width: element.clientWidth, height: element.clientHeight }))
     read()
     if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(read)
     observer.observe(element)
     return () => observer.disconnect()
   }, [ref])
-  return width
+  return size
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
-export function SelfBuildingDashboard({ title, datasets, build, defaultValue, onChange, startWith, asks = [], person, locale = "en", pace = 620, className, ...props }: SelfBuildingDashboardProps) {
+export function SelfBuildingDashboard({ title, about, datasets, build, defaultValue, onChange, startWith, asks = [], person, locale = "en", pace = 620, className, ...props }: SelfBuildingDashboardProps) {
   const { dashboard, live, notice, ask, stop, edit, check, show, dismiss } = useBuilder({ datasets, build, defaultValue, onChange, pace })
   const version = versionOf(dashboard)
   const pieces = version?.pieces ?? none
@@ -68,8 +73,9 @@ export function SelfBuildingDashboard({ title, datasets, build, defaultValue, on
 
   const root = React.useRef<HTMLElement>(null)
   const board = React.useRef<HTMLDivElement>(null)
-  const rootWidth = useWidth(root, 1200)
-  const width = useWidth(board, 1200)
+  const region = React.useRef<HTMLDivElement>(null)
+  const { height: room } = useSize(region, { width: 1200, height: 700 })
+  const { width } = useSize(board, { width: 1200, height: 0 })
   const [only, setOnly] = React.useState<Filter | null>(null)
   const [open, setOpen] = React.useState<{ id: string; picked: string | null } | null>(null)
   const [drag, setDrag] = React.useState<Drag | null>(null)
@@ -92,12 +98,21 @@ export function SelfBuildingDashboard({ title, datasets, build, defaultValue, on
 
   // ---- The places ----
   const small = (id: string) => pieces.find((piece) => piece.id === id)?.view === "number"
+  const wideness = width >= wide
   const items: Item[] = pieces.map((piece) => ({ id: piece.id, size: piece.size, pin: drag?.id === piece.id ? drag.place : piece.pin }))
   // The piece in the hand comes first, or it would be the one that has to move aside.
   if (drag) items.sort((a, b) => Number(b.id === drag.id) - Number(a.id === drag.id))
-  const wideness = width >= wide
+  const leadId = leadOf(pieces)
+  const lead = items.find((item) => item.id === leadId)
+  if (lead && !lead.pin) {
+    lead.size = sizeForLead(items.flatMap((item) => item.pin ?? []))
+    // It leads, so it is placed first. The order of the others stays.
+    items.sort((a, b) => Number(b === lead) - Number(a === lead))
+  }
+  // Follows the height of the screen and never the number of pieces, or a pinned piece would move with every new one.
+  const rowHeight = wideness ? Math.round(Math.min(64, Math.max(44, (room - edge * 2 + gap) / rowsOnScreen - gap))) : 52
   const grid = arrange(items, !building)
-  const places = wideness ? grid : stack(items.map((item) => tall(item, pieces.find((piece) => piece.id === item.id)!, width)), grid, small)
+  const places = wideness ? grid : stack(items.map((item) => tall(item, pieces.find((piece) => piece.id === item.id)!, width, rowHeight)), grid, small)
   const cellWidth = (width - gap * ((wideness ? 12 : 2) - 1)) / (wideness ? 12 : 2)
   const [unitX, unitY] = [cellWidth + gap, rowHeight + gap]
   const rectOf = (place: Place): Rect => ({ x: place.x * unitX, y: place.y * unitY, w: place.w * unitX - gap, h: place.h * unitY - gap })
@@ -136,11 +151,12 @@ export function SelfBuildingDashboard({ title, datasets, build, defaultValue, on
     if (event.button !== 0 || !wideness || cleanup.current) return
     const from = places.get(piece.id)!
     const start = rectOf(from)
-    const origin = { x: event.pageX, y: event.pageY }
+    const scrolled = () => region.current?.scrollTop ?? 0
+    const origin = { x: event.pageX, y: event.pageY + scrolled() }
     const taken = pins(piece.id)
     let current: Drag | null = null
     const move = (next: PointerEvent) => {
-      const [dx, dy] = [next.pageX - origin.x, next.pageY - origin.y]
+      const [dx, dy] = [next.pageX - origin.x, next.pageY + scrolled() - origin.y]
       if (!current && Math.hypot(dx, dy) < 5) return
       const rect = kind === "move" ? { ...start, x: Math.min(width - start.w + 12, Math.max(-12, start.x + dx)), y: start.y + dy } : { ...start, w: Math.max(80, start.w + dx), h: Math.max(60, start.h + dy) }
       const place = kind === "move" ? closestFree({ ...from, x: rect.x / unitX, y: rect.y / unitY }, taken) : fitSize({ ...from, w: (rect.w + gap) / unitX, h: (rect.h + gap) / unitY }, sizes[piece.view].least, taken)
@@ -155,6 +171,12 @@ export function SelfBuildingDashboard({ title, datasets, build, defaultValue, on
       document.documentElement.style.userSelect = ""
       cleanup.current = null
       setDrag(null)
+      // The title is also a button. Letting go of it after a move is not a click.
+      if (current) {
+        const swallow = (click: Event) => click.stopPropagation()
+        window.addEventListener("click", swallow, { capture: true, once: true })
+        setTimeout(() => window.removeEventListener("click", swallow, true), 0)
+      }
       if (drop && current) place(piece, current.place)
     }
     const up = () => end(true)
@@ -194,110 +216,106 @@ export function SelfBuildingDashboard({ title, datasets, build, defaultValue, on
   }
   const togglePin = (piece: Placed) => (piece.pin ? edit({ type: "unpin", id: piece.id }) : edit({ type: "pin", id: piece.id, place: grid.get(piece.id)! }))
 
-  // ---- The panel ----
+  // ---- The floating card ----
   const opened = open && pieces.find((piece) => piece.id === open.id)
-  const beside = rootWidth >= 1080
-  const close = () => {
+  const close = (back = true) => {
     const id = open?.id
     setOpen(null)
-    if (id) requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-source="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }))
+    if (id && back) requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-source="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }))
   }
-  const openPiece = (id: string, picked: string | null) => setOpen((old) => (old?.id === id && old.picked === picked && picked !== null ? { id, picked: null } : { id, picked }))
+  const openPiece = (id: string, picked: string | null) => setOpen((old) => (old?.id === id && old.picked === picked ? null : { id, picked }))
+  const waiting = order.filter((piece) => piece.wish)
   const unchecked = order.filter((piece) => standings.get(piece.id) === "unchecked")
-  const nextUnchecked = () => {
-    const at = unchecked.findIndex((piece) => piece.id === open?.id)
-    const next = unchecked[(at + 1) % unchecked.length]
-    if (!next) return
-    setOpen({ id: next.id, picked: null })
-    root.current?.querySelector(`[data-piece="${CSS.escape(next.id)}"]`)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" })
+  const [walking, setWalking] = React.useState<"waiting" | "unchecked">("unchecked")
+  const round = walking === "waiting" ? waiting : unchecked
+  const next = (list: Placed[], kind: typeof walking) => {
+    const piece = list[(list.findIndex(({ id }) => id === open?.id) + 1) % list.length]
+    if (!piece) return
+    setWalking(kind)
+    root.current?.querySelector(`[data-piece="${CSS.escape(piece.id)}"]`)?.scrollIntoView?.({ block: "nearest" })
+    setOpen({ id: piece.id, picked: kind === "unchecked" ? "?" : null })
   }
 
-  const isFirst = dashboard.versions[0] === version
-  const panel = opened && outcomes.get(opened.id) && (
-    <PiecePanel
-      piece={opened}
-      outcome={outcomes.get(opened.id)!}
-      standing={standings.get(opened.id)!}
-      check={dashboard.checks[opened.id]}
-      datasets={datasets}
-      only={only}
-      locale={locale}
-      picked={open.picked}
-      building={building}
-      onPick={(picked) => setOpen({ id: opened.id, picked })}
-      onChange={(piece) => {
-        setOpen({ id: piece.id, picked: null })
-        edit({ type: "change", piece, place: grid.get(piece.id)! })
-      }}
-      onCheck={(checked) => check(opened.id, checked ? outcomes.get(opened.id)!.seen : null, person)}
-      onOnly={(filter) => {
-        setOnly(filter)
-        setOpen({ id: opened.id, picked: null })
-      }}
-      onPin={() => togglePin(opened)}
-      onRemove={() => {
-        edit({ type: "remove", id: opened.id })
-        close()
-      }}
-      onWish={(use) => edit({ type: use ? "use-wish" : "drop-wish", id: opened.id })}
-      onClose={close}
-    />
-  )
+  React.useEffect(() => {
+    if (!open) return
+    const press = (event: PointerEvent) => {
+      if (!(event.target as Element | null)?.closest?.("[data-floating], [data-key], [data-source], [data-walk]")) setOpen(null)
+    }
+    document.addEventListener("pointerdown", press)
+    return () => document.removeEventListener("pointerdown", press)
+  }, [open !== null])
+
+  const { changes, leftOut } = version ?? { changes: null, leftOut: [] }
+  const counts = version && version !== dashboard.versions[0] && changes ? [changes.added.length && `${changes.added.length} new`, changes.changed.length && `${changes.changed.length} changed`, changes.removed.length && `${changes.removed.length} removed`].filter(Boolean) : []
+  const broke = version?.status === "failed" || version?.status === "stopped"
 
   return (
-    <section ref={root} data-slot="self-building-dashboard" aria-label={title} className={cn("min-w-0 text-sm", className)} {...props}>
-      <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
-        <div className="mr-auto min-w-0 max-w-3xl">
-          <h2 className="text-2xl/8 font-semibold tracking-tight text-balance">{title}</h2>
-          <p className="mt-0.5 min-h-5 text-pretty text-muted-foreground">
-            {building ? version?.ask : version?.answer ? <NoteText text={version.answer} locale={locale} /> : (version?.ask ?? "Ask a question, and the agent puts the answer together from your data.")}
-          </p>
+    <section ref={root} data-slot="self-building-dashboard" aria-label={title} className={cn("relative flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden text-sm", className)} {...props}>
+      <header className="relative z-40 flex shrink-0 flex-wrap items-start gap-x-6 gap-y-2 px-4 pt-3.5 pb-1 sm:px-6">
+        <div className="mr-auto min-w-0">
+          <div className="flex items-center gap-1.5">
+            <h2 className="truncate text-base/7 font-semibold tracking-tight">{title}</h2>
+            <details className="relative" onKeyDown={(event) => event.key === "Escape" && event.currentTarget.removeAttribute("open")} onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && event.currentTarget.removeAttribute("open")}>
+              <summary aria-label="About this" className={cn("grid size-7 cursor-pointer list-none place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden", focusRing)}>
+                <Info aria-hidden className="size-4 stroke-[1.75]" />
+              </summary>
+              <div tabIndex={-1} className={cn(surface, "absolute top-8 -left-20 w-72 space-y-2 p-3.5 text-[0.8125rem]/5 outline-none sm:left-0")}>
+                {!building && version?.answer && (
+                  <p>
+                    <NoteText text={version.answer} locale={locale} />
+                  </p>
+                )}
+                {counts.length > 0 && <p>{counts.join(", ")}</p>}
+                {about && <div className="text-muted-foreground">{about}</div>}
+              </div>
+            </details>
+          </div>
+          <p className="truncate text-xs/4.5 text-muted-foreground">{version?.ask ?? "Nothing built yet"}</p>
         </div>
-        {pieces.length > 0 && !building && (
+        {!building && (
           <div className="flex flex-wrap items-center gap-2">
             {only && (
-              <span className="flex h-9 items-center rounded-lg border bg-card pl-3 text-[0.8125rem]">
-                Only where {filterInWords(datasets.find((dataset) => dataset.fields.some((field) => field.id === only.field))!, only)}
-                <button type="button" aria-label="Remove the filter" onClick={() => setOnly(null)} className={cn("ml-1 grid size-9 place-items-center rounded-lg text-muted-foreground hover:text-foreground", focusRing)}>
-                  <X aria-hidden className="size-4 stroke-[1.75]" />
-                </button>
-              </span>
-            )}
-            {unchecked.length > 0 ? (
-              <button type="button" onClick={nextUnchecked} className={cn(button, "bg-primary text-primary-foreground hover:bg-primary/90")}>
-                <span aria-hidden className="size-1.5 rounded-full bg-attention" />
-                {plural(unchecked.length, "piece")} not checked <ArrowRight aria-hidden />
+              <button type="button" aria-label={`Remove the filter: ${String(only.value)}`} onClick={() => setOnly(null)} className={cn(pill, "pr-2")}>
+                {String(only.value)} <X aria-hidden className="size-3.5 text-muted-foreground" />
               </button>
-            ) : (
-              <span className="flex h-9 items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
-                <Check aria-hidden className="size-4 stroke-[1.75]" /> {[...standings.values()].includes("checked") ? "Nothing open" : "All calculated from your data"}
-              </span>
+            )}
+            {broke && (
+              <button type="button" title={version.error ?? "You stopped it. This is what was built so far."} onClick={() => void ask(version.ask, only)} className={pill}>
+                <span aria-hidden className="size-2 rounded-full bg-attention" /> {version.status === "stopped" ? "Stopped" : "Broke off"} <span className="text-muted-foreground">Go on</span>
+              </button>
+            )}
+            {leftOut.length > 0 && (
+              <details className="relative" onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && event.currentTarget.removeAttribute("open")}>
+                <summary className={cn(pill, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+                  <span aria-hidden className="size-2 rounded-full bg-attention" /> {leftOut.length} left out
+                </summary>
+                <ul tabIndex={-1} className={cn(surface, "absolute top-10 left-0 w-64 space-y-2 p-3.5 text-[0.8125rem]/5 outline-none sm:right-0 sm:left-auto")}>
+                  {version!.leftOut.map((entry, index) => (
+                    <li key={index}>
+                      <span className="block font-medium">{entry.title}</span>
+                      <span className="text-muted-foreground">{entry.problem}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {waiting.length > 0 && (
+              <button type="button" data-walk onClick={() => next(waiting, "waiting")} className={pill}>
+                <span aria-hidden className="size-2 rounded-full bg-attention" /> {waiting.length} need{waiting.length === 1 && "s"} you <ChevronRight aria-hidden className="size-3.5 text-muted-foreground" />
+              </button>
+            )}
+            {unchecked.length > 0 && (
+              <button type="button" data-walk onClick={() => next(unchecked, "unchecked")} className={pill}>
+                <NotChecked why="" /> {unchecked.length} not checked <ChevronRight aria-hidden className="size-3.5 text-muted-foreground" />
+              </button>
             )}
           </div>
         )}
       </header>
 
-      {!building && version && <Outcomes version={version} first={isFirst} onAgain={() => void ask(version.ask, only)} />}
-      {notice && !building && (
-        <div role="status" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-card py-2 pr-2 pl-4">
-          <p className="mr-auto min-w-0">
-            {notice.kind === "failed" && <span className="font-medium text-attention">The agent broke off. </span>}
-            {notice.text}
-          </p>
-          {notice.kind === "failed" && (
-            <button type="button" className={outlined} onClick={() => void ask(notice.ask, only)}>
-              Try again
-            </button>
-          )}
-          <button type="button" aria-label="Dismiss" onClick={dismiss} className={cn(button, "w-9 px-0 text-muted-foreground hover:bg-muted")}>
-            <X aria-hidden />
-          </button>
-        </div>
-      )}
-
-      <div className="mt-8 flex items-start gap-4">
-        <div ref={board} className="relative min-w-0 flex-1 transition-[height] duration-500 motion-reduce:transition-none" style={{ position: "relative", height }}>
-          <Blueprint visible={building || drag !== null || pieces.length === 0} unitX={wideness ? unitX : unitX / 4} />
+      <div ref={region} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 sm:px-6" style={{ paddingBlock: edge }}>
+        <div ref={board} className="relative" style={{ position: "relative", height }}>
+          <Blueprint visible={building || drag !== null || pieces.length === 0} unitX={wideness ? unitX : unitX / 4} unitY={unitY} />
 
           {drag && <Outline rect={rectOf(drag.place)} />}
 
@@ -315,39 +333,75 @@ export function SelfBuildingDashboard({ title, datasets, build, defaultValue, on
                 piece={piece}
                 outcome={outcome}
                 standing={standings.get(piece.id)!}
+                lead={piece.view !== "number" && piece.view !== "note" && (piece.id === leadId || grid.get(piece.id)!.w >= wideLead)}
                 before={piece.compare && piece.query && outcome.dataset ? valueBefore(outcome.dataset, piece.query, { only }) : undefined}
                 rect={held ? drag.rect : rect}
                 view={held && drag.kind === "resize" ? drag.rect : rect}
                 held={held}
                 lifted={building && piece.pin !== undefined}
-                mark={isFirst || !version ? null : version.changes.added.includes(piece.id) ? "New" : version.changes.changed.includes(piece.id) ? "Changed" : null}
-                filtered={only !== null && !outcome.unfiltered}
+                unfiltered={outcome.unfiltered}
                 picked={open?.id === piece.id ? open.picked : null}
                 open={open?.id === piece.id}
                 movable={wideness}
                 locale={locale}
-                onGrab={(event, kind) => grab(event, piece, kind)}
+                onGrab={(event, kind) => {
+                  setOpen(null)
+                  grab(event, piece, kind)
+                }}
                 onNudge={(event) => nudge(event, piece)}
                 onPin={() => togglePin(piece)}
                 onPick={(picked) => openPiece(piece.id, picked)}
-                onWish={(use) => edit({ type: use ? "use-wish" : "drop-wish", id: piece.id })}
               />
             )
           })}
 
           {live && <AgentFrame rect={frame} text={live.say} boardWidth={width} />}
         </div>
-        {beside && panel && <div className="sticky top-4 h-[calc(100dvh-9.5rem)] max-h-[52rem] w-92 shrink-0">{panel}</div>}
       </div>
-      {!beside && panel && <div className="fixed inset-x-2 bottom-2 z-50 h-[min(80dvh,44rem)] sm:left-auto sm:w-96 animate-agent-rise motion-reduce:animate-none">{panel}</div>}
+
+      {opened && outcomes.get(opened.id) && (
+        <Floating key={`${opened.id}/${open.picked}`} root={root} region={region} anchor={open} sheet={!wideness} moves={`${wanted}/${width}/${room}/${only?.value}`}>
+          {(remeasure) => (
+            <PieceCard
+              piece={opened}
+              outcome={outcomes.get(opened.id)!}
+              standing={standings.get(opened.id)!}
+              check={dashboard.checks[opened.id]}
+              datasets={datasets}
+              only={only}
+              locale={locale}
+              picked={open.picked}
+              building={building}
+              walk={round.includes(opened) && (open.picked === "?" || walking === "waiting") ? { at: round.indexOf(opened) + 1, of: round.length, onNext: () => next(round, walking) } : undefined}
+              onChange={(piece) => edit({ type: "change", piece, place: grid.get(piece.id)! })}
+              onCheck={(checked) => check(opened.id, checked ? outcomes.get(opened.id)!.seen : null, person)}
+              onOnly={(filter) => {
+                setOnly(filter)
+                setOpen(null)
+              }}
+              onPin={() => togglePin(opened)}
+              onRemove={() => {
+                edit({ type: "remove", id: opened.id })
+                close(false)
+              }}
+              onWish={(use) => {
+                edit({ type: use ? "use-wish" : "drop-wish", id: opened.id })
+                close()
+              }}
+              onClose={close}
+              onResize={remeasure}
+            />
+          )}
+        </Floating>
+      )}
 
       <Dock
         live={live?.say ?? null}
+        notice={building ? null : notice}
         versions={dashboard.versions}
         current={dashboard.current}
         asks={asks.filter((text) => text !== version?.ask)}
-        empty={pieces.length === 0}
-        hidden={!beside && opened != null}
+        onDismiss={dismiss}
         onAsk={(text) => {
           setOpen(null)
           void ask(text, only)
@@ -365,54 +419,96 @@ export function SelfBuildingDashboard({ title, datasets, build, defaultValue, on
   )
 }
 
+// ---- The card that floats next to what was clicked ----
+
+type Spot = { x: number; y: number; w: number; h: number; from: { x: number; y: number } | null }
+type FloatingProps = {
+  root: React.RefObject<HTMLElement | null>
+  region: React.RefObject<HTMLElement | null>
+  anchor: { id: string; picked: string | null }
+  /** On a narrow screen it comes up from the bottom. */
+  sheet: boolean
+  /** Changes when the pieces move, so the card moves along. */
+  moves: string
+  children: (remeasure: () => void) => React.ReactNode
+}
+
+function Floating({ root, region, anchor, sheet, moves, children }: FloatingProps) {
+  const card = React.useRef<HTMLDivElement>(null)
+  const side = React.useRef<"left" | "right" | "over" | null>(null)
+  const [spot, setSpot] = React.useState<Spot | null>(null)
+  const measure = React.useCallback(() => {
+    const [box, area, own] = [root.current?.getBoundingClientRect(), region.current?.getBoundingClientRect(), card.current]
+    const piece = root.current?.querySelector(`[data-piece="${CSS.escape(anchor.id)}"]`)
+    if (!box || !area || !own || !piece || sheet) return
+    const mark = (anchor.picked !== null && piece.querySelector(`[data-key="${CSS.escape(anchor.picked)}"]`)) || piece.querySelector('[data-key=""]') || piece.querySelector("[data-source]") || piece
+    const at = mark.getBoundingClientRect()
+    const [w, h] = [own.offsetWidth, own.offsetHeight]
+    const distance = 28
+    // Next to a small piece, so its number stays readable. Next to the bar or the cell itself in the big one.
+    const beside = piece.hasAttribute("data-lead") ? at : piece.getBoundingClientRect()
+    // Once it is on one side it stays there, also when it gets bigger.
+    side.current ??= beside.right + distance + w <= box.right - 12 ? "right" : beside.left - distance - w >= box.left + 12 ? "left" : "over"
+    const [right, left] = [side.current === "right", side.current === "left"]
+    // A mark as wide as the piece has no free side, so the card goes over its far end.
+    const x = Math.max(box.left + 12, Math.min(box.right - 12 - w, right ? beside.right + distance : left ? beside.left - distance - w : box.right))
+    const middle = at.top + at.height / 2
+    const y = Math.max(area.top + 4, Math.min(area.bottom - h - 4, middle - 34))
+    const visible = middle >= area.top && middle <= area.bottom && (right || left)
+    const to: Spot = { x: x - box.left, y: y - box.top, w, h, from: visible ? { x: (right ? beside.right + 4 : beside.left - 4) - box.left, y: middle - box.top } : null }
+    setSpot((old) => (JSON.stringify(old) === JSON.stringify(to) ? old : to))
+  }, [anchor.id, anchor.picked, sheet, root, region])
+
+  React.useLayoutEffect(measure, [measure, moves])
+  React.useEffect(() => {
+    // Pieces glide for a moment, and the card goes with them.
+    const timers = [120, 320, 700].map((ms) => setTimeout(measure, ms))
+    const area = region.current
+    area?.addEventListener("scroll", measure, { passive: true })
+    window.addEventListener("resize", measure)
+    return () => {
+      timers.forEach(clearTimeout)
+      area?.removeEventListener("scroll", measure)
+      window.removeEventListener("resize", measure)
+    }
+  }, [measure, moves, region])
+
+  if (sheet)
+    return (
+      <div data-floating className={cn(surface, "absolute inset-x-2 bottom-2 z-50 flex max-h-[75%] animate-agent-rise flex-col motion-reduce:animate-none")}>
+        {children(measure)}
+      </div>
+    )
+  const edgeX = spot ? (spot.from && spot.from.x > spot.x ? spot.x + spot.w : spot.x) : 0
+  return (
+    <>
+      {spot?.from && (
+        <svg aria-hidden className="pointer-events-none absolute inset-0 z-40 size-full">
+          <line x1={spot.from.x} y1={spot.from.y} x2={edgeX} y2={Math.max(spot.y + 20, Math.min(spot.y + spot.h - 20, spot.from.y))} className="stroke-foreground/50" />
+          <circle cx={spot.from.x} cy={spot.from.y} r={2.5} className="fill-foreground" />
+        </svg>
+      )}
+      <div ref={card} data-floating className={cn(surface, "absolute top-0 left-0 z-50 flex max-h-[80%] w-76 flex-col has-[[data-more]]:w-92", !spot && "invisible")} style={{ transform: `translate(${spot?.x ?? 0}px, ${spot?.y ?? 0}px)` }}>
+        <div className="flex min-h-0 animate-agent-in flex-col motion-reduce:animate-none">{children(measure)}</div>
+      </div>
+    </>
+  )
+}
+
 const none: Placed[] = []
+/** Room around the board, for the frame and the shadows. */
+const edge = 14
 
 /** A note needs more rows on a narrow screen. */
-function tall(item: Item, { text }: Placed, width: number): Item {
+function tall(item: Item, { text }: Placed, width: number, rowHeight: number): Item {
   if (text === undefined) return item
   const lines = Math.ceil(text.length / Math.max(10, (width - 34) / 8.4))
   return { ...item, size: { ...item.size, h: Math.max(2, Math.ceil((lines * 28 + 86 + gap) / (rowHeight + gap))) } }
 }
 
-/** What the last build did, and what it couldn't do. */
-function Outcomes({ version, first, onAgain }: { version: Version; first: boolean; onAgain: () => void }) {
-  const { added, changed, removed, held } = version.changes
-  const waiting = held.filter((id) => version.pieces.some((piece) => piece.id === id && piece.wish)).length
-  const stayed = version.pieces.filter((piece) => piece.pin).length
-  const counts = first ? [] : [added.length && `${added.length} new`, changed.length && `${changed.length} changed`, removed.length && `${removed.length} taken away`, stayed && `${stayed} pinned`].filter(Boolean)
-  const broke = version.status === "failed" || version.status === "stopped"
-  if (counts.length === 0 && !broke && waiting === 0 && version.leftOut.length === 0) return null
-  return (
-    <div className="mt-3 space-y-1.5">
-      {(counts.length > 0 || waiting > 0) && (
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {counts.join(", ")}
-          {waiting > 0 && <span className="text-foreground">{counts.length > 0 && ". "}The agent wants to change {plural(waiting, "pinned piece")}.</span>}
-        </p>
-      )}
-      {version.leftOut.map(({ title, problem }, index) => (
-        <p key={index} className="text-[0.8125rem]">
-          <span className="text-attention">Left out “{title}”.</span> {problem}
-        </p>
-      ))}
-      {broke && (
-        <div className="flex flex-wrap items-center gap-3">
-          <p>
-            <span className="font-medium text-attention">{version.status === "stopped" ? "You stopped the agent." : "The agent broke off."}</span> {version.error} This is what it had built so far.
-          </p>
-          <button type="button" className={outlined} onClick={onAgain}>
-            Go on
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
 // ---- What lies under the pieces ----
 
-function Blueprint({ visible, unitX }: { visible: boolean; unitX: number }) {
-  const unitY = rowHeight + gap
+function Blueprint({ visible, unitX, unitY }: { visible: boolean; unitX: number; unitY: number }) {
   return (
     <div
       aria-hidden
@@ -447,7 +543,7 @@ function AgentFrame({ rect, text, boardWidth }: { rect: Rect; text: string; boar
   const right = rect.x > boardWidth / 2
   return (
     <div aria-hidden data-slot="agent-frame" className={cn("pointer-events-none z-30 rounded-[1.25rem] border-2 border-foreground", glide, "duration-[420ms]")} style={boxStyle({ x: rect.x - 5, y: rect.y - 5, w: rect.w + 10, h: rect.h + 10 })}>
-      <span className={cn("absolute bottom-full mb-1.5 max-w-80 truncate rounded-lg bg-foreground px-2.5 py-1 text-xs font-medium whitespace-nowrap text-background", right ? "right-0" : "left-0")}>{text}</span>
+      <span className={cn("absolute top-0 max-w-[80%] -translate-y-1/2 truncate rounded-full bg-foreground px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-background", right ? "right-4" : "left-4")}>{text}</span>
     </div>
   )
 }
@@ -458,14 +554,15 @@ type CardProps = {
   piece: Placed
   outcome: Outcome
   standing: Standing
+  /** Big and free on the page, without a box. */
+  lead: boolean
   before?: number | null
   rect: Rect
   /** The size the content is drawn for. */
   view: Rect
   held: boolean
   lifted: boolean
-  mark: string | null
-  filtered: boolean
+  unfiltered: boolean
   picked: string | null
   open: boolean
   movable: boolean
@@ -474,43 +571,54 @@ type CardProps = {
   onNudge: (event: React.KeyboardEvent) => void
   onPin: () => void
   onPick: (key: string | null) => void
-  onWish: (use: boolean) => void
 }
 
 const small = cn("grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-[color,background-color,opacity] hover:bg-foreground/6 hover:text-foreground pointer-coarse:size-9 [&_svg]:size-3.5 [&_svg]:stroke-2", focusRing)
+const headHeight = 40
 
-function Card({ piece, outcome, standing, before, rect, view, held, lifted, mark, filtered, picked, open, movable, locale, onGrab, onNudge, onPin, onPick, onWish }: CardProps) {
+function Card({ piece, outcome, standing, lead, before, rect, view, held, lifted, unfiltered, picked, open, movable, locale, onGrab, onNudge, onPin, onPick }: CardProps) {
   const id = React.useId()
   const enter = useEnter<HTMLElement>([{ opacity: 0, scale: "0.94" }, { opacity: 1, scale: "1" }], { duration: 480, easing: spring })
   const pinned = piece.pin !== undefined
   const quiet = "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 pointer-coarse:opacity-100"
-  const { dataset, result } = outcome
   // Draws the marks again when it shows something else, but not when only the size or the data changed.
   const drawn = JSON.stringify([piece.view, piece.query?.by, piece.query?.across, piece.query?.measure, piece.query?.data])
+  // A number and a line carry the mark on their number.
+  const markOnTitle = piece.view !== "number" && piece.view !== "line"
+  const free = lead && !held && !lifted
+  const padding = free ? 0 : 16
 
   return (
     <article
       ref={enter}
       data-piece={piece.id}
+      data-lead={lead || undefined}
       data-pinned={pinned || undefined}
       aria-labelledby={id}
       className={cn(
-        "group/card flex flex-col overflow-hidden rounded-2xl border bg-card",
+        "group/card flex flex-col rounded-2xl border",
+        lead ? "overflow-visible" : "overflow-hidden",
+        free ? "border-transparent bg-transparent" : "bg-card",
         held ? "z-20 cursor-grabbing shadow-lift" : glide,
         lifted && "z-10 border-foreground/50 shadow-lift",
-        pinned && !lifted && "border-foreground/30",
-        open && "border-foreground/70"
+        !free && pinned && !lifted && "border-foreground/30",
+        !free && open && "border-foreground/60"
       )}
       style={boxStyle(rect)}
     >
       <div
-        onPointerDown={(event) => event.pointerType === "mouse" && !(event.target as Element).closest("button") && onGrab(event, "move")}
-        className={cn("flex h-11 shrink-0 items-center gap-1 pr-2 pl-4", movable && (held ? "cursor-grabbing" : "cursor-grab"))}
+        onPointerDown={(event) => event.pointerType === "mouse" && !(event.target as Element).closest("button:not([data-source])") && onGrab(event, "move")}
+        className={cn("flex shrink-0 items-center gap-1.5", movable && (held ? "cursor-grabbing" : "cursor-grab"))}
+        style={{ height: headHeight, paddingLeft: padding, paddingRight: free ? 0 : 6 }}
       >
-        <h3 id={id} title={piece.title} className="min-w-0 truncate text-[0.8125rem] font-medium">
-          {piece.title}
+        <h3 id={id} className="flex min-w-0">
+          <button type="button" data-source={piece.id} title={piece.title} onClick={() => onPick(null)} className={cn("-mx-1 min-w-0 cursor-[inherit] truncate rounded-md px-1 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:text-foreground", focusRing)}>
+            {piece.title}
+          </button>
         </h3>
-        {mark && view.w > 250 && <span className="ml-1 shrink-0 text-xs text-muted-foreground">{mark}</span>}
+        {standing === "unchecked" && markOnTitle && <NotChecked why={outcome.doubts[0]?.text ?? ""} onClick={() => onPick("?")} />}
+        {standing === "checked" && <Check aria-label="Checked" className="size-3.5 shrink-0 text-muted-foreground" />}
+        {unfiltered && <span className="shrink-0 text-xs text-muted-foreground">not filtered</span>}
         <span className="ml-auto flex">
           {movable && (
             <button
@@ -519,57 +627,24 @@ function Card({ piece, outcome, standing, before, rect, view, held, lifted, mark
               title="Move"
               onPointerDown={(event) => onGrab(event, "move")}
               onKeyDown={onNudge}
-              className={cn(small, quiet, "touch-none cursor-grab")}
+              className={cn(small, quiet, "cursor-grab touch-none")}
             >
               <GripVertical aria-hidden />
             </button>
           )}
-          <button type="button" aria-pressed={pinned} aria-label={`Pin ${piece.title}`} title={pinned ? "Unpin, so the agent can change it" : "Pin, so the agent leaves it alone"} onClick={onPin} className={cn(small, pinned ? "text-foreground" : quiet)}>
+          <button type="button" aria-pressed={pinned} aria-label={`Pin ${piece.title}`} title={pinned ? "Unpin, so the agent can change it" : "Pin, so the agent leaves it alone"} onClick={onPin} className={cn(small, "relative", pinned ? "text-foreground" : quiet)}>
             <Pin aria-hidden className={cn("transition-transform duration-300 ease-spring motion-reduce:transition-none", pinned ? "fill-current" : "rotate-45")} />
+            {piece.wish && <span aria-hidden className="absolute top-1 right-1 size-2 rounded-full bg-attention ring-2 ring-card" />}
           </button>
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 px-4">
-        <PieceView key={drawn} piece={piece} outcome={outcome} before={before} unchecked={standing === "unchecked"} width={view.w - 34} height={view.h - 44 - 40 - 2} locale={locale} picked={picked} onPick={onPick} />
+      <div className="min-h-0 flex-1 pb-3" style={{ paddingInline: padding }}>
+        <PieceView key={drawn} piece={piece} outcome={outcome} before={before} unchecked={standing === "unchecked"} lead={lead} width={view.w - 2 - padding * 2} height={view.h - headHeight - 14} locale={locale} picked={picked} onPick={onPick} />
       </div>
 
-      {piece.wish ? (
-        <div className="mt-1 flex h-9 shrink-0 items-center gap-1 border-t border-attention/40 pr-1.5 pl-4 text-xs">
-          <button type="button" data-source={piece.id} onClick={() => onPick(null)} className={cn("mr-auto min-w-0 truncate rounded-sm text-left text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden hover:underline", focusRing)}>
-            {"remove" in piece.wish ? "Agent would remove it" : `Agent suggests ${piece.wish.piece.title === piece.title ? "a change" : `“${piece.wish.piece.title}”`}`}
-          </button>
-          {view.w > 270 && (
-            <>
-              <button type="button" onClick={() => onWish(true)} className={cn("h-6.5 shrink-0 rounded-md px-2 font-medium hover:bg-foreground/6", focusRing)}>
-                {"remove" in piece.wish ? "Remove" : "Use it"}
-              </button>
-              <button type="button" onClick={() => onWish(false)} className={cn("h-6.5 shrink-0 rounded-md px-2 font-medium hover:bg-foreground/6", focusRing)}>
-                Keep mine
-              </button>
-            </>
-          )}
-        </div>
-      ) : (
-        <button
-          type="button"
-          data-source={piece.id}
-          aria-label={`Where “${piece.title}” comes from`}
-          title={standing === "unchecked" ? outcome.doubts[0]?.text : undefined}
-          onClick={() => onPick(null)}
-          className={cn("mt-1 mr-9 mb-1.5 ml-2 flex h-7 shrink-0 items-center gap-1.5 self-start truncate rounded-md px-2 text-left text-xs text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground", standing === "unchecked" && "text-foreground before:size-1.5 before:shrink-0 before:rounded-full before:bg-attention", focusRing)}
-          style={{ maxWidth: "calc(100% - 2.75rem)" }}
-        >
-          {standing === "checked" && <Check aria-hidden className="size-3.5 shrink-0" />}
-          <span className="truncate">
-            {standing === "unchecked" ? shortDoubt(outcome) : standing === "checked" ? "Checked" : result && dataset ? `From ${result.rows.length.toLocaleString(locale)} ${result.rows.length === 1 ? dataset.one : dataset.many}` : "Calculated"}
-            {!filtered && outcome.unfiltered && ", not filtered"}
-          </span>
-        </button>
-      )}
-
-      {movable && !piece.wish && (
-        <span aria-hidden onPointerDown={(event) => onGrab(event, "resize")} className={cn("absolute right-0 bottom-0 grid size-7 cursor-nwse-resize touch-none place-items-end p-2 text-muted-foreground transition-opacity", quiet)}>
+      {movable && (
+        <span aria-hidden onPointerDown={(event) => onGrab(event, "resize")} className={cn("absolute right-0 bottom-0 grid size-6 cursor-nwse-resize touch-none place-items-end p-2 text-muted-foreground transition-opacity", quiet)}>
           <svg viewBox="0 0 8 8" className="size-2">
             <path d="M7 1v6H1" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
           </svg>
@@ -579,92 +654,112 @@ function Card({ piece, outcome, standing, before, rect, view, held, lifted, mark
   )
 }
 
-function shortDoubt({ doubts }: Outcome) {
-  const first = doubts[0]
-  if (!first) return "Not checked"
-  if (first.kind === "said") return "Agent’s own number, not checked"
-  if (first.kind === "unsure") return `Assumed: ${first.text}`
-  if (first.kind === "loose") return "Has numbers the agent wrote"
-  return first.text
-}
-
 // ---- Asking, and going back ----
 
 type DockProps = {
   live: string | null
+  notice: Notice | null
   versions: Version[]
   current: string | null
   asks: string[]
-  empty: boolean
-  hidden: boolean
+  onDismiss: () => void
   onAsk: (text: string) => void
   onStop: () => void
   onShow: (id: string) => void
 }
 
-function Dock({ live, versions, current, asks, empty, hidden, onAsk, onStop, onShow }: DockProps) {
+/** Floats at the bottom in a strip of its own, so it never lies on top of a chart. */
+function Dock({ live, notice, versions, current, asks, onDismiss, onAsk, onStop, onShow }: DockProps) {
   const [text, setText] = React.useState("")
+  const [asking, setAsking] = React.useState(false)
+  const field = React.useRef<HTMLInputElement>(null)
   const strip = React.useRef<HTMLDivElement>(null)
   React.useEffect(() => {
     if (strip.current) strip.current.scrollLeft = strip.current.scrollWidth
   }, [versions.length])
-  const send = () => {
-    if (!text.trim() || live !== null) return
-    onAsk(text.trim())
+  const send = (what: string) => {
+    if (!what.trim() || live !== null) return
+    onAsk(what.trim())
     setText("")
+    setAsking(false)
+    field.current?.blur()
   }
+  // An empty field offers the next question, and the arrow asks it.
+  const ready = text.trim() || asks[0] || ""
   return (
-    <div className={cn("sticky bottom-3 z-40 mx-auto mt-8 w-full max-w-3xl rounded-2xl border bg-card p-2 shadow-lift transition-colors has-[input:focus]:border-foreground/40", hidden && "invisible")}>
-      {live === null && !text && asks.length > 0 && (
-        <div role="group" aria-label="Questions to pick from" className="mb-1 flex gap-1 overflow-x-auto [scrollbar-width:none]">
-          {asks.map((ask) => (
-            <button key={ask} type="button" onClick={() => onAsk(ask)} className={cn("h-8 shrink-0 rounded-lg px-2.5 text-[0.8125rem] whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:-outline-offset-2", focusRing)}>
-              {ask}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="flex items-center gap-2">
-        {versions.length > 0 && (
-          <div ref={strip} role="group" aria-label="Versions" className="flex max-w-[40%] shrink-0 gap-1 overflow-x-auto [scrollbar-width:none]">
-            {versions.map((version, index) => (
-              <button
-                key={version.id}
-                type="button"
-                aria-pressed={version.id === current}
-                aria-label={`Version ${index + 1}: ${version.ask}`}
-                title={version.ask}
-                disabled={live !== null}
-                onClick={() => onShow(version.id)}
-                className={cn("grid h-11 w-12 shrink-0 place-items-center rounded-lg border border-transparent text-foreground/40 transition-colors hover:bg-muted aria-pressed:border-foreground/40 aria-pressed:text-foreground/70 focus-visible:-outline-offset-2", focusRing)}
-              >
-                <Miniature version={version} />
+    <div className="relative z-40 shrink-0 px-3 pt-1 pb-3 sm:pb-4" onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setAsking(false)} onKeyDown={(event) => event.key === "Escape" && setAsking(false)}>
+      <div className="relative mx-auto w-full max-w-2xl">
+        {notice ? (
+          <div role="status" className={cn(surface, "absolute inset-x-0 bottom-full mb-2 flex animate-agent-in items-center gap-2 py-1.5 pr-1.5 pl-4 motion-reduce:animate-none")}>
+            {notice.kind === "failed" && <span aria-hidden className="size-2 shrink-0 rounded-full bg-attention" />}
+            <p className="mr-auto min-w-0">{notice.text}</p>
+            {notice.kind === "failed" && (
+              <button type="button" className={cn(outlined, "h-8")} onClick={() => onAsk(notice.ask)}>
+                Try again
               </button>
-            ))}
+            )}
+            <button type="button" aria-label="Dismiss" onClick={onDismiss} className={cn(button, "size-8 px-0 text-muted-foreground hover:bg-muted")}>
+              <X aria-hidden />
+            </button>
           </div>
-        )}
-        {live !== null ? (
-          <>
-            <p className="min-w-0 flex-1 animate-agent-shine truncate bg-[linear-gradient(100deg,var(--muted-foreground)_40%,var(--foreground)_50%,var(--muted-foreground)_60%)] bg-[length:250%_100%] bg-clip-text px-2 text-transparent motion-reduce:animate-none motion-reduce:text-foreground">{live}</p>
-            <button type="button" className={outlined} onClick={onStop}>
-              <Square aria-hidden /> Stop
-            </button>
-          </>
         ) : (
-          <>
-            <input
-              aria-label="What should the dashboard show?"
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && send()}
-              placeholder={empty ? "What do you want to know?" : "Ask for something else"}
-              className={cn("h-11 min-w-0 flex-1 rounded-lg bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground max-md:text-base")}
-            />
-            <button type="button" aria-label="Build" disabled={!text.trim()} onClick={send} className={cn(solid, "size-10 rounded-xl px-0")}>
-              <ArrowUp aria-hidden />
-            </button>
-          </>
+          asking &&
+          live === null &&
+          !text &&
+          asks.length > 0 && (
+            <div role="group" aria-label="Questions to pick from" className={cn(surface, "absolute inset-x-0 bottom-full mb-2 animate-agent-in p-1.5 motion-reduce:animate-none")}>
+              {asks.map((ask) => (
+                <button key={ask} type="button" onClick={() => send(ask)} className={cn("block h-9 w-full truncate rounded-lg px-3 text-left text-[0.8125rem] transition-colors hover:bg-muted", focusRing)}>
+                  {ask}
+                </button>
+              ))}
+            </div>
+          )
         )}
+        <div className={cn(surface, "flex items-center gap-2 p-1.5 transition-colors has-[input:focus]:border-foreground/40")}>
+          {versions.length > 0 && (
+            <div ref={strip} role="group" aria-label="Versions" className="flex max-w-[40%] shrink-0 gap-1 overflow-x-auto [scrollbar-width:none]">
+              {versions.map((version, index) => (
+                <button
+                  key={version.id}
+                  type="button"
+                  aria-pressed={version.id === current}
+                  aria-label={`Version ${index + 1}: ${version.ask}`}
+                  title={version.ask}
+                  disabled={live !== null}
+                  onClick={() => onShow(version.id)}
+                  className={cn("grid h-11 w-12 shrink-0 place-items-center rounded-xl text-foreground/35 transition-colors hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground/65 focus-visible:-outline-offset-2", focusRing)}
+                >
+                  <Miniature version={version} />
+                </button>
+              ))}
+            </div>
+          )}
+          {live !== null ? (
+            <>
+              <p className="min-w-0 flex-1 animate-agent-shine truncate bg-[linear-gradient(100deg,var(--muted-foreground)_40%,var(--foreground)_50%,var(--muted-foreground)_60%)] bg-[length:250%_100%] bg-clip-text px-2 text-transparent motion-reduce:animate-none motion-reduce:text-foreground">{live}</p>
+              <button type="button" aria-label="Stop" title="Stop" className={cn(outlined, "size-10 rounded-xl px-0")} onClick={onStop}>
+                <Square aria-hidden />
+              </button>
+            </>
+          ) : (
+            <>
+              <input
+                ref={field}
+                aria-label="What should the dashboard show?"
+                value={text}
+                onFocus={() => setAsking(true)}
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => event.key === "Enter" && !event.nativeEvent.isComposing && send(ready)}
+                placeholder={asks[0] ?? "Ask anything"}
+                className="h-11 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground max-md:text-base"
+              />
+              <button type="button" aria-label={text.trim() || !ready ? "Build" : `Build: ${ready}`} disabled={!ready} onClick={() => send(ready)} className={cn(solid, "size-10 rounded-xl px-0")}>
+                <ArrowUp aria-hidden />
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -672,7 +767,9 @@ function Dock({ live, versions, current, asks, empty, hidden, onAsk, onStop, onS
 
 /** A version as a tiny picture. Pinned pieces are the dark ones. */
 function Miniature({ version }: { version: Version }) {
-  const places = arrange(version.pieces)
+  const leadId = leadOf(version.pieces)
+  const size = sizeForLead(version.pieces.flatMap((piece) => piece.pin ?? []))
+  const places = arrange([...version.pieces].sort((a, b) => Number(b.id === leadId) - Number(a.id === leadId)).map((piece) => (piece.id === leadId ? { ...piece, size } : piece)))
   const height = Math.max(1, heightOf(places.values()))
   const scale = Math.min(36 / 12, 34 / height)
   return (

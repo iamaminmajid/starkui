@@ -108,56 +108,47 @@ const byWeek = { field: "date", step: "week" as const }
 
 const assumed = "On time means at most 10 minutes late."
 const pieces = {
-  revenue: { id: "revenue", title: "Revenue", view: "line", size: { w: 6, h: 6 }, query: trip(revenue, { by: byWeek, period: last(90) }) },
-  filled: { id: "filled", title: "Beds filled", view: "number", size: { w: 3, h: 3 }, compare: true, query: trip(filled, { by: byDay }) },
-  ontime: { id: "ontime", title: "Trains on time", view: "number", size: { w: 3, h: 3 }, compare: true, unsure: assumed, query: trip(onTime, { by: byDay }) },
-  passengers: { id: "passengers", title: "Passengers", view: "number", size: { w: 3, h: 3 }, compare: true, query: trip({ how: "sum", field: "passengers" }, { by: byDay }) },
-  stars: { id: "stars", title: "Average stars", view: "number", size: { w: 3, h: 3 }, compare: true, query: review(stars, { by: byDay, period: last(30) }) },
-  routes: { id: "routes", title: "Revenue per route", view: "bars", size: { w: 6, h: 5 }, query: trip(revenue, { by: byRoute }) },
-  delay: { id: "delay", title: "Average delay per route", view: "bars", size: { w: 6, h: 5 }, query: trip(delay, { by: byRoute }) },
-  summary: {
-    id: "summary",
-    title: "In short",
-    view: "note",
-    size: { w: 12, h: 2 },
-    text: "The trains earned {earned} in the last month, with {beds} of the beds filled. Trains were {late} late on average.",
-    values: { earned: trip(revenue), beds: trip(filled), late: trip(delay) },
-  },
-  causes: { id: "causes", title: "What made trains late", view: "bars", size: { w: 6, h: 5 }, query: trip({ how: "count" }, { by: { field: "cause" }, where: [isLate] }) },
-  nights: { id: "nights", title: "Average delay by night", view: "grid", size: { w: 8, h: 6 }, query: trip(delay, { by: byRoute, across: { field: "date", step: "weekday" }, period: last(90) }) },
-  worst: { id: "worst", title: "Latest arrivals", view: "table", size: { w: 6, h: 5 }, columns: ["date", "route", "delay", "cause"], sort: { field: "delay", down: true }, query: trip({ how: "count" }) },
-  delays: { id: "delays", title: "Average delay", view: "line", size: { w: 6, h: 5 }, query: trip(delay, { by: byWeek, period: last(180) }) },
-  others: { id: "others", title: "Other companies on time", view: "number", size: { w: 4, h: 3 }, said: { value: 0.71, format: { style: "percent" }, from: "a report it remembers from its training" } },
-  topics: { id: "topics", title: "What guests write about", view: "bars", size: { w: 6, h: 5 }, query: review({ how: "count" }, { by: { field: "topic" } }) },
-  moods: { id: "moods", title: "Stars by route and topic", view: "grid", size: { w: 8, h: 6 }, query: review(stars, { by: byRoute, across: { field: "topic" }, period: undefined }) },
-  mood: { id: "mood", title: "Average stars", view: "line", size: { w: 6, h: 5 }, query: review(stars, { by: byWeek }) },
-  bad: { id: "bad", title: "Trips with one star", view: "table", size: { w: 6, h: 5 }, columns: ["date", "route", "topic", "stars"], sort: { field: "date", down: true }, query: review({ how: "count" }, { where: [{ field: "stars", op: "below", value: 2 }] }) },
-  perguest: { id: "perguest", title: "Revenue per passenger", view: "bars", size: { w: 6, h: 5 }, query: trip({ how: "ratio", field: "revenue", per: "passengers" }, { by: byRoute }) },
+  revenue: { id: "revenue", title: "Revenue", view: "line", query: trip(revenue, { by: byWeek, period: last(180) }) },
+  filled: { id: "filled", title: "Beds filled", view: "number", compare: true, query: trip(filled, { by: byDay }) },
+  ontime: { id: "ontime", title: "On time", view: "number", compare: true, unsure: assumed, query: trip(onTime, { by: byDay }) },
+  passengers: { id: "passengers", title: "Passengers", view: "number", compare: true, query: trip({ how: "sum", field: "passengers" }, { by: byDay }) },
+  stars: { id: "stars", title: "Stars", view: "number", compare: true, query: review(stars, { by: byDay, period: last(30) }) },
+  routes: { id: "routes", title: "Revenue per route", view: "bars", query: trip(revenue, { by: byRoute }) },
+  delay: { id: "delay", title: "Delay per route", view: "bars", query: trip(delay, { by: byRoute }) },
+  causes: { id: "causes", title: "Causes", view: "bars", query: trip({ how: "count" }, { by: { field: "cause" }, where: [isLate] }) },
+  nights: { id: "nights", title: "Average delay", view: "grid", query: trip(delay, { by: byRoute, across: { field: "date", step: "weekday" }, period: last(90) }) },
+  worst: { id: "worst", title: "Latest arrivals", view: "table", columns: ["date", "route", "delay"], sort: { field: "delay", down: true }, query: trip({ how: "count" }) },
+  others: { id: "others", title: "Other companies", view: "number", said: { value: 0.71, format: { style: "percent" }, from: "a report it remembers from its training" } },
+  topics: { id: "topics", title: "Topics", view: "bars", query: review({ how: "count" }, { by: { field: "topic" } }) },
+  moods: { id: "moods", title: "Stars", view: "grid", query: review(stars, { by: byRoute, across: { field: "topic" }, period: undefined }) },
+  mood: { id: "mood", title: "Stars", view: "line", query: review(stars, { by: byWeek, period: last(180) }) },
+  bad: { id: "bad", title: "One star", view: "number", compare: true, query: review({ how: "count" }, { by: byDay, period: last(30), where: [{ field: "stars", op: "below", value: 2 }] }) },
+  perguest: { id: "perguest", title: "Per passenger", view: "bars", query: trip({ how: "ratio", field: "revenue", per: "passengers" }, { by: byRoute }) },
   profit: { id: "profit", title: "Profit per route", view: "bars", query: trip({ how: "sum", field: "profit" }, { by: byRoute }) },
-  money: { id: "money", title: "Revenue by night", view: "grid", size: { w: 8, h: 5 }, query: trip({ how: "average", field: "revenue" }, { by: byRoute, across: { field: "date", step: "weekday" }, period: last(90) }) },
+  money: { id: "money", title: "Revenue per trip", view: "grid", query: trip({ how: "average", field: "revenue" }, { by: byRoute, across: { field: "date", step: "weekday" }, period: last(90) }) },
 }
 
-type Plan = { words: RegExp; steps: (string | ((typeof pieces)[keyof typeof pieces] & { before?: string }))[]; answer: string }
+type Plan = { words: RegExp; steps: (string | ((typeof pieces)[keyof typeof pieces] & { before?: string; lead?: true }))[]; answer: string }
 const plans: Plan[] = [
   {
     words: /late|delay|on time|punctual|slow/i,
-    steps: ["Looking at how late the trains were", pieces.nights, { ...pieces.ontime, size: { w: 4, h: 3 } }, "Comparing with other companies", pieces.others, "Looking for the causes", pieces.causes, pieces.delays, pieces.delay, pieces.worst],
+    steps: ["Looking at the delays", { ...pieces.nights, lead: true }, "Looking for the causes", pieces.causes, pieces.worst, pieces.ontime, "Comparing", pieces.others],
     answer: "Here is which routes and nights ran late, and what was behind it.",
   },
   {
     words: /guest|review|star|happy|passengers? (say|think)|customer|complain/i,
-    steps: ["Reading the reviews", { ...pieces.mood, size: { w: 8, h: 5 } }, { ...pieces.stars, id: "stars", title: "Average stars, last month", size: { w: 4, h: 5 } }, pieces.topics, pieces.bad, "Splitting the stars by route", { ...pieces.moods, size: { w: 12, h: 6 } }],
+    steps: ["Reading the reviews", { ...pieces.mood, lead: true }, "Splitting the stars", pieces.moods, pieces.topics, pieces.stars, pieces.bad],
     answer: "This is what guests wrote, per route and per topic.",
   },
   {
     words: /earn|money|revenue|profit|income|sales/i,
-    steps: ["Adding up the revenue", { ...pieces.revenue, title: "Revenue per week", size: { w: 8, h: 6 } }, { ...pieces.filled, size: { w: 4, h: 3 } }, { ...pieces.passengers, size: { w: 4, h: 3 } }, "Looking for the profit", pieces.profit, pieces.routes, pieces.perguest, { ...pieces.money, size: { w: 12, h: 5 } }],
+    steps: ["Adding up", { ...pieces.money, lead: true }, pieces.revenue, "Looking for the profit", pieces.profit, pieces.perguest, pieces.filled, pieces.passengers],
     answer: "This is what each route brings in. I could not work out the profit.",
   },
   {
     words: /how are|overview|doing|summary|everything|start/i,
-    steps: ["Looking at what is in your data", pieces.revenue, pieces.filled, pieces.ontime, "Asking the reviews", pieces.passengers, pieces.stars, "Comparing the routes", pieces.routes, pieces.delay, "Writing it up", { ...pieces.summary, before: "revenue" }],
-    answer: "Here is the last month, with the weeks before it for comparison.",
+    steps: ["Looking at your data", { ...pieces.revenue, lead: true }, "Comparing the routes", pieces.routes, pieces.delay, "Asking the reviews", pieces.filled, pieces.ontime, pieces.passengers, pieces.stars],
+    answer: "The last six months, and how the last 30 days compare.",
   },
 ]
 

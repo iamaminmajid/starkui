@@ -35,7 +35,8 @@ export const buildInstructions = [
   "Never write a number yourself. Say what to calculate, and the dashboard calculates it from the data. In a note, write {name} and define it in `values`.",
   "Only use `said` for a number that isn't in the data, and say in `from` where you have it from. It shows as not checked.",
   "If you had to assume something, such as what counts as late, write it in `unsure`.",
-  "Send the most important piece first. Send an existing id again to change that piece. Remove what doesn't help with the question.",
+  "Give the one chart that answers the question `lead`. It gets big, and everything else stays small around it. Leave `size` out, unless a small piece needs more room.",
+  "Keep titles to a few words. Send the most important piece first. Send an existing id again to change that piece. Remove what doesn't help with the question.",
   "Pinned pieces belong to the person. You can suggest a change to one, but it stays until the person agrees, so don't build a second copy of it.",
 ].join("\n")
 
@@ -74,7 +75,8 @@ export function dashboardTools(datasets: Dataset[]): AgentTool[] {
           id: { type: "string" },
           title: { type: "string" },
           view: oneOf(views),
-          size: { ...object({ w: { type: "integer", minimum: 2, maximum: 12 }, h: { type: "integer", minimum: 2, maximum: 12 } }, ["w", "h"]), description: "In a grid of 12 columns. A number is usually 3 by 3, a chart 6 by 5." },
+          lead: { type: "boolean", description: "The one big chart. Only for line, bars, grid or table." },
+          size: { ...object({ w: { type: "integer", minimum: 2, maximum: 12 }, h: { type: "integer", minimum: 2, maximum: 12 } }, ["w", "h"]), description: "In a grid of 12 columns. Usually left out: a number is 2 by 2 and a chart 4 by 4." },
           query,
           said: object({ value: { anyOf: [{ type: "number" }, { type: "string" }] }, from: { type: "string" } }, ["value"]),
           text: { type: "string" },

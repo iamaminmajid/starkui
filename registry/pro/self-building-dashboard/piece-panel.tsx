@@ -1,10 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Check, Pin, PinOff, Trash2, X } from "lucide-react"
+import { Check, ChevronRight, Pin, SlidersHorizontal, Table2, Trash2, X } from "lucide-react"
 
 import { fieldOf, filterInWords, formatOf, measureInWords, queryInWords, write, type Dataset, type DateStep, type Filter, type Group, type Measure, type Query } from "@/registry/pro/self-building-dashboard/data"
-import { CellText, keyOfGroup, NoteText, rangeName, sortRows } from "@/registry/pro/self-building-dashboard/piece-views"
+import { CellText, keyOfGroup, NotChecked, NoteText, rangeName, sortRows } from "@/registry/pro/self-building-dashboard/piece-views"
 import { readPiece, type Check as CheckMark, type Outcome, type Piece, type Placed, type Standing, type View } from "@/registry/pro/self-building-dashboard/pieces"
 import { cn } from "@/lib/utils"
 
@@ -22,9 +22,11 @@ export type PanelProps = {
   datasets: Dataset[]
   only: Filter | null
   locale: string
+  /** What was clicked: a bar, a cell, a week, "?" for the mark, or null for the whole piece. */
   picked: string | null
   building: boolean
-  onPick: (key: string | null) => void
+  /** Goes through everything that needs a person. */
+  walk?: { at: number; of: number; onNext: () => void }
   onChange: (piece: Piece) => void
   onCheck: (checked: boolean) => void
   onOnly: (filter: Filter) => void
@@ -32,144 +34,148 @@ export type PanelProps = {
   onRemove: () => void
   onWish: (use: boolean) => void
   onClose: () => void
+  /** The card got bigger or smaller. */
+  onResize: () => void
 }
 
-export function PiecePanel(props: PanelProps) {
-  const { piece, outcome, standing, check, only, locale, picked, onClose } = props
-  const root = React.useRef<HTMLElement>(null)
-  React.useEffect(() => root.current?.focus({ preventScroll: true }), [piece.id])
+const icon = cn("grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground pointer-coarse:size-10 [&_svg]:size-4 [&_svg]:stroke-[1.75]", focusRing)
+
+/** The card that floats next to what was clicked. It starts small. The rows and the recipe are one click further. */
+export function PieceCard(props: PanelProps) {
+  const { piece, outcome, standing, check, locale, picked, onClose, onResize } = props
+  const root = React.useRef<HTMLDivElement>(null)
+  const [side, setSide] = React.useState<"rows" | "recipe" | null>(null)
+  React.useEffect(() => root.current?.focus({ preventScroll: true }), [piece.id, picked])
+  React.useLayoutEffect(onResize, [side])
   const { dataset, result } = outcome
   const part = result && picked !== null ? partOf(outcome, piece, picked, locale) : null
   const format = dataset && piece.query ? formatOf(dataset, piece.query.measure) : {}
   const [name, setName] = React.useState(piece.title)
   React.useEffect(() => setName(piece.title), [piece.title, piece.id])
   const rename = () => (name.trim() && name.trim() !== piece.title ? props.onChange({ ...content(piece), title: name.trim() }) : setName(piece.title))
+  const used = result ? (part ? part.rows.filter((row) => result.rows.includes(row)) : result.rows) : []
+  const number = result && dataset && piece.view !== "table" ? write(part ? part.value : result.value, format, locale) : piece.said ? (typeof piece.said.value === "number" ? write(piece.said.value, piece.said.format ?? {}, locale) : piece.said.value) : null
+  const hasRecipe = Boolean((piece.query && dataset) || (outcome.values && Object.keys(outcome.values).length > 0))
+  const open = (next: "rows" | "recipe") => setSide(side === next ? null : next)
 
   return (
-    <aside
+    <div
       ref={root}
       tabIndex={-1}
       role="dialog"
+      data-more={side === null ? undefined : side}
       aria-label={`Behind “${piece.title}”`}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return
         event.stopPropagation()
         onClose()
       }}
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border bg-card text-sm shadow-lift outline-none"
+      className="flex max-h-full min-h-0 flex-col text-sm outline-none"
     >
-      <div className="flex items-center gap-1 border-b py-2 pr-2 pl-3">
-        <input
-          aria-label="Title"
-          value={name}
-          disabled={props.building}
-          onChange={(event) => setName(event.target.value)}
-          onBlur={rename}
-          onKeyDown={(event) => event.key === "Enter" && rename()}
-          className={cn("h-9 min-w-0 flex-1 rounded-lg bg-transparent px-2 font-semibold hover:bg-muted max-md:text-base", focusRing)}
-        />
-        <button type="button" aria-label="Close" onClick={onClose} className={cn(button, "w-9 px-0 text-muted-foreground hover:bg-muted hover:text-foreground")}>
+      <div className="flex items-center gap-1 pt-2 pr-2 pl-4">
+        {side === "recipe" ? (
+          <input aria-label="Title" value={name} disabled={props.building} onChange={(event) => setName(event.target.value)} onBlur={rename} onKeyDown={(event) => event.key === "Enter" && rename()} className={cn("-ml-2 h-8 min-w-0 flex-1 rounded-lg bg-muted px-2 text-[0.8125rem] font-medium max-md:text-base", focusRing)} />
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted-foreground">{part?.label ?? piece.title}</span>
+        )}
+        {props.walk && props.walk.of > 1 && (
+          <button type="button" aria-label={`Next, ${props.walk.at} of ${props.walk.of}`} onClick={props.walk.onNext} className={cn("flex h-8 shrink-0 items-center gap-0.5 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", focusRing)}>
+            {props.walk.at}/{props.walk.of} <ChevronRight aria-hidden className="size-3.5" />
+          </button>
+        )}
+        <button type="button" aria-label="Close" onClick={onClose} className={icon}>
           <X aria-hidden />
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
-        {piece.wish && (
-          <section className="mt-4 rounded-xl border border-attention/40 p-3">
-            <h3 className="font-medium">{"remove" in piece.wish ? "The agent wants to take this away" : "The agent wants to change this"}</h3>
-            {"piece" in piece.wish && <WishDiff before={piece} after={piece.wish.piece} datasets={props.datasets} />}
-            <div className="mt-3 flex gap-2">
-              <button type="button" className={solid} onClick={() => props.onWish(true)}>
-                {"remove" in piece.wish ? "Take it away" : "Use the change"}
-              </button>
-              <button type="button" className={outlined} onClick={() => props.onWish(false)}>
-                Keep mine
-              </button>
-            </div>
-          </section>
-        )}
-
-        {result && dataset && piece.view !== "table" && (
-          <div className="mt-5">
-            <div className="text-xs text-muted-foreground">{part ? part.label : piece.query?.by && piece.view !== "number" ? "All together" : "Result"}</div>
-            <div className="text-3xl/10 font-semibold tracking-tight [font-variant-numeric:proportional-nums]">{write(part ? part.value : result.value, format, locale)}</div>
-          </div>
-        )}
-        {piece.view === "note" && (
-          <p className="mt-5 text-base/7 text-pretty">
+      <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-1">
+        {number !== null && <div className="truncate text-3xl/9 font-semibold tracking-tight [font-variant-numeric:proportional-nums]">{number}</div>}
+        {piece.view === "note" && side === null && (
+          <p className="text-pretty">
             <NoteText text={piece.text ?? ""} values={outcome.values} locale={locale} />
           </p>
         )}
-
-        {part && (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {part.filter && (
-              <button type="button" className={outlined} onClick={() => props.onOnly(part.filter!)}>
-                Show only {String(part.filter.value)} everywhere
-              </button>
-            )}
-            <button type="button" className={cn(button, "text-muted-foreground hover:bg-muted hover:text-foreground")} onClick={() => props.onPick(null)}>
-              Show all
-            </button>
+        {piece.wish && (
+          <div className="mt-2 border-t pt-2.5">
+            <h3 className="flex items-center gap-2 font-medium">
+              <span aria-hidden className="size-2 rounded-full bg-attention" />
+              {"remove" in piece.wish ? "Agent would remove it" : "Agent suggests"}
+            </h3>
+            {"piece" in piece.wish && <WishDiff before={piece} after={piece.wish.piece} datasets={props.datasets} />}
           </div>
         )}
-
-        <section className="mt-5">
-          {standing === "calculated" ? (
-            <p className="text-muted-foreground">Calculated here from your data. Whether it answers your question is yours to judge.</p>
-          ) : (
-            <>
-              <h3 className={cn("font-medium", standing === "unchecked" && "text-attention")}>{standing === "checked" ? `Checked by ${check?.by ?? "you"}` : "Nobody checked this"}</h3>
-              <ul className="mt-1 space-y-1">
-                {outcome.doubts.map((doubt) => (
-                  <li key={doubt.text}>
-                    {doubt.kind === "unsure" && <span className="text-muted-foreground">The agent assumed: </span>}
-                    {doubt.text}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {standing === "unchecked" && outcome.seen !== "" && (
-            <button type="button" className={cn(outlined, "mt-3")} onClick={() => props.onCheck(true)}>
-              <Check aria-hidden /> I checked this
-            </button>
-          )}
-          {standing === "checked" && (
-            <button type="button" className={cn(outlined, "mt-3")} onClick={() => props.onCheck(false)}>
-              Take my check back
-            </button>
-          )}
-          {standing === "checked" && <p className="mt-2 text-xs/5 text-muted-foreground">It counts for these exact numbers. If one of them changes, the check is gone.</p>}
-        </section>
-
-        {piece.query && dataset && <Recipe {...props} query={piece.query} dataset={dataset} />}
-        {piece.view === "note" && outcome.values && Object.keys(outcome.values).length > 0 && (
-          <section className="mt-6">
-            <h3 className="font-medium">How the numbers are made</h3>
-            <dl className="mt-2 divide-y">
-              {Object.entries(outcome.values).map(([key, value]) => (
-                <div key={key} className="flex items-baseline gap-4 py-2">
-                  <dt className="mr-auto min-w-0">{queryInWords(value.dataset, value.query)}</dt>
-                  <dd className="font-medium">{write(value.result.value, formatOf(value.dataset, value.query.measure), locale)}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+        {outcome.doubts.length > 0 && (
+          <ul className="mt-2 space-y-1.5 border-t pt-2.5">
+            {outcome.doubts.map((doubt) => (
+              <li key={doubt.text} className="flex gap-2 text-[0.8125rem]/5">
+                {standing === "checked" ? <Check aria-label="Checked" className="mt-0.5 size-4 shrink-0 stroke-[1.75] text-muted-foreground" /> : <NotChecked why="" className="mt-0.5" />}
+                <span className="min-w-0">{doubt.text}</span>
+              </li>
+            ))}
+          </ul>
         )}
-        {result && dataset && <Rows key={`${piece.id}/${picked}`} {...props} dataset={dataset} used={part ? part.rows.filter((row) => result.rows.includes(row)) : result.rows} filtered={part !== null} />}
-        {only && outcome.unfiltered && <p className="mt-4 text-muted-foreground">The filter on the dashboard doesn’t work here, because this has no such field.</p>}
+        {standing === "checked" && (
+          <p title="It counts for these exact numbers. If one changes, the check is gone." className="mt-1.5 text-xs text-muted-foreground">
+            Checked by {check?.by ?? "you"}
+          </p>
+        )}
+        {side === "recipe" && piece.query && dataset && <Recipe {...props} query={piece.query} dataset={dataset} />}
+        {side === "recipe" && piece.view === "note" && outcome.values && (
+          <dl className="mt-3 divide-y border-t">
+            {Object.entries(outcome.values).map(([key, value]) => (
+              <div key={key} className="flex items-baseline gap-4 py-2">
+                <dt className="mr-auto min-w-0">{queryInWords(value.dataset, value.query)}</dt>
+                <dd className="font-medium">{write(value.result.value, formatOf(value.dataset, value.query.measure), locale)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {side === "rows" && result && dataset && <Rows key={`${piece.id}/${picked}`} {...props} dataset={dataset} used={used} filtered={part !== null} />}
       </div>
 
-      <div className="flex gap-2 border-t p-3">
-        <button type="button" className={cn(outlined, "mr-auto")} onClick={props.onPin}>
-          {piece.pin ? <PinOff aria-hidden /> : <Pin aria-hidden />} {piece.pin ? "Unpin" : "Pin"}
-        </button>
-        <button type="button" className={cn(button, "text-muted-foreground hover:bg-muted hover:text-foreground")} onClick={props.onRemove}>
-          <Trash2 aria-hidden /> Remove
-        </button>
+      <div className={cn("flex items-center gap-1.5 p-2 pl-4", piece.wish && "flex-wrap")}>
+        {piece.wish ? (
+          <>
+            <button type="button" className={cn(solid, "h-8")} onClick={() => props.onWish(true)}>
+              {"remove" in piece.wish ? "Remove" : "Use it"}
+            </button>
+            <button type="button" className={cn(outlined, "h-8")} onClick={() => props.onWish(false)}>
+              Keep mine
+            </button>
+          </>
+        ) : part?.filter ? (
+          <button type="button" className={cn(outlined, "h-8 min-w-0 shrink shadow-xs")} onClick={() => props.onOnly(part.filter!)}>
+            <span className="truncate">Only {String(part.filter.value)}</span>
+          </button>
+        ) : standing === "unchecked" && outcome.seen !== "" ? (
+          <button type="button" className={cn(outlined, "h-8 shadow-xs")} onClick={() => props.onCheck(true)}>
+            I checked it
+          </button>
+        ) : standing === "checked" ? (
+          <button type="button" className={cn(outlined, "h-8 shadow-xs")} onClick={() => props.onCheck(false)}>
+            Undo check
+          </button>
+        ) : null}
+        <span className="ml-auto flex shrink-0">
+          {result && dataset && (
+            <button type="button" aria-pressed={side === "rows"} aria-label={`${used.length.toLocaleString(locale)} ${used.length === 1 ? dataset.one : dataset.many} behind it`} title={`${used.length.toLocaleString(locale)} ${used.length === 1 ? dataset.one : dataset.many}`} onClick={() => open("rows")} className={icon}>
+              <Table2 aria-hidden />
+            </button>
+          )}
+          {hasRecipe && (
+            <button type="button" aria-pressed={side === "recipe"} aria-label="How it is made" title="How it is made" onClick={() => open("recipe")} className={icon}>
+              <SlidersHorizontal aria-hidden />
+            </button>
+          )}
+          <button type="button" aria-pressed={piece.pin !== undefined} aria-label={piece.pin ? "Unpin" : "Pin"} title={piece.pin ? "Unpin" : "Pin"} onClick={props.onPin} className={cn(icon, "aria-pressed:bg-transparent")}>
+            <Pin aria-hidden className={cn(piece.pin && "fill-current")} />
+          </button>
+          <button type="button" aria-label="Remove piece" title="Remove" onClick={props.onRemove} className={icon}>
+            <Trash2 aria-hidden />
+          </button>
+        </span>
       </div>
-    </aside>
+    </div>
   )
 }
 
@@ -251,11 +257,9 @@ function Recipe({ piece, query, dataset, datasets, building, onChange }: PanelPr
     change({ ...content(piece), view, size: piece.pin ?? piece.size, query: { ...query, by, across } })
   }
 
-  const row = "grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2"
+  const row = "grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-2"
   return (
-    <section className="mt-6">
-      <h3 className="font-medium">How it is made</h3>
-      <p className="mt-0.5 text-muted-foreground">{piece.view === "table" ? `Rows of ${dataset.many}` : queryInWords(dataset, piece.view === "number" ? { ...query, by: undefined } : query)}.</p>
+    <section aria-label="How it is made" className="mt-2">
       <fieldset disabled={building} className="mt-3 space-y-2 disabled:opacity-60">
         <div className={row}>
           <label htmlFor={`${id}-view`} className="text-muted-foreground">
@@ -337,7 +341,6 @@ function Recipe({ piece, query, dataset, datasets, building, onChange }: PanelPr
           {problem}
         </p>
       )}
-      <p className="mt-2 text-xs/5 text-muted-foreground">If you change it, it is pinned, and the agent leaves it alone.</p>
     </section>
   )
 }
@@ -364,7 +367,7 @@ function Rows({ piece, outcome, dataset, used, filtered, locale }: PanelProps & 
     ...(left.length > 0 ? [{ id: "left" as const, label: `${left.length.toLocaleString(locale)} not counted` }] : []),
   ]
   return (
-    <section className="mt-6">
+    <section className="mt-2">
       <div className="flex gap-1" role="group" aria-label="Rows">
         {tabs.map(({ id, label }) => (
           <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={cn("h-8 rounded-lg px-2.5 text-[0.8125rem] font-medium text-muted-foreground transition-colors first:-ml-2.5 hover:text-foreground aria-pressed:text-foreground", tabs.length > 1 && "first:ml-0 aria-pressed:bg-muted", id === "left" && "before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden", focusRing)}>
