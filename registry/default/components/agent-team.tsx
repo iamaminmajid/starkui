@@ -231,7 +231,7 @@ export function AgentTeam({ title = "Team", lead, agents, onCheckedChange, class
           <div className="font-semibold">{agent.name}</div>
           <div className="text-[0.8125rem]/5 text-muted-foreground">{agent.task}</div>
           {(agent.note || agent.status === "waiting" || missing) && (
-            <div className={cn("mt-1 text-[0.8125rem]/5", alert || missing ? "font-medium text-attention" : "text-muted-foreground")}>
+            <div className={cn("mt-1 text-[0.8125rem]/5", alert || missing ? "font-medium text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden" : "text-muted-foreground")}>
               {agent.note ?? (agent.status === "waiting" && "Has not started.")} {missing && "Nothing was handed over."}
             </div>
           )}

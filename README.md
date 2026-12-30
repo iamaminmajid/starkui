@@ -54,7 +54,7 @@ Components use your own shadcn colors. For the look in the picture, add `@starku
 | History and replay | Run history, screen replay, checkpoints, undo log |
 | Settings and quality | Permissions, autonomy setting, test results, memory review |
 
-Everything works in light and dark mode and on phones. Orange only means that something needs a person or was not checked.
+Everything works in light and dark mode and on phones. Blue only means that something needs a person or was not checked.
 
 These are screens. They don’t call a model or run an agent, and **your server has to enforce approvals, access and limits.** [What your server has to do](https://starkui.com/docs/your-part/)
 

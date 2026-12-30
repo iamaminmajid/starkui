@@ -34,7 +34,7 @@ const answers = whatCounts(conflicts, choice)
 
 - **`says` must be the exact words in `text`.** If they are not in there, the person is told that it is the AI's wording. Your code should still check that `text` is really in the document.
 - It never suggests a winner. Put what helps to decide in `facts`, and leave out a `value` you couldn't find. It then shows as not known.
-- Use `unread` for parts the agent couldn't read. It stays in orange after everything is decided, because there may be more disagreements in there.
+- Use `unread` for parts the agent couldn't read. It stays in blue after everything is decided, because there may be more disagreements in there.
 - If a passage changes later, the decision on it no longer holds and the conflict is open again.
 - `offerNextTime` lets the person use the same document next time. Only turn it on if your agent follows `choice.nextTime`. Check it with `documentForNextTime()`, and ask again when a document has changed.
 - Set `locked` once the agent acts on the decision, or it can still be changed.

@@ -27,7 +27,7 @@ const { winner, settled } = compareVersions(cases, grades)
 if (winner !== "after" || !settled) process.exit(1)
 ```
 
-- **Use `verdict: null` when something could not be checked**, and say why in `note`. It shows in orange and is never counted. Leave `verdict` out only while the test is still running.
+- **Use `verdict: null` when something could not be checked**, and say why in `note`. It shows in blue and is never counted. Leave `verdict` out only while the test is still running.
 - A version that crashes or times out often can look better than it is if you pass `null`. Pass `"wrong"` if no answer is a failure for you.
 - **It names a winner only if the difference is unlikely to be chance** (exact McNemar test, below 5%). That takes at least 6 cases that changed. "So far" means the unchecked cases could still undo the result.
 - It counts cases, not how bad they are. One wrong refund can matter more than nine better answers, so what got worse is always listed first.

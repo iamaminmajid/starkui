@@ -15,6 +15,10 @@ import {
 } from "@/registry/default/lib/agent-collision"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type CollisionStatus = "waiting" | "sending" | "decided" | "failed"
 
 export type CollisionWarningProps = Omit<React.ComponentProps<"form">, "children" | "onSubmit"> & {
@@ -36,10 +40,10 @@ const small = "text-[0.8125rem]/5"
 
 function Warning({ title, children }: { title?: string; children?: React.ReactNode }) {
   return (
-    <span className={cn(small, "flex gap-1.5 text-attention")}>
+    <span className={cn(small, "flex gap-1.5 text-foreground [&>svg]:text-attention")}>
       <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
       <span className="min-w-0 wrap-anywhere">
-        {title && <span className="font-medium">{title}</span>} {children}
+        {title && <span className="font-medium text-attention">{title}</span>} {children}
       </span>
     </span>
   )
@@ -385,13 +389,13 @@ export function CollisionWarning({
         <footer className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t py-3 pr-3.5 pl-4.5">
           <div className={cn(small, "mr-auto min-w-0 flex-1 basis-48 text-pretty text-muted-foreground")}>
             {status === "failed" ? (
-              <span className="text-attention">Your choice may not have arrived. Try again.</span>
+              <span className={flagged}>Your choice may not have arrived. Try again.</span>
             ) : outdated ? (
-              <span className="text-attention">Something changed while you were deciding. Pick again.</span>
+              <span className={flagged}>Something changed while you were deciding. Pick again.</span>
             ) : loose.length === 0 ? (
               "Both agents wait until you decide."
             ) : (
-              <span className="text-attention">
+              <span className={flagged}>
                 {loose.length === 2 ? "Neither agent could be stopped." : `${loose[0]!.agent} could not be stopped.`}
               </span>
             )}

@@ -346,7 +346,7 @@ export function CorrectionsLog({
           {periodLabel && ` ${periodLabel}`}
         </p>
         {notCovered > 0 ? (
-          <p className="mt-1 flex gap-2 text-[0.8125rem]/5 text-attention">
+          <p className="mt-1 flex gap-2 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention">
             <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
             <span>
               {count(notCovered, "more run was", "more runs were")} not checked by anyone. Mistakes in {notCovered === 1 ? "it" : "them"} are
@@ -466,7 +466,7 @@ export function CorrectionsLog({
                           )
                         )}
                         {summary.unchecked > 0 && (
-                          <p className="mt-3 text-[0.8125rem]/5 text-attention">
+                          <p className="mt-3 text-[0.8125rem]/5 text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">
                             {summary.unchecked} of {count(summary.corrections.length, "correction")} here{" "}
                             {summary.unchecked === 1 ? "was" : "were"} sorted by the agent, and not checked.
                           </p>

@@ -14,6 +14,10 @@ import {
   type ThreadEntry,
 } from "@/registry/default/lib/conversation"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 type Result = void | Promise<unknown>
 
 export type ConversationProps<M extends ConversationMessage = ConversationMessage> = Omit<React.ComponentProps<"section">, "children"> & {
@@ -360,7 +364,7 @@ function EditField({ text, busy, cutsOff, onSend, onCancel }: {
       <div className="flex flex-wrap items-center justify-end gap-2 p-2.5 pl-4">
         <div id={`${id}-hint`} role="status" className="mr-auto min-w-0 flex-1 basis-60 text-[0.8125rem]/5 text-muted-foreground">
           {status === "failed" ? (
-            <span className="text-attention">This may not have been sent. Try again.</span>
+            <span className={flagged}>This may not have been sent. Try again.</span>
           ) : busy ? (
             "You can send this once the answer has finished."
           ) : cutsOff ? (
@@ -601,8 +605,8 @@ const Message = React.memo(function Message({
       )}
 
       {problem && (
-        <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.8125rem]/5", hasAnswer && "mt-3", message.status === "stopped" ? "text-muted-foreground" : "text-attention")}>
-          <span>{problem}</span>
+        <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.8125rem]/5", hasAnswer && "mt-3", message.status === "stopped" && "text-muted-foreground")}>
+          <span className={cn(message.status !== "stopped" && flagged)}>{problem}</span>
           <span className="flex gap-2">
             {isLast && can.continue && hasAnswer && (
               <button type="button" onClick={() => void run(() => latest.current.onContinue?.(message), true)} className={textButton}>
@@ -630,7 +634,7 @@ const Message = React.memo(function Message({
       ) : (
         !isEditing && (isPerson ? actions : <div className="mt-2.5">{actions}</div>)
       )}
-      <div role="alert" className="text-[0.8125rem]/5 text-attention">
+      <div role="alert" className={cn("text-[0.8125rem]/5", flagged)}>
         {failure?.id === message.id && failure.text}
       </div>
     </article>

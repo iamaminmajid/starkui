@@ -53,7 +53,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 function Warning({ children }: { children: React.ReactNode }) {
   return (
-    <p className="flex gap-1.5 text-[0.8125rem]/5 text-attention">
+    <p className="flex gap-1.5 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention">
       <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
       <span className="min-w-0 text-pretty wrap-anywhere">{children}</span>
     </p>

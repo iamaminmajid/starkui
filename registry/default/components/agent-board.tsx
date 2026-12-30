@@ -14,6 +14,10 @@ import {
 } from "@/registry/default/lib/agent-board"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const STRIP_SECONDS = 300
 /** The order waits this long after the pointer last moved, so nothing jumps away under a click. */
 const HOLD_MS = 3000
@@ -244,7 +248,7 @@ function Row({ entry, now, heardUntil, live, extraMinutes, onAnswer, onGiveTime,
               {state.kind === "needs-you" && <p>{agent.asks!.question}</p>}
               {state.kind === "stuck" && (
                 <>
-                  <p className="text-attention">{whyStuck(entry, heardUntil)}</p>
+                  <p className={flagged}>{whyStuck(entry, heardUntil)}</p>
                   {agent.step && (
                     <p>
                       <span className="text-muted-foreground">Last step:</span> {agent.step}
@@ -263,8 +267,8 @@ function Row({ entry, now, heardUntil, live, extraMinutes, onAnswer, onGiveTime,
                 </p>
               )}
               {agent.unchecked && agent.unchecked.length > 0 && (
-                <p className="text-attention">
-                  <span className="font-medium">Not checked:</span> {agent.unchecked.join("; ")}
+                <p className="text-foreground">
+                  <span className="font-medium text-attention">Not checked:</span> {agent.unchecked.join("; ")}
                 </p>
               )}
             </div>
@@ -293,7 +297,7 @@ function Row({ entry, now, heardUntil, live, extraMinutes, onAnswer, onGiveTime,
               <p className="text-muted-foreground">{agent.step ?? "Current step not known"}</p>
             )}
             {agent.unchecked && agent.unchecked.length > 0 && (
-              <p className="text-attention"><span className="font-medium">Not checked:</span> {agent.unchecked.join("; ")}</p>
+              <p className="text-foreground"><span className="font-medium text-attention">Not checked:</span> {agent.unchecked.join("; ")}</p>
             )}
           </div>
         )}
@@ -454,7 +458,7 @@ export function AgentBoard({
           {needYou > 0 && <span className="text-attention">, {needYou === 1 ? "1 needs you" : `${needYou} need you`}</span>}
           {stuck > 0 && <span className="text-attention">, {stuck} stuck</span>}
         </p>
-        <p className={cn("text-[0.8125rem]/5", live ? "text-muted-foreground" : "text-attention")}>
+        <p className={cn("text-[0.8125rem]/5", live ? "text-muted-foreground" : flagged)}>
           {live ? (
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden className="size-1.5 rounded-full bg-success" /> Live

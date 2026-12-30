@@ -58,10 +58,10 @@ function keepFocus(event: React.SyntheticEvent<HTMLElement>) {
 
 function Unchecked({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-1 flex gap-1.5 text-attention">
+    <p className="mt-1 flex gap-1.5 text-foreground [&>svg]:text-attention">
       <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
       <span className="min-w-0">
-        <span className="font-medium">Not checked:</span> {children}
+        <span className="font-medium text-attention">Not checked:</span> {children}
       </span>
     </p>
   )
@@ -247,8 +247,8 @@ function Step({ step, number, numbers, edits, editable, onEdit }: StepProps) {
 
             {missing.length > 0 && (
               <div className="mt-2 animate-agent-in rounded-lg bg-attention-soft px-3 py-2 motion-reduce:animate-none">
-                <p className="text-attention">
-                  <span className="font-medium">Needs you:</span> this uses {names(missing)}, which you removed.
+                <p className="text-foreground">
+                  <span className="font-medium text-attention">Needs you:</span> this uses {names(missing)}, which you removed.
                 </p>
                 {editable && (
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1.5">

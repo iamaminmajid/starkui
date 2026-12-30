@@ -24,7 +24,7 @@ For seeing how one agent got to its answer. If several agents answer, use `agent
 
 - **How sure it is comes from the agent itself.** It is only shown in words, and the screen says that nobody measured it. If your model gives you a number, turn it into `leaning`, `fairly` or `sure`, and leave `sureness` out if it said nothing.
 - Add a moment each time the agent reads something or answers again, also when its view stays the same. Leave `evidence` empty if it read nothing. **Don’t fill it in afterwards**, or a shift without a reason looks like one with a reason.
-- A shift is orange when nothing new and checked explains it: it read nothing, only read the same thing again, or what it read speaks for something else. A first guess is gray and dashed.
+- A shift is blue when nothing new and checked explains it: it read nothing, only read the same thing again, or what it read speaks for something else. A first guess is gray and dashed.
 - Put what a person wrote in `said`. The screen then shows when the agent only gave in to them.
 - `pointsTo` says which answer a passage speaks for. If the agent fills it in itself, it can be wrong. Without it, any new, checked source counts as a reason.
 - A source with `basedOn` repeats another one, so both count as one.

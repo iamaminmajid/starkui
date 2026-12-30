@@ -18,6 +18,10 @@ import {
 } from "@/registry/default/lib/live-lanes"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const focus = "focus-visible:outline-2 focus-visible:outline-ring"
 const button = cn(
   "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[0.8125rem] font-medium shadow-xs transition-[transform,background-color,opacity] active:scale-97 aria-disabled:opacity-50 motion-reduce:transition-none focus-visible:outline-offset-2",
@@ -316,7 +320,7 @@ function Answer({ view, wait, onAnswer }: AnswerProps) {
           <span className="sr-only">, {view.lane.name}</span>
         </button>
       </div>
-      <p role="status" className={cn("text-xs/5", state !== "idle" && "mt-1", state === "failed" ? "text-attention" : "text-muted-foreground")}>
+      <p role="status" className={cn("text-xs/5", state !== "idle" && "mt-1", state === "failed" ? flagged : "text-muted-foreground")}>
         {state === "sending" && "Sending your answer"}
         {state === "sent" && `Sent. ${view.lane.name} has not picked it up yet.`}
         {state === "failed" && "Your answer may not have arrived. Please try again."}
@@ -349,7 +353,7 @@ function Present({ view, now, heardUntil, live, onAnswer }: { view: LaneView; no
           <span className="sr-only">. Nobody knows if it still works.</span>
         </p>
       )}
-      {state.kind === "needs-you" && <p className="font-medium text-attention">{state.wait.reason}</p>}
+      {state.kind === "needs-you" && <p className={cn("font-medium", flagged)}>{state.wait.reason}</p>}
       {state.kind === "waiting" && (
         <p className="font-medium">
           Waits for {typeof state.wait.on === "object" && "thing" in state.wait.on ? state.wait.on.thing : (state.on?.name ?? "an unknown agent")}
@@ -370,7 +374,7 @@ function Present({ view, now, heardUntil, live, onAnswer }: { view: LaneView; no
           </>
         )}
       </p>
-      {wrong && <p className="text-xs/5 text-attention">{wrong}</p>}
+      {wrong && <p className={cn("text-xs/5", flagged)}>{wrong}</p>}
       {state.kind === "needs-you" && onAnswer && <Answer key={state.wait.id} view={view} wait={state.wait} onAnswer={onAnswer} />}
       {view.latest && (
         <p className="sr-only">
@@ -639,7 +643,7 @@ export function LiveLanes({
             {lanes.length === 0 && "No agent is running."}
           </p>
           {!live && (
-            <p className="text-[0.8125rem]/5 text-attention tabular-nums">No news for {formatSeconds((now - heardUntil) / 1000)}. The agents may be further than this shows.</p>
+            <p className={cn("text-[0.8125rem]/5 tabular-nums", flagged)}>No news for {formatSeconds((now - heardUntil) / 1000)}. The agents may be further than this shows.</p>
           )}
           {paused && <p className="text-[0.8125rem]/5 text-muted-foreground tabular-nums">The picture is paused, {formatSeconds((now - paused.at) / 1000)} behind. The agents go on.</p>}
         </div>

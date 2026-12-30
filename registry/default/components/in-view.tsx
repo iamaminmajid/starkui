@@ -22,6 +22,10 @@ import {
 } from "@/registry/default/lib/in-view"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 const control = cn(
   "inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-[transform,background-color,color] hover:bg-muted hover:text-foreground active:scale-97 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none [&_svg]:size-4 [&_svg]:stroke-[1.75]",
@@ -628,7 +632,7 @@ export function InView({ title, items, steps, limit, openAt, kept = [], onKeptCh
                   </ul>
                 </>
               ) : (
-                <p className="px-2.5 pt-1.5 text-[0.8125rem]/5 text-pretty text-attention">Nobody recorded what was in view here. Something may have come in or dropped out.</p>
+                <p className={cn("px-2.5 pt-1.5 text-[0.8125rem]/5 text-pretty", flagged)}>Nobody recorded what was in view here. Something may have come in or dropped out.</p>
               )}
             </div>
             {step.recorded && outsideRows > 0 && (
@@ -656,11 +660,11 @@ export function InView({ title, items, steps, limit, openAt, kept = [], onKeptCh
       {kept.length > 0 && (
         <div data-slot="in-view-kept" className="border-t px-4.5 py-3 text-[0.8125rem]/5">
           {ignored.length > 0 && (
-            <p className="text-attention">
+            <p className={flagged}>
               {named(ignored)} {ignored.length === 1 ? "was" : "were"} not kept as you asked.
             </p>
           )}
-          {unclear.length > 0 && <p className="text-attention">Nobody recorded if {named(unclear)} stayed in view.</p>}
+          {unclear.length > 0 && <p className={flagged}>Nobody recorded if {named(unclear)} stayed in view.</p>}
           {followed.length > 0 && (
             <p className="text-muted-foreground">
               {named(followed)} stayed in view, as you asked.
@@ -670,11 +674,11 @@ export function InView({ title, items, steps, limit, openAt, kept = [], onKeptCh
             <p>
               <span className="font-medium">For the next step</span> <span className="text-muted-foreground">you asked to keep {named(asked)} in view.</span>{" "}
               {fit.fits === undefined ? (
-                <span className="text-attention">Nobody knows if there is room.</span>
+                <span className={flagged}>Nobody knows if there is room.</span>
               ) : fit.fits ? (
                 <span className="text-muted-foreground">There is room for it.</span>
               ) : (
-                <span className="text-attention">Something else has to go: it needs {formatSize(fit.adds - Math.max(0, fit.free))} more than there is.</span>
+                <span className={flagged}>Something else has to go: it needs {formatSize(fit.adds - Math.max(0, fit.free))} more than there is.</span>
               )}
             </p>
           )}
@@ -717,7 +721,7 @@ function Detail({ run, index, id, missing, kept, onKeep, onGo, formatSize }: Det
   return (
     <div data-slot="in-view-detail" className="min-w-0 border-t px-4.5 py-4 text-[0.8125rem]/5 @2xl:border-t-0 @2xl:border-l">
       {missing.map((sentence) => (
-        <p key={sentence} className="mb-3 font-medium text-pretty text-attention">
+        <p key={sentence} className={cn("mb-3 font-medium text-pretty", flagged)}>
           {sentence}
         </p>
       ))}
@@ -831,7 +835,7 @@ function Quote({ label, text, none, quiet }: { label?: string; text?: string; no
       {text ? (
         <p className={cn("max-h-40 overflow-auto rounded-lg bg-foreground/5 px-2.5 py-1.5 break-words whitespace-pre-wrap", quiet && "text-muted-foreground")}>{text}</p>
       ) : (
-        <p className="text-attention">{none}</p>
+        <p className={flagged}>{none}</p>
       )}
     </div>
   )

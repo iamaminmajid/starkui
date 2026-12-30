@@ -179,7 +179,7 @@ function UploadTrack({ file, className }: { file: Attachment; className?: string
   )
 }
 
-/** The file from its first to its last page, drawn to scale. Orange parts were not read. */
+/** The file from its first to its last page, drawn to scale. Blue parts were not read. */
 function ReadingTrack({ file, className }: { file: Attachment; className?: string }) {
   const status = attachmentStatus(file)
   const { read, gaps, total } = readCoverage(file.reading ?? { state: "waiting" })

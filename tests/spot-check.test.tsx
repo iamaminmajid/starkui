@@ -118,7 +118,7 @@ test("goes through the sample and moves on after Right", () => {
   // Not a button, so a held Enter key can't check the next one.
   expect(document.activeElement).toBe(title())
   screen.getByText("Nothing. The agent left no evidence for this one.")
-  screen.getByText(/The orange part comes from 2 not checked yet/)
+  screen.getByText(/The colored part comes from 2 not checked yet/)
 })
 
 test("stays for a note after Wrong, and Enter moves on", () => {

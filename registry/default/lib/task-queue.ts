@@ -1,5 +1,5 @@
 export type QueueBlocker =
-  /** A person has to do something first. The only kind that shows in orange. */
+  /** A person has to do something first. The only kind that shows in blue. */
   | { type: "person"; label: string; /** Text of the button, such as "Answer". */ action?: string }
   /** Something outside, such as a reply from a carrier. */
   | { type: "outside"; label: string }

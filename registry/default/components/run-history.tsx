@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 
 const outcomes: Record<RunOutcome, { label: string; icon: React.ReactNode; className: string }> = {
   done: { label: "Done", icon: <Check />, className: "text-success" },
-  // Failing is not orange. Orange only marks what a person still has to check.
+  // Failing is not blue. Blue only marks what a person still has to check.
   failed: { label: "Failed", icon: <X />, className: "text-foreground" },
   rejected: { label: "Rejected", icon: <Ban />, className: "text-muted-foreground" },
   stopped: { label: "Stopped", icon: <CircleStop />, className: "text-muted-foreground" },
@@ -202,7 +202,7 @@ function Row({ run, open, onOpenChange, onCheckedChange, onOpenRun, formatCost, 
           <div className="space-y-3 pt-1 pr-4 pb-4 pl-10 text-[0.8125rem]/5">
             {run.result && <p className="max-w-prose text-pretty">{run.result}</p>}
             {run.outcome === "unconfirmed" && (
-              <p className="max-w-prose text-pretty text-attention">
+              <p className="max-w-prose text-pretty text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">
                 Nobody knows if this worked. Look it up before anyone runs it again.
               </p>
             )}

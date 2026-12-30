@@ -11,7 +11,7 @@ export const link =
 
 const tokens = /(\/\*[\s\S]*?\*\/|(?<![:\w])\/\/[^\n]*)|("(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|(<\/?[A-Z][\w.]*|\b(?:import|export|from|const|return|function|type|default|async|await|new|if|for|throw|null|true|false)\b)/g
 
-/** Comments step back and names of components stand out. No colors, because orange has a meaning here. */
+/** Comments step back and names of components stand out. No colors, because blue has a meaning here. */
 function paint(code: string) {
   const parts: ReactNode[] = []
   let end = 0

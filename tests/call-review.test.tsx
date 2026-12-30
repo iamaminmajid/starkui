@@ -175,7 +175,7 @@ const frame = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 test("without audio it says so, and draws no made-up waveform", () => {
   render(<Review />)
-  expect(screen.getByText(/There is no sound here/).className).toContain("text-attention")
+  expect(screen.getByText(/There is no sound here/).className).toContain("bg-attention")
   expect(document.querySelector("[data-slot=call-review-wave]")).toBeNull()
   // Drawn twice: once pale, once uncovered while it plays. The line inside the gap is not drawn.
   expect(document.querySelectorAll("[data-slot=call-review-turn]").length).toBe(10)

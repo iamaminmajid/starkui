@@ -17,6 +17,10 @@ import {
 } from "@/registry/default/lib/evidence-map"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type EvidenceMapProps = Omit<React.ComponentProps<"section">, "title" | "children"> & {
   title?: string
   /** The answer, as Markdown. Parts that no claim covers show as gaps. */
@@ -165,7 +169,7 @@ function Passage({ passage: { source, quote, problem }, against }: { passage: Ev
         {against && !problem && <span className="text-attention"> says something else</span>}
       </figcaption>
       {quote && <blockquote>“{quote}”</blockquote>}
-      {problem && <p className="text-attention">{problemText[problem]}</p>}
+      {problem && <p className={flagged}>{problemText[problem]}</p>}
     </figure>
   )
 }
@@ -307,7 +311,7 @@ export function EvidenceMap({
             {isWaiting(pickedClaim) ? (
               <p className="text-muted-foreground">Still looking for sources.</p>
             ) : footing === "none" ? (
-              <p className="text-attention">{whyUnchecked(claim)}</p>
+              <p className={flagged}>{whyUnchecked(claim)}</p>
             ) : footing === "single" ? (
               <p className="text-muted-foreground">
                 {good.length > 1
@@ -350,9 +354,9 @@ export function EvidenceMap({
               </p>
             )}
             {own.some((source) => source.checked === false) && (
-              <p className="text-attention">{list(own.filter((source) => source.checked === false).map((source) => source.title))} could not be checked.</p>
+              <p className={flagged}>{list(own.filter((source) => source.checked === false).map((source) => source.title))} could not be checked.</p>
             )}
-            {against > 0 && <p className="text-attention">It says something else than {plural(against, "claim")}.</p>}
+            {against > 0 && <p className={flagged}>It says something else than {plural(against, "claim")}.</p>}
             {(backs.length > 0 || (checked && against === 0)) && (
               <p className="text-muted-foreground">
                 {backs.length === 0
@@ -623,12 +627,12 @@ export function EvidenceMap({
       <footer className="space-y-1 border-t px-4.5 py-3 text-xs/4.5 text-muted-foreground @max-2xl:px-3.5">
         <p>One line for each independent source. Sources count as independent unless they name the same origin.</p>
         {notLookedUp.length > 0 && (
-          <p className="text-attention">
-            <strong className="font-semibold">Not checked:</strong> the quotes from {list(notLookedUp.map((source) => source.title))}, because the full text is missing.
+          <p className="text-foreground">
+            <strong className="font-semibold text-attention">Not checked:</strong> the quotes from {list(notLookedUp.map((source) => source.title))}, because the full text is missing.
           </p>
         )}
         {!checking && missing.length > 0 && (
-          <p className="text-attention">Not on the map, because the words are not in the answer: {missing.map((claim) => `“${claimWords(claim.text)}”`).join(", ")}</p>
+          <p className={flagged}>Not on the map, because the words are not in the answer: {missing.map((claim) => `“${claimWords(claim.text)}”`).join(", ")}</p>
         )}
       </footer>
 

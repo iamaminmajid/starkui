@@ -668,7 +668,7 @@ export function PhotoCheck({
                   </p>
                   {now.detail && <p className="text-muted-foreground">{now.detail}</p>}
                   {status === "unchecked" && doubt && (
-                    <p className="mt-1 flex gap-1.5 text-attention">
+                    <p className="mt-1 flex gap-1.5 text-foreground [&>svg]:text-attention">
                       <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
                       {doubt}
                     </p>

@@ -47,7 +47,7 @@ function ModePicker({ label, value, disabled, onChange }: ModePickerProps) {
           key={mode.value}
           className={cn(
             "relative grid cursor-pointer place-items-center rounded-md text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring has-disabled:cursor-default",
-            mode.value === value && (value === "ask" ? "text-attention hover:text-attention" : "text-foreground")
+            mode.value === value && "text-foreground"
           )}
         >
           <input

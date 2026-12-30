@@ -26,6 +26,10 @@ import {
 } from "@/registry/default/lib/call-review"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 const control = cn(
   "inline-flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg px-2 text-[0.8125rem] font-medium text-muted-foreground transition-[transform,background-color,color] hover:bg-muted hover:text-foreground active:scale-97 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none [&_svg]:size-4 [&_svg]:stroke-[1.75]",
@@ -511,7 +515,7 @@ export function CallReview({
           {missing > 0 && <span className="text-attention">, {formatLength(missing)} without audio</span>}
         </p>
         {!audible && (
-          <p data-slot="call-review-silent" className="mt-1 w-full text-[0.8125rem]/5 text-pretty text-attention">
+          <p data-slot="call-review-silent" className={cn("mt-1 w-full text-[0.8125rem]/5 text-pretty", flagged)}>
             {src === undefined ? "There is no sound here." : "The audio could not be loaded."} A clock moves through the transcript, so you can’t check the words by ear.
           </p>
         )}
@@ -717,7 +721,7 @@ export function CallReview({
             </div>
           )}
           {current?.doubts.map((doubt) => (
-            <p key={doubt} className={cn("mt-2 text-[0.8125rem]/5", isDone(current) ? "text-muted-foreground" : "text-attention")}>
+            <p key={doubt} className={cn("mt-2 text-[0.8125rem]/5", isDone(current) ? "text-muted-foreground" : flagged)}>
               {doubt}
             </p>
           ))}
@@ -770,9 +774,9 @@ export function CallReview({
               )
             )}
           </ol>
-          {call.lines.length === 0 && <p className="px-1.5 py-2 text-attention">There is no transcript of this call.</p>}
+          {call.lines.length === 0 && <p className={cn("px-1.5 py-2", flagged)}>There is no transcript of this call.</p>}
           {call.lines.length > 0 && !call.rated && (
-            <p className="px-2.5 pt-2 pb-1 text-[0.8125rem]/5 text-pretty text-attention">The transcript doesn’t say which words were unclear, so some may be wrong without a mark.</p>
+            <p className={cn("px-2.5 pt-2 pb-1 text-[0.8125rem]/5 text-pretty", flagged)}>The transcript doesn’t say which words were unclear, so some may be wrong without a mark.</p>
           )}
         </div>
         {!following && (

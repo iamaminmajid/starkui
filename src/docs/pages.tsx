@@ -41,7 +41,7 @@ export function Introduction() {
       <Section id="ideas" title="The ideas behind it">
         <Text>
           {`- **Movement means work.** Things move because an agent does something or something new arrived. Nothing moves as decoration.
-- **Orange has one meaning.** It marks what needs a person or what nobody checked. Everything else is gray, so you see it at once.
+- **Blue has one meaning.** It marks what needs a person or what nobody checked. Everything else is gray, so you see it at once.
 - **What is missing gets shown.** Leave out something you don’t know, and the component says that it isn’t known. It never guesses that all is fine.
 - **An approval is specific.** Buttons name the action, and there is time to stop it. If what the person saw changes, the answer no longer counts.
 - **The rules are not only on the screen.** Most components come with a file without React, so your server can check the same things.`}
@@ -285,15 +285,15 @@ export function Theming() {
           title="Your global CSS"
           language="css"
           code={`:root {
-  --attention: #a3480f;
+  --attention: #b4234a;
   --attention-foreground: #ffffff;
-  --attention-soft: #fdf1e7;
+  --attention-soft: #fdeef2;
 }
 
 .dark {
-  --attention: #f2a065;
-  --attention-foreground: #1a0d07;
-  --attention-soft: #2c1c10;
+  --attention: #ff8aa5;
+  --attention-foreground: #1f070d;
+  --attention-soft: #35141d;
 }`}
         />
         <Text>

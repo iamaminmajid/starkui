@@ -13,6 +13,10 @@ import {
 } from "@/registry/default/lib/task-queue"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const button =
   "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium transition-[transform,background-color,opacity] active:scale-97 aria-disabled:pointer-events-none aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
 
@@ -71,8 +75,8 @@ function Row({ id, icon, title, children, end, controls, lifted, register, class
 function Unchecked({ task }: { task: QueueTask }) {
   if (!task.unchecked) return null
   return (
-    <div className="text-attention">
-      <span className="font-medium">Not checked:</span> {task.unchecked}
+    <div className="text-foreground">
+      <span className="font-medium text-attention">Not checked:</span> {task.unchecked}
     </div>
   )
 }
@@ -80,14 +84,14 @@ function Unchecked({ task }: { task: QueueTask }) {
 function Why({ reason }: { reason: BlockReason }) {
   if (reason.type === "person")
     return (
-      <div className="text-attention">
-        <span className="font-medium">Needs you:</span> {reason.label}
+      <div className="text-foreground">
+        <span className="font-medium text-attention">Needs you:</span> {reason.label}
       </div>
     )
   if (reason.type === "outside") return <div>Waiting for {reason.label}</div>
   if (reason.type === "task") return <div>Waiting for “{reason.task.title}”, which is blocked too</div>
   return (
-    <div className="text-attention">
+    <div className={flagged}>
       {reason.type === "missing"
         ? "It needs a task that is not in this list. Nobody knows if that one is finished."
         : "It is in a circle of tasks that need each other, so it can never start."}
@@ -577,7 +581,7 @@ export function TaskQueue({ tasks, onReorder, onResolve, limit, className, ...pr
           "next",
           "Next",
           next.length,
-          <span className={cn("ml-auto", save === "failed" ? "text-attention" : "text-muted-foreground")}>
+          <span className={cn("ml-auto", save === "failed" ? flagged : "text-muted-foreground")}>
             {save === "saving" && "Saving the order"}
             {save === "failed" && "The new order was not confirmed. This is the last one we know."}
           </span>

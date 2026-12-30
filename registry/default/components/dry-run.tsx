@@ -42,7 +42,7 @@ const stepIcons: Record<DryRunStepStatus, { icon: React.ReactNode; label: string
   waiting: { icon: <CircleDashed />, label: "Waiting", className: "text-muted-foreground/60" },
   running: { icon: <LoaderCircle className="animate-spin" />, label: "Running", className: "text-muted-foreground" },
   worked: { icon: <Check />, label: "Worked", className: "text-success" },
-  // Failing is not orange. Orange only marks what a person still has to check.
+  // Failing is not blue. Blue only marks what a person still has to check.
   failed: { icon: <X />, label: "Failed", className: "text-foreground" },
   "not-tried": { icon: <Minus />, label: "Not tried", className: "text-muted-foreground" },
 }
@@ -120,7 +120,7 @@ function Gap({ gap, check, quiet, onCheckedChange }: GapProps) {
 
   return (
     <li data-open={attention || undefined}>
-      <div className={cn("flex gap-1.5 text-pretty", attention ? "text-attention" : "text-muted-foreground")}>
+      <div className={cn("flex gap-1.5 text-pretty", attention ? "text-foreground [&>svg]:text-attention" : "text-muted-foreground")}>
         {check ? (
           <Check aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
         ) : (
@@ -378,7 +378,7 @@ export function DryRun({
               {status === "outdated" && <div className="text-muted-foreground">What you see below may no longer be true. Run it again.</div>}
               {run && status === "stopped" && <Stopped run={run} />}
               {open > 0 && (
-                <div className="text-attention">
+                <div className="text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">
                   {open === 1 ? "1 thing" : `${open} things`} could still go differently for real.
                 </div>
               )}

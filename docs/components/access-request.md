@@ -34,7 +34,7 @@ if (!isAllowed(grant, "payments")) throw new Error("No access") // before every 
 - **The screen closes nothing.** Your server has to close the access when the time is up, then set `grant.ended`. Until then the screen says that nobody confirmed it.
 - Load `request` from your own storage in `createGrant()`, never from the browser. Use a new `id` for every request.
 - A person can switch parts off or pick a shorter time, but never allow more than was asked. Parts with `optional` start switched off.
-- **Pass `uses`**, or the screen says that nobody can tell what the agent did. Anything outside what was allowed is marked in orange.
+- **Pass `uses`**, or the screen says that nobody can tell what the agent did. Anything outside what was allowed is marked in blue.
 - If `onAllow` fails, the access may be open anyway. So `onDeny` should also close anything that is open for this request.
 - Set `endsWithTask` only if your server really closes the access when the agent is finished.
 - Taking access back does not undo what the agent already read or changed.

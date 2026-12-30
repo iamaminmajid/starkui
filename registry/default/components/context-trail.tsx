@@ -215,7 +215,7 @@ export function ContextTrail({
             <span className="block text-muted-foreground">
               {fact.source ? [fact.source.title, fact.source.meta].filter(Boolean).join(", ") : <span className="text-attention">No source</span>}
             </span>
-            {fact.unchecked && <span className="block text-attention">Not checked: {fact.unchecked}</span>}
+            {fact.unchecked && <span className="block text-foreground"><span className="font-medium text-attention">Not checked:</span> {fact.unchecked}</span>}
           </>
         )
       case "kept":
@@ -460,7 +460,7 @@ export function ContextTrail({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t bg-muted/50 px-4 py-3" data-slot="context-trail-rerun">
           <div role="status" className="min-w-0 flex-1 basis-60 text-[0.8125rem]/5 text-muted-foreground">
             {failed ? (
-              <span className="font-medium text-attention">No confirmation. The agents may have started, so check before you try again.</span>
+              <span className="font-medium text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">No confirmation. The agents may have started, so check before you try again.</span>
             ) : rerun ? (
               <>
                 <span className="font-medium text-foreground">

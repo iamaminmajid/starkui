@@ -128,10 +128,10 @@ function Outcome({ action, state, now, timeZone }: { action: LoggedAction; state
     )
   }
   if (state === "unconfirmed") {
-    return <p className="text-attention">Not confirmed. It may or may not have been undone. Look it up before you try again.</p>
+    return <p className="text-foreground"><span className="font-medium text-attention">Not confirmed.</span> It may or may not have been undone. Look it up before you try again.</p>
   }
   if (state === "unknown") {
-    return <p className="text-attention">Not known if it can be undone. {reason} {instead}</p>
+    return <p className="text-foreground"><span className="font-medium text-attention">Not known</span> if it can be undone. {reason} {instead}</p>
   }
   if (state === "ended") {
     return (
@@ -194,7 +194,7 @@ function Panel({ action, attempt, possible, onConfirm, onClose, ref }: PanelProp
           <Fact label="Goes back">{restores ?? <span className="text-attention">Not recorded. Check afterwards.</span>}</Fact>
           <Fact label="Stays">
             {!stays ? (
-              <span className="text-attention">Not known. The agent did not record what else this changed.</span>
+              <span className="text-foreground"><span className="font-medium text-attention">Not known.</span> The agent did not record what else this changed.</span>
             ) : stays.length === 0 ? (
               "Nothing else was changed."
             ) : (
@@ -426,8 +426,8 @@ export function UndoLog({ actions, onUndo, serverTime, timeZone, className, ...p
                             </div>
                             {!expanded && !running && <Outcome action={action} state={state} now={now} timeZone={timeZone} />}
                             {action.doubt && state !== "undone" && (
-                              <p className="mt-1 text-attention">
-                                <span className="font-medium">Not checked:</span> {action.doubt}
+                              <p className="mt-1 text-foreground">
+                                <span className="font-medium text-attention">Not checked:</span> {action.doubt}
                               </p>
                             )}
                           </div>

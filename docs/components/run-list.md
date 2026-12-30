@@ -12,6 +12,6 @@
 ```
 
 - It only shows runs. Your app groups them, sorts them and leaves out empty groups.
-- **Use `status="attention"` only when a person has to do something.** It is the only status in orange.
+- **Use `status="attention"` only when a person has to do something.** It is the only status in blue.
 - Set `active` on the run that is open now.
 - For runs that hang or wait for each other, use `agent-board`. For runs that have ended, use `run-history`.

@@ -920,7 +920,7 @@ function Run({ run, instant, outcome, onOutcome, draftText, onDraftTextChange, r
                       <button
                         type="button"
                         onClick={() => document.querySelector("[data-doubt]")?.scrollIntoView({ block: "center", behavior: "smooth" })}
-                        className="font-medium underline decoration-attention/50 underline-offset-3 hover:decoration-current"
+                        className="font-medium underline decoration-muted-foreground/50 underline-offset-3 hover:decoration-current"
                       >
                         Show
                       </button>

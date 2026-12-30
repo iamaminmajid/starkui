@@ -496,7 +496,7 @@ export function ModelPicker({
                       title={model.goodFor}
                       name={[model.name, model.maker].filter(Boolean).join(", ")}
                       notes={[...fit.problems, ...fit.unknowns].map((text) => (
-                        <span key={text} className={cn("block text-[0.8125rem]/5", fit.unknowns.includes(text) ? "text-attention" : "text-foreground")}>
+                        <span key={text} className={cn("block text-[0.8125rem]/5", fit.unknowns.includes(text) ? "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden" : "text-foreground")}>
                           {text}
                           {fit.state === "plan" && usable && fit.problems.includes(text) && <>. <span className="underline decoration-foreground/30 underline-offset-3">See plans</span></>}
                           <span className="sr-only">. </span>

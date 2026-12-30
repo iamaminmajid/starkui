@@ -487,9 +487,9 @@ export function AgentVote({
                     {checked ? (source.icon ?? <FileText />) : <TriangleAlert />}
                   </span>
                   <div className="min-w-0">
-                    <div className={cn("flex flex-wrap gap-x-2", !checked && "text-attention")}>
+                    <div className="flex flex-wrap gap-x-2">
                       <span className="font-medium">
-                        {!checked && "Not checked: "}
+                        {!checked && <span className="text-attention">Not checked: </span>}
                         {source.title}
                       </span>
                       {source.meta && <span className="text-muted-foreground">{source.meta}</span>}
@@ -646,18 +646,18 @@ export function AgentVote({
       </div>
 
       {!open && silent.length + unproven.length > 0 && (
-        <div data-slot="agent-vote-unverified" className="flex gap-2 border-t px-4.5 py-3 text-[0.8125rem]/5 text-attention">
+        <div data-slot="agent-vote-unverified" className="flex gap-2 border-t px-4.5 py-3 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention">
           <TriangleAlert aria-hidden className="mt-[3px] size-3.5 shrink-0 stroke-[1.75]" />
           <ul className="min-w-0 space-y-1">
             {unproven.length > 0 && (
               <li>
-                <span className="font-medium">Not checked:</span> the {unproven.length === 1 ? "answer" : "answers"} from{" "}
+                <span className="font-medium text-attention">Not checked:</span> the {unproven.length === 1 ? "answer" : "answers"} from{" "}
                 {listNames.format(unproven.map(nameOf))}. Nobody knows if {unproven.length === 1 ? "it is" : "they are"} right.
               </li>
             )}
             {silent.map((position) => (
               <li key={position.agentId}>
-                <span className="font-medium">No answer:</span> {nameOf(position.agentId)}. {position.reason}
+                <span className="font-medium text-attention">No answer:</span> {nameOf(position.agentId)}. {position.reason}
               </li>
             ))}
           </ul>

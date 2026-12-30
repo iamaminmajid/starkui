@@ -324,7 +324,7 @@ export function RunControls({ state, steps, onPause, onResume, onStop, onRetry, 
             )}
           </div>
         )}
-        <div role="alert" className="basis-full text-[0.8125rem]/5 text-attention empty:hidden">
+        <div role="alert" className="basis-full text-[0.8125rem]/5 text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden empty:hidden">
           {request?.failed && notConfirmed[request.type]}
         </div>
       </div>

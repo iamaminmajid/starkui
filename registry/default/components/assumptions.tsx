@@ -22,6 +22,10 @@ import {
 } from "@/registry/default/lib/assumptions"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 type Progress = "idle" | "updating" | "failed"
 
 type AssumptionsContextValue = {
@@ -231,7 +235,7 @@ export function AssumedAnswer({ components, className, ...props }: StreamingAnsw
   return (
     <div ref={root} data-slot="assumed-answer" data-out-of-date={old || undefined} style={{ minHeight: height }} className={className}>
       {old && first && !updating && (
-        <div className="mb-2 animate-agent-in text-[0.8125rem]/5 text-attention motion-reduce:animate-none">
+        <div className={cn("mb-2 animate-agent-in text-[0.8125rem]/5 motion-reduce:animate-none", flagged)}>
           Out of date. {first.label}: this still uses {format(first.value, first)}
           {waiting.length > 1 && `, and ${waiting.length - 1} more`}.
         </div>
@@ -316,13 +320,13 @@ function LastUpdate() {
       <div className="space-y-0.5 text-pretty text-muted-foreground">
         {results && results.length > 0 && update.results.length === 0 && <p>The main results stayed the same.</p>}
         {removed.length > 0 && <p>No longer needed: {names(removed)}</p>}
-        {added.length > 0 && <p className="text-attention">New, not checked: {names(added)}</p>}
+        {added.length > 0 && <p className="text-foreground"><span className="font-medium text-attention">New, not checked:</span> {names(added)}</p>}
         {moved.map(({ assumption, before, after }) => (
-          <p key={assumption.id} className="text-attention">
+          <p key={assumption.id} className={flagged}>
             The agent also changed {assumption.label} from {format(before, assumption)} to {format(after, assumption)}. You didn’t ask for that.
           </p>
         ))}
-        {lost.length > 0 && <p className="text-attention">The new answer doesn’t say if it used your value for {names(lost)}.</p>}
+        {lost.length > 0 && <p className={flagged}>The new answer doesn’t say if it used your value for {names(lost)}.</p>}
       </div>
     </section>
   )
@@ -442,7 +446,7 @@ function Row({ assumption, isNew }: { assumption: Assumption; isNew: boolean }) 
           {updating ? (
             <span className={shine}>Updating the answer</span>
           ) : status === "waiting" ? (
-            <span className="text-attention">The answer still uses {format(value, assumption)}</span>
+            <span className={flagged}>The answer still uses {format(value, assumption)}</span>
           ) : status === "changed" ? (
             `You changed this from ${format(assumed, assumption)}`
           ) : status === "confirmed" ? (
@@ -551,7 +555,7 @@ export function AssumptionList({ title = "What the agent assumed", className, ..
 
       {progress !== "updating" && (failed || waiting.length > 0) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t px-4 py-3 text-[0.8125rem]/5">
-          <span className="min-w-0 flex-1 basis-48 text-pretty text-attention">
+          <span className={cn("min-w-0 flex-1 basis-48 text-pretty", flagged)}>
             {waiting.length === 0
               ? "The new answer stopped before it was finished. Don’t rely on it."
               : failed

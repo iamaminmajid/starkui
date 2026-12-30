@@ -117,7 +117,7 @@ function useSound(voice: VoiceController, draw: () => void) {
 const barStep = 4
 const barSeconds = 0.1
 
-/** The sound of the last seconds, newest on the right. Solid is a voice, pale is the room, orange was missed. */
+/** The sound of the last seconds, newest on the right. Solid is a voice, pale is the room, blue was missed. */
 export function VoiceLevel({ voice, className, ...props }: { voice: VoiceController } & React.ComponentProps<"div">) {
   const root = React.useRef<HTMLDivElement>(null)
   const size = React.useRef({ width: 0, height: 0 })
@@ -365,7 +365,7 @@ function Doubt({ voice, mark, onPick, field, className }: { voice: VoiceControll
       data-slot="voice-doubt"
       className={cn("flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl bg-muted p-2 pl-3 dark:bg-foreground/5", className)}
     >
-      <span className="mr-1 text-[0.8125rem]/5 text-attention">
+      <span className="mr-1 text-[0.8125rem]/5 text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">
         {mark.kind === "gap" ? "Something you said here wasn’t heard" : mark.kind === "cut" ? "It stopped before this was certain" : mark.choices.length > 1 ? "Which one did you say?" : "Did you say this?"}
       </span>
       <span className="flex max-w-full flex-wrap items-center gap-2 @max-lg:order-1 @max-lg:basis-full">
@@ -412,7 +412,7 @@ function Message({ voice, className }: { voice: VoiceController; className?: str
   if (!about) return null
   const calm = isCalm(about)
   return (
-    <p data-slot="voice-message" data-about={about} className={cn("flex animate-agent-in gap-2 text-[0.8125rem]/5 text-pretty motion-reduce:animate-none", calm ? "text-muted-foreground" : "text-attention", className)}>
+    <p data-slot="voice-message" data-about={about} className={cn("flex animate-agent-in gap-2 text-[0.8125rem]/5 text-pretty motion-reduce:animate-none", calm ? "text-muted-foreground" : "text-foreground [&>svg]:text-attention", className)}>
       {!calm && <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />}
       {voice.problem ? problemText[voice.problem] : noticeText[voice.notice!]}
     </p>

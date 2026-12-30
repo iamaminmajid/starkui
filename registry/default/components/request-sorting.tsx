@@ -22,6 +22,10 @@ import {
 import { corners, roundCorners, toKeyframes, toPath, type Point, type Rail } from "@/registry/default/lib/request-sorting-rails"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 export type RequestSortingProps = Omit<React.ComponentProps<"section">, "title" | "children"> & {
   title?: string
   /** Where requests can go, in the order on screen. */
@@ -504,7 +508,7 @@ export function RequestSorting({
   const placeBefore = (request: SortingRequest, index: number) => request.moves[index - 1]?.to
 
   const failure = failed && (
-    <p role="alert" className="text-[0.8125rem]/5 text-attention">
+    <p role="alert" className={cn("text-[0.8125rem]/5", flagged)}>
       It was not moved. Try again.
     </p>
   )
@@ -537,12 +541,12 @@ export function RequestSorting({
             </ol>
           )}
           {doubts.length > 0 && (
-            <p className="text-attention">
-              <b className="font-semibold">Not checked:</b> {doubts.join("; ")}
+            <p className="text-foreground">
+              <b className="font-semibold text-attention">Not checked:</b> {doubts.join("; ")}
             </p>
           )}
           {missing.length > 0 && (
-            <p className="text-attention">
+            <p className={flagged}>
               {sorter} went by {missing.map((word) => `“${word}”`).join(", ")}, but the request doesn’t say that.
             </p>
           )}
@@ -592,7 +596,7 @@ export function RequestSorting({
         {similar.length > 0 ? (
           <>
             <div>
-              <p className="font-medium text-attention">
+              <p className={cn("font-medium", flagged)}>
                 {fromHeld
                   ? `${count(similar.length, "similar request")} ${similar.length === 1 ? "is" : "are"} held too`
                   : `${count(similar.length, "similar request")} at ${from} may be in the wrong place too`}
@@ -766,7 +770,7 @@ export function RequestSorting({
               </div>
               <div className="mt-3 min-h-0 flex-1 px-1">
                 {stopped ? (
-                  <p className="text-attention">{stopped} New requests wait until you sort them.</p>
+                  <p className={flagged}>{stopped} New requests wait until you sort them.</p>
                 ) : reading ? (
                   <p key={reading.id} className="line-clamp-3 text-[0.9375rem]/6 wrap-anywhere">
                     {/* One gradient runs through all lines, so the text gets darker in the order it is read. */}

@@ -139,7 +139,7 @@ function Row({ recordTitle, change, decision, format, locked, onDecide }: RowPro
   const looksSame = isEmpty(now) === isEmpty(change.after) && look(before) === look(after)
   const rejected = decision?.accepted === false
   // A rejected value is never saved, so what was wrong with it no longer needs attention.
-  const warning = cn("flex gap-1.5", rejected ? "text-muted-foreground" : "text-attention")
+  const warning = cn("flex gap-1.5", rejected ? "text-muted-foreground" : "text-foreground [&>svg]:text-attention")
 
   return (
     <li
@@ -172,7 +172,7 @@ function Row({ recordTitle, change, decision, format, locked, onDecide }: RowPro
             <div className={warning}>
               <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 stroke-[1.75]" />
               <span>
-                <span className="font-medium">Not checked.</span> {change.unchecked}
+                <span className={cn("font-medium", !rejected && "text-attention")}>Not checked.</span> {change.unchecked}
               </span>
             </div>
           )}

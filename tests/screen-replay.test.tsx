@@ -225,7 +225,7 @@ test("a gap shows no old picture, and says what only the log claims", () => {
   seek(12.5)
   expect(screen.queryByText("The form")).toBeNull()
   expect(screen.getByText("The recorder stopped.")).toBeTruthy()
-  expect(screen.getByText(/Clicked “Inside”. The recording can’t confirm it/).className).toContain("text-attention")
+  expect(screen.getByText(/Clicked “Inside”. The recording can’t confirm it/).className).toContain("bg-attention")
   expect(screen.getByText("Address not recorded")).toBeTruthy()
 })
 

@@ -17,10 +17,14 @@ import {
 } from "@/registry/default/lib/tool-call"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 const statuses: Record<ToolCallStatus, { label: string; icon: React.ReactNode; className: string }> = {
   running: { label: "Running", icon: <LoaderCircle className="animate-spin" />, className: "text-muted-foreground" },
   done: { label: "Done", icon: <Check />, className: "text-success" },
-  // Failing is not orange. Orange only marks what a person still has to check.
+  // Failing is not blue. Blue only marks what a person still has to check.
   failed: { label: "Failed", icon: <X />, className: "text-foreground" },
   unanswered: { label: "No answer", icon: <CircleHelp />, className: "text-foreground" },
 }
@@ -226,7 +230,7 @@ export function ToolCall({ call, defaultOpen = false, labels, hiddenKeys, onChec
             {describeEffect(call)}
           </span>
           {attention && !open && (
-            <span className="block text-xs/5 text-pretty text-attention">
+            <span className={cn("block text-xs/5 text-pretty", flagged)}>
               {questions[0]}
               {questions.length > 1 && ` And ${questions.length - 1} more.`}
             </span>
@@ -261,9 +265,9 @@ export function ToolCall({ call, defaultOpen = false, labels, hiddenKeys, onChec
             {questions.length > 0 && (
               <section aria-label="Not checked" className="flex flex-wrap items-start gap-x-4 gap-y-2 border-t py-3">
                 <div className="min-w-0 flex-1 basis-56">
-                  <ul className={cn("space-y-1 text-pretty", attention ? "text-attention" : "text-muted-foreground")}>
+                  <ul className={cn("space-y-1 text-pretty", !attention && "text-muted-foreground")}>
                     {questions.map((question) => (
-                      <li key={question}>{question}</li>
+                      <li key={question} className={cn(attention && flagged)}>{question}</li>
                     ))}
                   </ul>
                   <div role="status" className={saving === "failed" ? "text-attention" : "font-medium"}>

@@ -21,6 +21,10 @@ import {
 import { layoutFleet, type Circle } from "@/registry/default/lib/fleet-overview-layout"
 import { cn } from "@/lib/utils"
 
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+
 type Result = void | Promise<unknown>
 
 export type FleetOverviewProps = Omit<React.ComponentProps<"section">, "title" | "children"> & {
@@ -478,7 +482,7 @@ export function FleetOverview({
       </p>
 
       {silentSince && (
-        <p role="status" className="border-b px-4.5 py-2 text-[0.8125rem]/5 text-attention">
+        <p role="status" className={cn("border-b px-4.5 py-2 text-[0.8125rem]/5", flagged)}>
           Nothing heard from any agent for {formatTime(silentSince, now)}. Maybe the connection is down, not the agents.
         </p>
       )}
@@ -644,7 +648,7 @@ export function FleetOverview({
                         ))}
                       <span className="font-medium">{node.agent.name}</span>
                     </p>
-                    <p className="text-[0.8125rem]/5 text-attention">{explain(node, now)}</p>
+                    <p className={cn("text-[0.8125rem]/5", flagged)}>{explain(node, now)}</p>
                   </div>
                   <button type="button" aria-label={`Open ${node.agent.name}`} onClick={() => show(node, "panel")} className={cn(small, outlined)}>
                     {node.kind === "needs-you" && onAnswer ? "Answer" : "Open"}
@@ -698,7 +702,7 @@ function Tree({
             <span className="min-w-0 flex-1 text-[0.8125rem]/5 wrap-anywhere">
               <span className="font-medium">{node.agent.name}</span>
               <span className="sr-only">, {kindText[node.kind]}.</span>{" "}
-              <span className={cn(node.trouble ? "text-attention" : "text-muted-foreground")}>{explain(node, now)}</span>
+              <span className={cn(node.trouble ? "text-foreground" : "text-muted-foreground")}>{explain(node, now)}</span>
             </span>
           </button>
           {node.helpers.length > 0 && <Tree nodes={node.helpers} now={now} openId={openId} filter={filter} onOpen={onOpen} />}
@@ -766,7 +770,7 @@ function Details({
           </h3>
           <span className={cn("ml-auto shrink-0 text-xs", node.trouble ? "font-medium text-attention" : "text-muted-foreground")}>{node.kind !== "doubtful" && kindText[node.kind]}</span>
         </div>
-        <p className={cn("text-[0.8125rem]/5", node.trouble ? "text-attention" : "text-muted-foreground")}>{explain(node, now)}</p>
+        <p className={cn("text-[0.8125rem]/5", node.trouble ? "text-foreground" : "text-muted-foreground")}>{explain(node, now)}</p>
         {node.trouble && node.kind !== "failed" && agent.now && <p className="text-[0.8125rem]/5 text-muted-foreground">Last said: {agent.now}</p>}
         {node.orphan && <p className="text-[0.8125rem]/5 text-muted-foreground">The agent that started it is not in this list.</p>}
       </div>
@@ -812,7 +816,7 @@ function Details({
                 <button
                   type="button"
                   onClick={() => onOpen(gap.node)}
-                  className="-mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-lg px-2 py-1 text-left text-[0.8125rem]/5 text-attention transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                  className="-mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-lg px-2 py-1 text-left text-[0.8125rem]/5 text-foreground [&>svg]:text-attention transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <TriangleAlert aria-hidden className="mt-0.75 size-3.5 shrink-0 stroke-[1.75]" />
                   {explainGap(gap).replace(/^./, (letter) => letter.toUpperCase())}
@@ -824,9 +828,9 @@ function Details({
       )}
 
       {(agent.unchecked?.length ?? 0) > 0 && !node.settled && (
-        <div className="flex items-start gap-2 text-[0.8125rem]/5 text-attention">
+        <div className="flex items-start gap-2 text-[0.8125rem]/5 text-foreground [&>svg]:text-attention">
           <CircleHelp aria-hidden className="mt-0.75 size-3.5 shrink-0 stroke-[1.75]" />
-          <p><b className="font-semibold">Not checked:</b> {agent.unchecked!.join("; ")}</p>
+          <p><b className="font-semibold text-attention">Not checked:</b> {agent.unchecked!.join("; ")}</p>
         </div>
       )}
 
@@ -872,7 +876,7 @@ function Details({
       )}
 
       {error && (
-        <p role="alert" className="text-[0.8125rem]/5 text-attention">
+        <p role="alert" className={cn("text-[0.8125rem]/5", flagged)}>
           That did not go through. Try again.
         </p>
       )}
