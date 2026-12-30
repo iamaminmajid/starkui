@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { RotateCcw } from "lucide-react"
 
 import { applyRoomAction, readRoom, type Clause, type Move, type Room, type RoomAction } from "@/registry/pro/redline-room/contract"
 import { RedlineRoom, type RoomActivity } from "@/registry/pro/redline-room/redline-room"
@@ -147,22 +146,28 @@ export default function RedlineRoomDemo() {
   const { room, activity, onAction, restart } = useTalks()
   const [turn, setTurn] = useState(0)
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-6 sm:px-8 sm:pt-8">
-      <RedlineRoom key={turn} room={room} you="amin" activity={activity} onAction={onAction} />
-      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-[0.8125rem]/5 text-muted-foreground">
-        <p className="mr-auto max-w-3xl text-pretty">The contract is made up, and a script plays Halden Glass and both agents. The tracked changes, the links and who agreed to what are worked out for real.</p>
-        <button
-          type="button"
-          onClick={() => {
-            restart()
-            setTurn((value) => value + 1)
-          }}
-          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 font-medium transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <RotateCcw aria-hidden className="size-4" />
-          Start again
-        </button>
-      </div>
-    </div>
+    <RedlineRoom
+      key={turn}
+      className="px-3 sm:px-5"
+      room={room}
+      you="amin"
+      activity={activity}
+      onAction={onAction}
+      about={
+        <>
+          <p>The contract is made up, and a script plays Halden Glass and both agents.</p>
+          <button
+            type="button"
+            onClick={() => {
+              restart()
+              setTurn((value) => value + 1)
+            }}
+            className="rounded-sm font-medium text-foreground underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Start again
+          </button>
+        </>
+      }
+    />
   )
 }

@@ -237,17 +237,27 @@ const hitClauses = (container: HTMLElement) => [...container.querySelectorAll<HT
 test("lights up what hangs on the wording on the table, and says who said what", async () => {
   const { container } = render(<Live start={offered} />)
   expect(hitClauses(container)).toEqual(["late1", "limit1", "court2"])
-  expect(screen.getByText("If this is agreed, 2 clauses need another look")).toBeTruthy()
-  expect(screen.getByText("Only Halden’s agent said this. No person has agreed.")).toBeTruthy()
+  expect(within(screen.getByRole("list", { name: "Who stands behind it" })).getByText("no person yet")).toBeTruthy()
+  // The wording is one click away, and only one thing is open at a time.
+  expect(screen.queryByText("Energy costs more.")).toBeNull()
+  await click("Why")
   expect(screen.getByText("Energy costs more.")).toBeTruthy()
-  expect(screen.getAllByText(/noticed this link\. No person has looked at it/)).toHaveLength(1)
+  await click("2 clauses affected")
+  expect(screen.queryByText("Energy costs more.")).toBeNull()
+  expect(within(container.querySelector<HTMLElement>("[data-slot=redline-room-ripple]")!).getAllByRole("button").map((item) => item.textContent)).toEqual([
+    "2Late · Uses “Unit Price”",
+    "3Limit · 40,000 × €1.85?",
+    "4Court",
+  ])
+  await click("1 not checked here")
   await click("Not linked")
   expect(hitClauses(container)).toEqual(["late1"])
+  expect(screen.queryByRole("button", { name: /not checked/ })).toBeNull()
 })
 
 test("accepting an agent’s wording still waits for a person on the other side", async () => {
   render(<Live start={offered} />)
-  await click("Accept their wording")
+  await click("Accept theirs")
   expect(screen.getByText("3 of 4 agreed, 1 with Halden")).toBeTruthy()
 })
 
@@ -255,7 +265,7 @@ test("typing lights up clauses before anything is sent", async () => {
   const sent = vi.fn()
   const { container } = render(<Live start={agreed} onAction={sent} />)
   expect(hitClauses(container)).toEqual([])
-  await click("Reopen with a change")
+  await click("Reopen")
   const field = screen.getByLabelText("Your wording")
   fireEvent.change(field, { target: { value: "The price follows clause 9." } })
   expect(hitClauses(container)).toEqual(["late1", "limit1", "court2"])
@@ -272,7 +282,7 @@ test("typing lights up clauses before anything is sent", async () => {
 test("asks for another look when the wording changed while the person was typing", async () => {
   const sent = vi.fn()
   const { rerender } = render(<RedlineRoom room={offered} you="amin" onAction={sent} />)
-  await click("Change the wording")
+  await click("Change")
   fireEvent.change(screen.getByLabelText("Your wording"), { target: { value: "The price is €1.90." } })
   rerender(<RedlineRoom room={run(offered, doing("price", "ruth", "propose", "The price is €2.00."))} you="amin" onAction={sent} />)
   expect(screen.getByText("Halden changed their wording while you were writing.")).toBeTruthy()
@@ -285,11 +295,40 @@ test("asks for another look when the wording changed while the person was typing
 
 test("keeps what the person wrote when sending fails", async () => {
   render(<RedlineRoom room={agreed} you="amin" onAction={() => Promise.reject(new Error("offline"))} />)
-  await click("Reopen with a change")
+  await click("Reopen")
   fireEvent.change(screen.getByLabelText("Your wording"), { target: { value: dearer } })
   await click("Send to Halden")
   expect(screen.getByRole("alert").textContent).toBe("That may not have arrived. Try again.")
   expect((screen.getByLabelText("Your wording") as HTMLTextAreaElement).value).toBe(dearer)
+})
+
+test("lists everything nobody checked, and goes there", async () => {
+  const draft = move("late", "bot", "draft", "Late jars are free.", { doubt: "If they accept." })
+  const { container } = render(<Live start={run(offered, { type: "move", move: draft })} />)
+  await click("2 not checked")
+  const rows = () => within(container.querySelector<HTMLElement>("[data-slot=redline-room-unchecked]")!)
+  await act(async () => void fireEvent.click(rows().getByRole("button", { name: /If they accept/ })))
+  expect(container.querySelector("[data-slot=redline-room-unchecked]")).toBeNull()
+  expect(within(container.querySelector<HTMLElement>('[data-clause="late"]')!).getByText("If they accept.")).toBeTruthy()
+  // Sending it doesn’t make it checked.
+  await click("Send draft")
+  expect(screen.getByRole("button", { name: /^2 not checked$/ })).toBeTruthy()
+})
+
+test("one clause is open at a time, and Escape closes from the inside out", async () => {
+  const { container } = render(<Live start={offered} />)
+  const open = () => [...container.querySelectorAll<HTMLElement>("[data-slot=redline-room-open]")].map((item) => item.closest<HTMLElement>("[data-clause]")!.dataset.clause)
+  expect(open()).toEqual(["price"])
+  await click("Late")
+  expect(open()).toEqual(["late"])
+  await click("What happened")
+  const escape = () => fireEvent.keyDown(container.querySelector("[data-slot=redline-room]")!, { key: "Escape" })
+  escape()
+  expect(screen.getByRole("button", { name: "What happened" }).getAttribute("aria-expanded")).toBe("false")
+  expect(open()).toEqual(["late"])
+  escape()
+  expect(open()).toEqual([])
+  expect(hitClauses(container)).toEqual([])
 })
 
 test("adds a clause", async () => {
@@ -306,26 +345,29 @@ test("shows both sides, tracked changes, or what counts now", async () => {
   const { container } = render(<Live start={offered} />)
   const clause = () => within(container.querySelector<HTMLElement>('[data-clause="price"]')!)
   expect(container.querySelector("[data-slot=redline-room-fork]")!.textContent).toBe("Halden: €1.95. You: €1.85. ")
-  await click("Tracked changes")
+  await click("Changes")
   expect(clause().getByText("€1.85").tagName).toBe("DEL")
   expect(clause().getByText("€1.95").tagName).toBe("INS")
-  await click("What counts now")
+  await click("Current")
   expect(clause().getByText(price)).toBeTruthy()
 })
 
 test("only shows the contract without onAction", () => {
   render(<RedlineRoom room={offered} you="amin" />)
-  expect(screen.queryByRole("button", { name: /Accept|Change|Add a clause|Not linked/ })).toBeNull()
+  expect(screen.queryByRole("button", { name: /Accept|^Change$|Reopen|Add a clause|Not linked/ })).toBeNull()
 })
 
 test("the demo plays the other side, and the new limit follows from the new price", async () => {
   vi.useFakeTimers()
-  render(<RedlineRoomDemo />)
-  await click("Accept their wording")
+  const { container } = render(<RedlineRoomDemo />)
+  await click("Accept theirs")
   await act(async () => void (await vi.advanceTimersByTimeAsync(12000)))
   expect(screen.getByText("7 of 12 agreed, 1 with Halden Glass")).toBeTruthy()
   await click(/^10 Limit of liability\./)
+  expect(container.querySelector("[data-slot=redline-room-open]")!.textContent).toContain("4€1.85 €1.95 … whole first 12 months of the")
+  await click("Why")
   expect(screen.getByText("One year of jars is now 40,000 × €1.95 = €78,000.")).toBeTruthy()
+  await click(/^\d not checked here$/)
   vi.useRealTimers()
   await waitFor(() => expect(screen.getByText(/Whether the limit was meant to be one year/)).toBeTruthy())
 })

@@ -106,3 +106,23 @@ export function Fork({ theirs, yours, theirName, words = [] }: { theirs: string;
     </span>
   )
 }
+
+/** Only the words that changed, for when there is no room for the whole clause. */
+export function Changes({ before, after }: { before: string; after: string }) {
+  const changes = compareWordings(before, after).filter((piece) => piece.type === "change")
+  return changes.map((piece, index) => (
+    <React.Fragment key={index}>
+      {index > 0 && <span className="text-muted-foreground"> … </span>}
+      {piece.before.trim() && <del className="text-muted-foreground decoration-foreground/60">{piece.before.trim()}</del>}
+      {piece.before.trim() && piece.after.trim() && " "}
+      {piece.after.trim() && <ins className="font-medium no-underline">{piece.after.trim()}</ins>}
+    </React.Fragment>
+  ))
+}
+
+/** The mark for something nobody verified. */
+export const DoubtMark = ({ label }: { label?: string }) => (
+  <span role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} className="grid size-4 shrink-0 place-items-center rounded-full bg-attention text-[0.625rem] font-bold text-attention-foreground">
+    ?
+  </span>
+)

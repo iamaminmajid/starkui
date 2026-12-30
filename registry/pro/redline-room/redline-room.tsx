@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight, Check, Plus, TriangleAlert } from "lucide-react"
+import { Check, ChevronRight, History, Info, MessageSquareQuote, Plus, Spline, TriangleAlert, X } from "lucide-react"
 
 import {
   numberAfter,
@@ -11,7 +11,6 @@ import {
   sawNow,
   whyRefused,
   type ClauseLink,
-  type Hit,
   type Move,
   type Problem,
   type ReadClause,
@@ -20,8 +19,8 @@ import {
   type RoomAction,
   type Saw,
 } from "@/registry/pro/redline-room/contract"
-import { focusRing, Fork, Mark, Marked, Redline } from "@/registry/pro/redline-room/parts"
-import { RoomMap } from "@/registry/pro/redline-room/room-map"
+import { Changes, DoubtMark, focusRing, Fork, Mark, Marked, Redline } from "@/registry/pro/redline-room/parts"
+import { Arcs, Seam } from "@/registry/pro/redline-room/seam"
 import { cn } from "@/lib/utils"
 
 /** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
@@ -36,7 +35,7 @@ export type RoomActivity = {
   doing: string
 }
 
-export type RedlineRoomProps = Omit<React.ComponentProps<"section">, "children" | "title"> & {
+export type RedlineRoomProps = Omit<React.ComponentProps<"section">, "children" | "title" | "about"> & {
   /** Take it from `roomFor` on your server, so the other side's drafts never reach the browser. */
   room: Room
   /** Id of the person who looks at it. */
@@ -48,21 +47,24 @@ export type RedlineRoomProps = Omit<React.ComponentProps<"section">, "children" 
    * Return a promise to show progress. If it rejects, nothing changes and the person can try again.
    */
   onAction?: (action: RoomAction) => void | Promise<unknown>
+  /** Shown behind the small "i", under the names of everyone who takes part. */
+  about?: React.ReactNode
 }
 
+const small = "text-[0.8125rem]/5"
 const button = cn(
-  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] font-medium transition-[transform,background-color,opacity,color] active:scale-97 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none pointer-coarse:h-10",
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] font-medium transition-[transform,background-color,color,opacity] active:scale-97 disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none pointer-coarse:h-10 [&_svg]:size-3.5 [&_svg]:stroke-[1.75]",
   focusRing
 )
 const mainButton = cn(button, "bg-primary text-primary-foreground hover:opacity-90")
-const plainButton = cn(button, "border bg-card hover:bg-muted")
+const plainButton = cn(button, "border bg-background shadow-xs hover:bg-muted")
 const quietButton = cn(button, "text-muted-foreground hover:bg-foreground/6 hover:text-foreground")
-const small = "text-[0.8125rem]/5"
+const chip = cn(button, "rounded-full border bg-card px-3 tabular-nums shadow-xs hover:bg-muted")
+const surface = "rounded-2xl border bg-card shadow-lift"
 const shine =
   "animate-agent-shine bg-[linear-gradient(90deg,var(--muted-foreground)_35%,var(--foreground)_50%,var(--muted-foreground)_65%)] bg-[length:250%_100%] bg-clip-text text-transparent motion-reduce:animate-none"
 
-const wideFrom = 920
-const views = { sides: "Both sides", changes: "Tracked changes", now: "What counts now" }
+const views = { sides: "Both sides", changes: "Changes", now: "Current" }
 type View = keyof typeof views
 
 type Editing = {
@@ -75,7 +77,10 @@ type Editing = {
   insert?: { after: string; number: string; title: string }
 }
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+/** What is open in a clause below its buttons. */
+type Detail = "links" | "doubts" | "notes" | "history"
+type DoubtItem = { id: string; clauseId: string; text: string; link?: ClauseLink }
+
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
 const timeFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
 const showTime = (at?: string) => (at && !Number.isNaN(Date.parse(at)) ? timeFormat.format(new Date(at)) : null)
@@ -85,14 +90,6 @@ function linkReason(link: ClauseLink) {
   if (link.kind === "term") return `Uses “${link.relies}”`
   return link.noticed!.because
 }
-
-const Label = ({ children }: { children: React.ReactNode }) => <h4 className="text-xs font-medium text-muted-foreground">{children}</h4>
-
-const Doubt = ({ children }: { children: React.ReactNode }) => (
-  <p className={cn(small, "text-pretty text-foreground")}>
-    <span className="font-medium text-attention">Not checked:</span> {children}
-  </p>
-)
 
 function Problems({ problems, read }: { problems: Problem[]; read: ReadRoom }) {
   if (problems.length === 0) return null
@@ -113,38 +110,28 @@ function Problems({ problems, read }: { problems: Problem[]; read: ReadRoom }) {
 }
 
 /** A contract between two sides and their agents. Shows whose words are whose, who said yes, and what hangs on a change. */
-export function RedlineRoom({ room, you, activity = [], onAction, className, ...props }: RedlineRoomProps) {
+export function RedlineRoom({ room, you, activity = [], onAction, about, className, onKeyDown, ...props }: RedlineRoomProps) {
   const read = React.useMemo(() => readRoom(room, you), [room, you])
   const { clauses, byId, theirSide, yourSide } = read
   const members = React.useMemo(() => new Map(room.members.map((member) => [member.id, member])), [room.members])
-  const root = React.useRef<HTMLElement>(null)
+  const list = React.useRef<HTMLOListElement>(null)
   const headingId = React.useId()
 
-  const [wide, setWide] = React.useState(false)
   const [view, setView] = React.useState<View>("sides")
   const [picked, setPicked] = React.useState<string | null>(() => clauses.find((item) => item.state === "yours")?.clause.id ?? clauses[0]?.clause.id ?? null)
   const [editing, setEditing] = React.useState<Editing | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [failed, setFailed] = React.useState<{ clauseId: string; text: string } | null>(null)
-  /** A new object each time, so picking the same clause again scrolls back to it. */
+  /** A new object each time, so going to the same clause again scrolls back to it. */
   const [jump, setJump] = React.useState<{ id: string } | null>(null)
-
-  React.useLayoutEffect(() => {
-    const element = root.current
-    if (!element) return
-    const update = () => setWide(element.clientWidth >= wideFrom)
-    update()
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
+  const [detail, setDetail] = React.useState<Detail | null>(null)
+  const [doubtsOpen, setDoubtsOpen] = React.useState(false)
 
   React.useEffect(() => {
     if (!jump) return
     const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    const clause = [...(root.current?.querySelectorAll<HTMLElement>("[data-clause]") ?? [])].find((element) => element.dataset.clause === jump.id)
-    clause?.scrollIntoView?.({ block: "start", behavior: calm ? "auto" : "smooth" })
+    const clause = [...(list.current?.querySelectorAll<HTMLElement>("[data-clause]") ?? [])].find((element) => element.dataset.clause === jump.id)
+    clause?.scrollIntoView?.({ block: "center", behavior: calm ? "auto" : "smooth" })
   }, [jump])
 
   const selected = picked !== null && byId.has(picked) ? picked : null
@@ -160,6 +147,7 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
   const target = editing?.clauseId ?? selected
   const hits = React.useMemo(() => (target && candidate !== null ? rippleOf(read, target, candidate) : []), [read, target, candidate])
   const hitById = new Map(hits.map((hit) => [hit.id, hit]))
+  const nearby = hits.filter((hit) => hit.depth === 1)
   const wave = `${target}:${hits.map((hit) => hit.id).join()}`
   const typed = editing !== null && editing.text.trim() !== (byId.get(editing.clauseId)?.current ?? "")
 
@@ -180,14 +168,22 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
     if (item.state === "agreed") return item.current ? "Agreed" : "Taken out"
     if (item.state === "theirs") return item.why === "changed" ? `${theirSide.name} looks again` : `With ${theirSide.name}`
     if (item.why === "changed") return "Look again"
-    return item.why === "draft" ? "Draft to send" : "Needs you"
+    return item.why === "draft" ? "Draft" : "Needs you"
   }
 
-  const select = (id: string) => {
+  const select = (id: string, open: Detail | null = null) => {
     if (editing && editing.clauseId !== id) return
     setPicked(id)
     setFailed(null)
+    setDetail(open)
+    setDoubtsOpen(false)
     setJump({ id })
+  }
+  const toggle = (id: string) => {
+    if (editing) return
+    setPicked(id === selected ? null : id)
+    setFailed(null)
+    setDetail(null)
   }
   const next = () => {
     const from = clauses.findIndex((item) => item.clause.id === selected)
@@ -218,6 +214,7 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
   const edit = (item: ReadClause, text: string, from?: Move) => {
     setPicked(item.clause.id)
     setFailed(null)
+    setDetail(null)
     setEditing({ clauseId: item.clause.id, text, reason: from?.reason ?? "", saw: sawNow(read, item.clause.id), from: from?.id })
   }
   const addAfter = (item: ReadClause) => {
@@ -231,60 +228,6 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
         {failed.text}
       </p>
     )
-
-  const clauseButton = (id: string, reason: React.ReactNode, tail?: React.ReactNode, key: string = id) => {
-    const item = byId.get(id)
-    return (
-      item && (
-        <li key={key}>
-          <button type="button" onClick={() => select(id)} className={cn(small, "-mx-1.5 flex w-[calc(100%+0.75rem)] gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-foreground/5", focusRing)}>
-            <span className="w-6 shrink-0 font-semibold tabular-nums">{item.clause.number}</span>
-            <span className="min-w-0">
-              <span className="font-medium">{item.clause.title}</span>
-              <span className="block text-pretty text-muted-foreground">{reason}</span>
-            </span>
-          </button>
-          {tail}
-        </li>
-      )
-    )
-  }
-
-  const linkCheck = (links: ClauseLink[], clauseId: string) =>
-    links
-      .filter((link) => link.noticed && !link.noticed.check)
-      .map(({ noticed }) => (
-        <div key={noticed!.id} className="mb-1 ml-8 space-y-1">
-          <Doubt>{nameOf(noticed!.by)} noticed this link. No person has looked at it.</Doubt>
-          {canAct && (
-            <div className="flex gap-1">
-              <button type="button" disabled={busy} className={plainButton} onClick={() => void act({ type: "link", linkId: noticed!.id, by: you, right: true }, clauseId)}>
-                That’s right
-              </button>
-              <button type="button" disabled={busy} className={quietButton} onClick={() => void act({ type: "link", linkId: noticed!.id, by: you, right: false }, clauseId)}>
-                Not linked
-              </button>
-            </div>
-          )}
-        </div>
-      ))
-
-  const consequences = (list: Hit[], clauseId: string) => {
-    const near = list.filter((hit) => hit.depth === 1)
-    const far = list.filter((hit) => hit.depth > 1)
-    if (near.length === 0) return <p className={cn(small, "text-muted-foreground")}>No linked clause hangs on these words.</p>
-    return (
-      <div className="space-y-1.5" data-slot="redline-room-ripple">
-        <p className={cn(small, "font-medium text-attention")}>If this is agreed, {plural(near.length, "clause needs", "clauses need")} another look</p>
-        <ul>{near.map((hit) => clauseButton(hit.id, hit.links.map(linkReason).join(". "), linkCheck(hit.links, clauseId)))}</ul>
-        {far.length > 0 && (
-          <p className={cn(small, "text-pretty text-muted-foreground")}>
-            {far.length === 1 ? "Clause" : "Clauses"} {far.map((hit) => byId.get(hit.id)!.clause.number).join(", ")} may have to follow, because {far.length === 1 ? "it hangs" : "they hang"} on those.
-          </p>
-        )}
-      </div>
-    )
-  }
 
   const editor = (form: Editing) => {
     const item = byId.get(form.clauseId)
@@ -327,20 +270,17 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
           aria-label="Your wording"
           value={form.text}
           onChange={(event) => change({ text: event.target.value })}
-          className="block field-sizing-content min-h-20 w-full scroll-mt-56 scroll-mb-40 resize-none rounded-lg border bg-background px-3 py-2 text-base/7 outline-none focus-visible:border-foreground"
+          className="block field-sizing-content min-h-20 w-full scroll-mt-24 scroll-mb-40 resize-none rounded-lg border bg-background px-3 py-2 text-base/7 outline-none focus-visible:border-foreground"
         />
         {typed && item && (
-          <div className="space-y-1">
-            <Label>{empty ? "This takes the clause out" : "Tracked against what counts now"}</Label>
-            <p className="text-sm/6 text-pretty">
-              <Redline before={item.current} after={form.text.trim()} />
-            </p>
-          </div>
+          <p aria-label="Your changes" className="text-sm/6 text-pretty">
+            <Redline before={item.current} after={form.text.trim()} />
+          </p>
         )}
         <Problems problems={problems} read={read} />
         <input
           aria-label={`Reason for ${theirSide.name}`}
-          placeholder={`Reason, ${theirSide.name} can read it`}
+          placeholder={`Why? ${theirSide.name} can read it`}
           value={form.reason}
           onChange={(event) => change({ reason: event.target.value })}
           className="block h-9 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:border-foreground max-md:text-base"
@@ -362,7 +302,7 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
             </button>
           )}
           <button type="button" disabled={busy || same || outdated || (form.insert && (empty || !form.insert.title.trim()))} className={plainButton} onClick={() => send("draft")}>
-            Keep as a draft
+            Keep as draft
           </button>
           <button type="button" disabled={busy} className={quietButton} onClick={() => setEditing(null)}>
             Cancel
@@ -372,195 +312,280 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
     )
   }
 
-  /** Where a side stands, and whether a person or only an agent said so. */
-  const stand = (item: ReadClause, own: boolean) => {
-    const position = own ? item.yours : item.theirs
-    const side = own ? yourSide : theirSide
-    const changed = own ? item.changed.yours : item.changed.theirs
+  /** What nobody verified about a clause. A link belongs to the clause that has to follow. */
+  const doubtsOf = (item: ReadClause): DoubtItem[] => {
+    const { clause, yours, theirs, drafts, state } = item
+    const own = (id: string) => members.get(id)?.side === yourSide.id
+    const said = state !== "agreed" && yours && yours.index >= 0 ? room.moves[yours.index] : undefined
+    const source = said?.from ? room.moves.find((entry) => entry.id === said.from) : undefined
+    const texts = [
+      ...(room.remarks ?? []).filter((remark) => remark.clauseId === clause.id && remark.about === theirs?.text && own(remark.by)).map((remark) => ({ id: remark.id, text: remark.doubt })),
+      ...drafts.map((draft) => ({ id: draft.id, text: draft.doubt })),
+      // Sending a draft does not verify it.
+      ...(said ? [{ id: said.id, text: said.doubt ?? source?.doubt }] : []),
+    ]
+    return [
+      ...texts.flatMap(({ id, text }) => (text ? [{ id, clauseId: clause.id, text }] : [])),
+      ...read.links.filter((link) => link.from === clause.id && link.noticed && !link.noticed.check).map((link) => ({ id: link.noticed!.id, clauseId: clause.id, text: link.noticed!.because, link })),
+    ]
+  }
+  const allDoubts = clauses.flatMap(doubtsOf)
+
+  const doubtRow = (doubt: DoubtItem, clauseId: string) => (
+    <li key={doubt.id} className={cn(small, "flex gap-2")}>
+      <span className="mt-0.5">
+        <DoubtMark label="Not checked" />
+      </span>
+      <div className="min-w-0 space-y-1.5">
+        <p className="text-pretty">
+          {doubt.link && (
+            <span className="font-medium tabular-nums">
+              {byId.get(doubt.link.to)!.clause.number} → {byId.get(doubt.link.from)!.clause.number}{" "}
+            </span>
+          )}
+          {doubt.text}
+        </p>
+        {doubt.link && canAct && (
+          <div className="flex gap-1">
+            <button type="button" disabled={busy} className={plainButton} onClick={() => void act({ type: "link", linkId: doubt.id, by: you, right: true }, clauseId)}>
+              That’s right
+            </button>
+            <button type="button" disabled={busy} className={quietButton} onClick={() => void act({ type: "link", linkId: doubt.id, by: you, right: false }, clauseId)}>
+              Not linked
+            </button>
+          </div>
+        )}
+      </div>
+    </li>
+  )
+
+  const linkRow = (id: string, links: ClauseLink[], faint = false) => {
+    const { clause } = byId.get(id)!
     return (
-      <li className={cn(small, "flex gap-2")}>
-        <span className="mt-1.25">{position ? markOf(position.by) : <Mark kind="person" yours={false} className="opacity-40" />}</span>
-        <span className="min-w-0">
-          <span className="font-medium">{side.name}</span>
-          <span className={cn("block text-pretty", position && !position.person && flagged)}>
-            {!position
-              ? "Has not answered yet"
-              : !position.person
-                ? `Only ${own && position.by === you ? "you" : nameOf(position.by)} said this. No person has agreed.`
-                : changed.length
-                  ? `${nameOf(position.by)} said yes before clause ${changed.map((link) => byId.get(link.to)!.clause.number).join(", ")} changed`
-                  : `${nameOf(position.by)} ${position.by === you ? "stand" : "stands"} behind ${item.state === "agreed" ? "it" : own ? "your wording" : "their wording"}`}
+      <li key={id}>
+        <button type="button" disabled={editing !== null} onClick={() => select(id)} className={cn(small, "-mx-1.5 flex w-[calc(100%+0.75rem)] items-start gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-muted", focusRing)}>
+          <span className="w-5 shrink-0 font-semibold tabular-nums">{clause.number}</span>
+          <span className={cn("min-w-0 flex-1", faint && "text-muted-foreground")}>
+            {clause.title}
+            {!faint && <span className="text-muted-foreground"> · {[...new Set(links.map(linkReason))].join(" · ")}</span>}
           </span>
-        </span>
+          {!faint && links.some((link) => link.noticed && !link.noticed.check) && (
+            <span className="mt-0.5">
+              <DoubtMark label="Not checked" />
+            </span>
+          )}
+        </button>
       </li>
     )
   }
 
-  const panel = (item: ReadClause) => {
+  /** What a side says right now, as a mark and a few words. */
+  const stand = (item: ReadClause, own: boolean) => {
+    const position = own ? item.yours : item.theirs
+    const changed = own ? item.changed.yours : item.changed.theirs
+    const note = !position ? "no answer yet" : !position.person ? "no person yet" : changed.length ? "agreed before the change" : null
+    return (
+      <li className="flex items-center gap-1.5">
+        {position ? markOf(position.by) : <Mark kind="person" yours={own} className="opacity-40" />}
+        {position ? nameOf(position.by) : own ? "You" : theirSide.name}
+        {note && <span className={cn(position ? flagged : "text-muted-foreground")}>{note}</span>}
+      </li>
+    )
+  }
+
+  const details = (item: ReadClause, kind: Detail, doubts: DoubtItem[], notes: { id: string; by: string; text: string; own: boolean }[]) => {
+    const id = item.clause.id
+    if (kind === "doubts") return <ul className="space-y-3">{doubts.map((doubt) => doubtRow(doubt, id))}</ul>
+    if (kind === "notes") {
+      return (
+        <ul className="space-y-2.5">
+          {notes.map((note) => (
+            <li key={note.id} className={cn(small, "flex gap-2")}>
+              <span className="mt-1.25">{markOf(note.by)}</span>
+              <p className="min-w-0 text-pretty">
+                <span className="font-medium">{nameOf(note.by)}</span>
+                {note.own && <span className="text-muted-foreground"> · only your side</span>}
+                <span className="block">{note.text}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    if (kind === "links") {
+      const group = (links: ClauseLink[], end: "from" | "to") => [...new Set(links.map((link) => link[end]))].map((other) => linkRow(other, links.filter((link) => link[end] === other)))
+      const needs = read.links.filter((link) => link.to === id)
+      const leans = read.links.filter((link) => link.from === id)
+      const far = hits.filter((hit) => hit.depth > 1)
+      const heading = (text: string) => <h4 className="text-xs text-muted-foreground">{text}</h4>
+      return (
+        <div className="grid gap-x-8 gap-y-3 @xl:grid-cols-2">
+          {candidate !== null ? (
+            <div data-slot="redline-room-ripple">
+              {heading(nearby.length ? "Need another look" : "No linked clause hangs on these words")}
+              <ul>
+                {nearby.map((hit) => linkRow(hit.id, hit.links))}
+                {far.map((hit) => linkRow(hit.id, hit.links, true))}
+              </ul>
+            </div>
+          ) : (
+            needs.length > 0 && (
+              <div>
+                {heading("Hang on this")}
+                <ul>{group(needs, "from")}</ul>
+              </div>
+            )
+          )}
+          {leans.length > 0 && (
+            <div>
+              {heading("This hangs on")}
+              <ul>{group(leans, "to")}</ul>
+            </div>
+          )}
+        </div>
+      )
+    }
+    return (
+      <ol className="space-y-1">
+        {item.history.toReversed().map((entry) => {
+          const source = entry.from ? room.moves.find((other) => other.id === entry.from) : undefined
+          const did = {
+            agree: "agreed",
+            draft: "wrote a draft",
+            drop: "threw a draft away",
+            propose: source && source.by !== entry.by ? `sent a draft by ${nameOf(source.by)}${source.text === entry.text ? "" : ", changed"}` : entry.text ? "sent a wording" : "asked to take it out",
+          }[entry.kind]
+          return (
+            <li key={entry.id} className={cn(small, "flex gap-2")}>
+              <span className="mt-1.25">{markOf(entry.by)}</span>
+              <span className="min-w-0 flex-1">
+                {nameOf(entry.by)} <span className="text-muted-foreground">{did}</span>
+              </span>
+              <time dateTime={entry.at} className="shrink-0 text-xs/5 text-muted-foreground tabular-nums">
+                {showTime(entry.at)}
+              </time>
+            </li>
+          )
+        })}
+        {item.clause.by !== undefined && (
+          <li className={cn(small, "flex gap-2")}>
+            <span className="mt-1.25">{markOf(item.clause.by)}</span>
+            <span>
+              {nameOf(item.clause.by)} <span className="text-muted-foreground">wrote the first wording</span>
+            </span>
+          </li>
+        )}
+      </ol>
+    )
+  }
+
+  /** Everything you can do with the open clause, right under its words. */
+  const inside = (item: ReadClause) => {
     const { clause, yours, theirs, drafts, changed, why, state } = item
+    const id = clause.id
     const draft = drafts.at(-1)
     const lastTheirs = item.history.findLast((entry) => members.get(entry.by)?.side === theirSide.id)
-    const remarks = (room.remarks ?? []).filter((remark) => remark.clauseId === clause.id && remark.about === theirs?.text && members.get(remark.by)?.side === yourSide.id)
-    const leansOn = [...new Map(read.links.filter((link) => link.from === clause.id).map((link) => [link.to, link])).values()]
-    const needs = [...new Map(read.links.filter((link) => link.to === clause.id).map((link) => [link.from, link])).values()]
-    const changedHere = changed.yours.length ? [...new Map(changed.yours.map((link) => [link.to, link])).values()] : []
-    const problems = candidate !== null && !editing ? problemsOf(read, clause.id, candidate) : []
+    const linkDoubts = nearby.flatMap((hit) => hit.links).filter((link) => link.noticed && !link.noticed.check).map((link): DoubtItem => ({ id: link.noticed!.id, clauseId: link.from, text: link.noticed!.because, link }))
+    const doubts = [...new Map([...doubtsOf(item), ...linkDoubts].map((doubt) => [doubt.id, doubt])).values()]
+    const notes = [
+      ...(lastTheirs?.reason && lastTheirs.text === theirs?.text && state !== "agreed" ? [{ id: lastTheirs.id, by: lastTheirs.by, text: lastTheirs.reason, own: false }] : []),
+      ...(room.remarks ?? []).filter((remark) => remark.clauseId === id && remark.about === theirs?.text && members.get(remark.by)?.side === yourSide.id).map((remark) => ({ id: remark.id, by: remark.by, text: remark.text, own: true })),
+      ...(draft?.reason ? [{ id: draft.id, by: draft.by, text: draft.reason, own: true }] : []),
+    ]
+    const linked = candidate !== null ? nearby.length : new Set(read.links.filter((link) => link.to === id || link.from === id).map((link) => (link.to === id ? link.from : link.to))).size
+    const problems = candidate !== null ? problemsOf(read, id, candidate) : []
+    const accept = theirs && theirs.text !== yours?.text
+    const confirm = yours && theirs?.text === yours.text && (!yours.person || changed.yours.length > 0)
+    const changedHere = [...new Set(changed.yours.map((link) => link.to))]
+
+    const tab = (kind: Detail, icon: React.ReactNode, text: string, label: string) => (
+      <button type="button" aria-label={label} aria-expanded={detail === kind} onClick={() => setDetail(detail === kind ? null : kind)} className={cn(quietButton, "px-2 tabular-nums", detail === kind && "bg-foreground/6 text-foreground")}>
+        {icon}
+        {text}
+      </button>
+    )
 
     return (
-      <div className="space-y-5" data-slot="redline-room-panel">
-        {/* On a phone the clause itself is right above. */}
-        {wide && (
-          <div>
-            <h3 className="text-base font-semibold tracking-tight">
-              <span className="mr-1.5 tabular-nums text-muted-foreground">{clause.number}</span>
-              {clause.title}
-            </h3>
-            <p className={cn(small, state === "yours" ? "font-medium text-attention" : "text-muted-foreground")}>{stateText(item)}</p>
-          </div>
-        )}
-
-        {!editing && changedHere.length > 0 && (
-          <div className="space-y-2">
-            <Label>What changed since your side said yes</Label>
-            {changedHere.map((link) => (
-              <p key={link.to} className={cn(small, "text-pretty")}>
-                <span className="font-medium">Clause {byId.get(link.to)!.clause.number}: </span>
-                <Redline before={read.textAt(link.to, yours!.index)} after={byId.get(link.to)!.current} />
-                <span className="mt-0.5 block text-muted-foreground">{linkReason(link)}</span>
-              </p>
+      <div className="mt-3 animate-agent-in space-y-3 motion-reduce:animate-none" data-slot="redline-room-open">
+        {changedHere.length > 0 && (
+          <ul aria-label="What changed since your side agreed" className={cn(small, "space-y-1")}>
+            {changedHere.map((other) => (
+              <li key={other} className="flex gap-2">
+                <span className="w-5 shrink-0 font-semibold tabular-nums">{byId.get(other)!.clause.number}</span>
+                <span className="min-w-0">
+                  <Changes before={read.textAt(other, yours!.index)} after={byId.get(other)!.current} />
+                </span>
+              </li>
             ))}
-            {linkCheck(changed.yours, clause.id)}
+          </ul>
+        )}
+
+        {draft && (
+          <div className="rounded-xl bg-muted px-3 py-2.5 dark:bg-foreground/5">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {markOf(draft.by)} {nameOf(draft.by)} · draft, only your side
+            </p>
+            <p className="mt-1 text-[0.9375rem]/7 text-pretty">{draft.text ? <Redline before={item.current} after={draft.text} /> : "Take this clause out."}</p>
           </div>
         )}
 
-        {!editing && state === "yours" && why !== "changed" && lastTheirs?.reason && lastTheirs.text === theirs?.text && (
-          <div className="space-y-1">
-            <Label>{nameOf(lastTheirs.by)} says</Label>
-            <p className={cn(small, "text-pretty")}>{lastTheirs.reason}</p>
-          </div>
-        )}
+        <ul aria-label="Who stands behind it" className={cn(small, "flex flex-wrap gap-x-4 gap-y-1")}>
+          {stand(item, false)}
+          {stand(item, true)}
+        </ul>
+        <Problems problems={problems} read={read} />
+        {failure(id)}
 
-        {!editing &&
-          remarks.map((remark) => (
-            <div key={remark.id} className="space-y-1">
-              <Label>{nameOf(remark.by)}, only for your side</Label>
-              <p className={cn(small, "text-pretty")}>{remark.text}</p>
-              {remark.doubt && <Doubt>{remark.doubt}</Doubt>}
-            </div>
-          ))}
-
-        {!editing && draft && (
-          <div className="animate-agent-in space-y-2 rounded-xl border bg-card p-3 shadow-lift motion-reduce:animate-none">
-            <Label>Draft by {draft.by === you ? "you" : nameOf(draft.by)}, only your side sees it</Label>
-            <p className="text-sm/6 text-pretty">{draft.text ? <Redline before={item.current} after={draft.text} /> : "Take this clause out."}</p>
-            {draft.reason && <p className={cn(small, "text-pretty text-muted-foreground")}>{draft.reason}</p>}
-            {draft.doubt && <Doubt>{draft.doubt}</Doubt>}
-            {canAct && (
-              <div className="flex flex-wrap gap-1.5">
-                <button type="button" disabled={busy} className={mainButton} onClick={() => move(clause.id, "propose", draft.text, { from: draft.id, reason: draft.reason })}>
-                  Send to {theirSide.name}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {canAct && (
+            <div className="mr-auto flex flex-wrap items-center gap-1.5">
+              {draft && (
+                <button type="button" disabled={busy} className={mainButton} onClick={() => move(id, "propose", draft.text, { from: draft.id, reason: draft.reason })}>
+                  Send draft
                 </button>
-                <button type="button" disabled={busy} className={plainButton} onClick={() => edit(item, draft.text, draft)}>
-                  Edit
+              )}
+              {accept && (
+                <button type="button" disabled={busy} className={draft || state === "theirs" ? plainButton : mainButton} onClick={() => move(id, "agree", theirs.text)}>
+                  {theirs.text ? "Accept theirs" : "Take it out"}
                 </button>
-                <button type="button" disabled={busy} className={quietButton} onClick={() => move(clause.id, "drop", "", { from: draft.id })}>
+              )}
+              {confirm && (
+                <button type="button" disabled={busy} className={draft ? plainButton : mainButton} onClick={() => move(id, "agree", yours.text)}>
+                  <Check aria-hidden />
+                  {yours.person ? "Still fine" : "Agree"}
+                </button>
+              )}
+              <button type="button" disabled={busy} className={plainButton} onClick={() => (draft ? edit(item, draft.text, draft) : edit(item, (yours ?? theirs)?.text ?? item.current))}>
+                {draft ? "Edit draft" : state === "agreed" ? "Reopen" : "Change"}
+              </button>
+              {draft && (
+                <button type="button" disabled={busy} className={quietButton} onClick={() => move(id, "drop", "", { from: draft.id })}>
                   Throw away
                 </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {!editing && canAct && (
-          <div className="flex flex-wrap gap-1.5">
-            {theirs && theirs.text !== yours?.text && (
-              <button type="button" disabled={busy} className={draft ? plainButton : mainButton} onClick={() => move(clause.id, "agree", theirs.text)}>
-                {theirs.text ? "Accept their wording" : "Take it out"}
-              </button>
-            )}
-            {yours && theirs?.text === yours.text && (!yours.person || changed.yours.length > 0) && (
-              <button type="button" disabled={busy} className={draft ? plainButton : mainButton} onClick={() => move(clause.id, "agree", yours.text)}>
-                <Check aria-hidden className="size-4" />
-                {yours.person ? "Still fine" : "Agree"}
-              </button>
-            )}
-            <button type="button" disabled={busy} className={plainButton} onClick={() => edit(item, (yours ?? theirs)?.text ?? item.current)}>
-              {state === "agreed" ? "Reopen with a change" : "Change the wording"}
-            </button>
-            {state === "yours" && why === "apart" && yours && (
-              <button type="button" disabled={busy} className={quietButton} onClick={() => move(clause.id, "propose", yours.text)}>
-                Keep ours
-              </button>
-            )}
-          </div>
-        )}
-        {!editing && failure(clause.id)}
-
-        {candidate !== null && (!editing || typed) && consequences(hits, clause.id)}
-        {!editing && <Problems problems={problems} read={read} />}
-
-        <div className="space-y-2">
-          <Label>Who stands behind what</Label>
-          <ul className="space-y-1.5">
-            {stand(item, false)}
-            {stand(item, true)}
-          </ul>
-        </div>
-
-        {candidate === null && needs.length > 0 && (
-          <div className="space-y-1">
-            <Label>Hangs on this clause</Label>
-            <ul>{needs.map((link) => clauseButton(link.from, linkReason(link), linkCheck([link], clause.id)))}</ul>
-          </div>
-        )}
-        {!editing && leansOn.length > 0 && (
-          <div className="space-y-1">
-            <Label>This clause hangs on</Label>
-            <ul>{leansOn.map((link) => clauseButton(link.to, linkReason(link), hitById.has(link.to) || changed.yours.includes(link) ? null : linkCheck([link], clause.id)))}</ul>
-          </div>
-        )}
-
-        {!editing && (item.history.length > 0 || clause.by !== undefined) && (
-          <div className="space-y-2">
-            <Label>What happened</Label>
-            <ol className="space-y-1.5">
-              {item.history.toReversed().map((entry) => {
-                const source = entry.from ? room.moves.find((other) => other.id === entry.from) : undefined
-                const did = {
-                  agree: "agreed",
-                  draft: "wrote a draft",
-                  drop: "threw a draft away",
-                  propose: source && source.by !== entry.by ? `sent a draft by ${nameOf(source.by)}${source.text === entry.text ? "" : ", changed"}` : entry.text ? "sent a wording" : "asked to take it out",
-                }[entry.kind]
-                return (
-                  <li key={entry.id} className={cn(small, "flex gap-2")}>
-                    <span className="mt-1.25">{markOf(entry.by)}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="font-medium">{nameOf(entry.by)}</span> {did}
-                    </span>
-                    <time dateTime={entry.at} className="shrink-0 text-xs/5 text-muted-foreground">
-                      {showTime(entry.at)}
-                    </time>
-                  </li>
-                )
-              })}
-              {clause.by !== undefined && (
-                <li className={cn(small, "flex gap-2")}>
-                  <span className="mt-1.25">{markOf(clause.by)}</span>
-                  <span>
-                    <span className="font-medium">{nameOf(clause.by)}</span> wrote the first wording
-                  </span>
-                </li>
               )}
-            </ol>
+              {!draft && state === "yours" && why === "apart" && yours && (
+                <button type="button" disabled={busy} className={quietButton} onClick={() => move(id, "propose", yours.text)}>
+                  Keep ours
+                </button>
+              )}
+            </div>
+          )}
+          <div className="-mx-2 flex flex-wrap items-center">
+            {doubts.length > 0 && tab("doubts", <DoubtMark />, String(doubts.length), `${doubts.length} not checked here`)}
+            {linked > 0 && tab("links", <Spline aria-hidden />, candidate !== null ? `${linked} affected` : `${linked} linked`, candidate !== null ? `${linked} ${linked === 1 ? "clause" : "clauses"} affected` : `${linked} linked`)}
+            {notes.length > 0 && tab("notes", <MessageSquareQuote aria-hidden />, "Why", "Why")}
+            {(item.history.length > 0 || clause.by !== undefined) && tab("history", <History aria-hidden />, String(item.history.length + (clause.by === undefined ? 0 : 1)), "What happened")}
+            {canAct && (
+              <button type="button" aria-label={`Add a clause after ${clause.number}`} title={`Add a clause after ${clause.number}`} className={cn(quietButton, "px-2")} onClick={() => addAfter(item)}>
+                <Plus aria-hidden />
+              </button>
+            )}
           </div>
-        )}
-
-        {!editing && canAct && (
-          <button type="button" className={cn(quietButton, "-ml-2.5")} onClick={() => addAfter(item)}>
-            <Plus aria-hidden className="size-4" />
-            Add a clause after {clause.number}
-          </button>
+        </div>
+        {detail && (detail !== "doubts" || doubts.length > 0) && (
+          <div key={detail} className="animate-agent-in border-t pt-3 motion-reduce:animate-none">
+            {details(item, detail, doubts, notes)}
+          </div>
         )}
       </div>
     )
@@ -588,138 +613,216 @@ export function RedlineRoom({ room, you, activity = [], onAction, className, ...
     // A wording that only one side brought in is shown against what counts now, or it would look settled.
     const only = (theirs ?? yours)?.text ?? now
     if (!yours !== !theirs && only !== now) return <Redline before={now} after={only} words={words} />
-    return only ? <Marked text={only} words={words} /> : none("Taken out. The number stays, so the other clauses keep theirs.")
+    return only ? <Marked text={only} words={words} /> : none("Taken out")
   }
 
-  const inPanel = editing?.insert ? null : current
-  const working = new Map(activity.map((item) => [item.clauseId, { yours: members.get(item.by)?.side === yourSide.id }]))
+  const done = counts.agreed === clauses.length
+  const columns = "grid grid-cols-[1.75rem_1rem_minmax(0,1fr)] gap-x-2 @3xl:grid-cols-[minmax(6rem,1fr)_1.75rem_minmax(0,46rem)_minmax(0,0.5fr)] @3xl:gap-x-3"
+  const row = (id: string, seam: React.ReactNode, content: React.ReactNode, extra: React.ComponentProps<"li"> & { "data-clause"?: string; "data-hit"?: number } = {}) => (
+    <li key={id} {...extra} className={cn(columns, "scroll-my-28", extra.className)}>
+      <span />
+      {seam}
+      {content}
+    </li>
+  )
 
   return (
-    <section ref={root} data-slot="redline-room" aria-labelledby={headingId} className={cn("text-foreground", className)} {...props}>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <section
+      data-slot="redline-room"
+      aria-labelledby={headingId}
+      className={cn("@container relative text-foreground", className)}
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        if (event.key !== "Escape" || event.defaultPrevented || editing) return
+        if (doubtsOpen) setDoubtsOpen(false)
+        else if (detail) setDetail(null)
+        else setPicked(null)
+      }}
+      {...props}
+    >
+      <header className="sticky top-(--sticky-top,0px) z-20 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 bg-linear-to-b from-sidebar from-85% to-transparent pt-4 pb-6">
         <div className="min-w-0">
-          <h2 id={headingId} className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
-            {room.title}
-          </h2>
-          <ul className={cn(small, "mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground")} aria-label="Who takes part">
-            {room.members.map((member) => (
-              <li key={member.id} className="flex items-center gap-1.5">
-                {markOf(member.id)}
-                {nameOf(member.id)}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex items-center gap-3">
-          <p className={cn(small, "text-muted-foreground")} aria-live="polite">
-            {counts.agreed === clauses.length ? (
-              <span className="font-medium text-success">Both sides agreed to all {clauses.length} clauses</span>
-            ) : (
-              `${counts.agreed} of ${clauses.length} agreed${counts.theirs ? `, ${counts.theirs} with ${theirSide.name}` : ""}`
-            )}
+          <div className="flex min-w-0 items-center">
+            <h2 id={headingId} className="truncate text-base font-semibold">
+              {room.title}
+            </h2>
+            <details className="relative ml-1 shrink-0" onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && event.currentTarget.removeAttribute("open")}>
+              <summary aria-label="About this" className={cn("grid size-7 cursor-pointer list-none place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden", focusRing)}>
+                <Info aria-hidden className="size-4 stroke-[1.75]" />
+              </summary>
+              <div className={cn(surface, "absolute top-8 -left-16 z-30 w-64 space-y-3 p-3 text-xs/4.5 text-muted-foreground @xl:left-0")}>
+                <ul aria-label="Who takes part" className="grid gap-1 text-foreground">
+                  {room.members.map((member) => (
+                    <li key={member.id} className="flex items-center gap-1.5">
+                      {markOf(member.id)}
+                      {nameOf(member.id)}
+                      <span className="text-muted-foreground">{room.sides.find((side) => side.id === member.side)?.name}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p>Lines come from clause numbers, defined words and what your agents noticed. Clauses that are tied together in another way don’t light up.</p>
+                {about}
+              </div>
+            </details>
+          </div>
+          <p aria-live="polite" className="text-xs/4.5 text-muted-foreground tabular-nums">
+            {done ? <span className="font-medium text-success">All {clauses.length} agreed</span> : `${counts.agreed} of ${clauses.length} agreed${counts.theirs ? `, ${counts.theirs} with ${theirSide.name}` : ""}`}
           </p>
+        </div>
+        <div className="flex gap-2">
           {waiting.length > 0 && (
-            <button type="button" disabled={editing !== null} onClick={next} className={cn(button, "bg-primary text-primary-foreground hover:opacity-90")}>
-              <span aria-hidden className="size-1.5 rounded-full bg-attention" />
+            <button type="button" disabled={editing !== null} onClick={next} className={chip}>
+              <span aria-hidden className="size-2 rounded-full bg-attention" />
               {waiting.length} {waiting.length === 1 ? "needs" : "need"} you
-              <ArrowRight aria-hidden className="size-4" />
+              <ChevronRight aria-hidden className="-mr-1 text-muted-foreground" />
+            </button>
+          )}
+          {allDoubts.length > 0 && (
+            <button type="button" aria-expanded={doubtsOpen} onClick={() => setDoubtsOpen(!doubtsOpen)} className={cn(chip, doubtsOpen && "bg-muted")}>
+              <DoubtMark /> {allDoubts.length} not checked
             </button>
           )}
         </div>
+        {doubtsOpen && allDoubts.length > 0 && (
+          <div data-slot="redline-room-unchecked" className={cn(surface, "absolute top-full right-0 z-30 max-h-[60dvh] w-80 max-w-full animate-agent-in overflow-y-auto p-2 motion-reduce:animate-none")}>
+            <ul aria-label="Not checked">
+              {allDoubts.map((doubt) => (
+                <li key={doubt.id}>
+                  <button type="button" disabled={editing !== null} onClick={() => select(doubt.clauseId, "doubts")} className={cn(small, "flex w-full gap-2 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted", focusRing)}>
+                    <span className="w-5 shrink-0 font-semibold tabular-nums">{byId.get(doubt.clauseId)!.clause.number}</span>
+                    <span className="min-w-0 text-pretty">{doubt.text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </header>
+
+      <div aria-hidden className={cn(columns, "mb-1 hidden text-xs text-muted-foreground @3xl:grid")}>
+        <span className="text-right">{theirSide.name}</span>
+        <span />
+        <span>You</span>
+      </div>
+      <p aria-hidden className="mb-2 text-xs text-muted-foreground @3xl:hidden">
+        Left bar {theirSide.name}, right bar you
+      </p>
+
+      <div className="relative">
+        <Arcs list={list} links={read.links} hits={hits} selected={editing?.insert ? null : selected} wave={wave} />
+        <ol ref={list} className="relative">
+          {clauses.map((item) => {
+            const { clause, state } = item
+            const id = clause.id
+            const hit = hitById.get(id)
+            const open = id === selected && !editing?.insert
+            const words = hit ? hit.links.flatMap((link) => link.words ?? []) : open ? item.changed.yours.flatMap((link) => link.words ?? []) : []
+            const active = activity.filter((entry) => entry.clauseId === id)
+            return (
+              <React.Fragment key={id}>
+                {row(
+                  id,
+                  <span className="relative flex py-1">
+                    <span data-anchor aria-hidden className="absolute top-8 left-0" />
+                    <Seam clause={item} hit={hit} className={cn("w-full", active.length > 0 && "animate-pulse motion-reduce:animate-none")} />
+                  </span>,
+                  <div
+                    className={cn(
+                      "relative my-0.5 min-w-0 rounded-2xl border border-transparent px-3 py-3.5 transition-[background-color,border-color,box-shadow,opacity] duration-300 motion-reduce:transition-none @3xl:px-5",
+                      open && "z-10 border-border bg-card shadow-lift",
+                      typed && hits.length > 0 && !hit && id !== target && "opacity-45"
+                    )}
+                  >
+                    <div className="flex items-baseline gap-x-2">
+                      <span className="w-6 shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">{clause.number}</span>
+                      <h3 className="mr-auto min-w-0 text-[0.9375rem] font-semibold">
+                        <button type="button" onClick={() => toggle(id)} aria-expanded={open} className={cn("rounded text-left", !open && "after:absolute after:inset-0", focusRing)}>
+                          {clause.title}
+                        </button>
+                      </h3>
+                      <span className={cn("flex shrink-0 items-center gap-1.5 text-xs", state === "yours" ? "font-medium" : "text-muted-foreground")}>
+                        {state === "yours" && <span aria-hidden className="size-1.5 rounded-full bg-attention" />}
+                        {state === "agreed" ? <Check role="img" aria-label={stateText(item)} className="size-3.5" /> : stateText(item)}
+                      </span>
+                      {open && !editing && (
+                        <button type="button" aria-label="Close" onClick={() => toggle(id)} className={cn("-my-1 -mr-1.5 grid size-7 shrink-0 place-items-center self-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", focusRing)}>
+                          <X aria-hidden className="size-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-1 @xl:pl-8">
+                      {active.map((entry) => (
+                        <p key={entry.by} role="status" className={cn(small, "mb-1 flex items-center gap-1.5")}>
+                          {markOf(entry.by)}
+                          <span className={shine}>{entry.doing}</span>
+                        </p>
+                      ))}
+                      {editing?.clauseId === id ? (
+                        <>
+                          {editor(editing)}
+                          {typed && nearby.length > 0 && <p className={cn(small, "mt-3 tabular-nums", flagged)}>{nearby.length} affected</p>}
+                        </>
+                      ) : (
+                        <>
+                          <div className="text-[0.9375rem]/7 text-pretty wrap-break-word">{wording(item, words)}</div>
+                          {open && inside(item)}
+                        </>
+                      )}
+                    </div>
+                  </div>,
+                  { "data-clause": id, "data-hit": hit?.depth }
+                )}
+                {editing?.insert?.after === id &&
+                  row(
+                    "new",
+                    <span className="flex py-1">
+                      <span aria-hidden className="w-full rounded-[3px] border border-dashed border-foreground/40" />
+                    </span>,
+                    <div className={cn(surface, "my-0.5 min-w-0 animate-agent-in px-3 py-3.5 motion-reduce:animate-none @3xl:px-5")}>
+                      <p className="mb-2 text-sm font-semibold text-muted-foreground tabular-nums">{editing.insert.number}</p>
+                      <div className="@xl:pl-8">{editor(editing)}</div>
+                    </div>
+                  )}
+              </React.Fragment>
+            )
+          })}
+        </ol>
       </div>
 
-      <div className="sticky top-(--sticky-top,0px) z-20 -mx-2 mt-4 border-b bg-sidebar px-2 pt-2 pb-1">
-        <RoomMap read={read} selected={selected} hits={hits} wave={wave} working={working} onSelect={select} stateText={stateText} />
-        <p className="pb-1 text-xs text-muted-foreground md:hidden">Upper half: {theirSide.name}. Lower half: you.</p>
-      </div>
-
-      <div className={cn("mt-5", wide && "grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8")}>
-        <div className="min-w-0">
-          <div role="group" aria-label="How to show the wording" className="mb-3 inline-flex rounded-lg bg-foreground/6 p-0.5">
+      {/* The text fades out before it reaches the bar, so the bar never sits on words. */}
+      <div className="pointer-events-none sticky bottom-0 z-20 flex justify-center bg-linear-to-t from-sidebar from-60% to-transparent pt-10 pb-3 sm:pb-4">
+        <div data-slot="redline-room-bar" className={cn(surface, "pointer-events-auto flex max-w-full items-center gap-2 p-2")}>
+          <ol aria-label="The whole contract" className="hidden min-w-0 items-end @xl:flex">
+            {clauses.map((item) => {
+              const { clause } = item
+              const hit = hitById.get(clause.id)
+              return (
+                <li key={clause.id} className="min-w-0">
+                  <button
+                    type="button"
+                    disabled={editing !== null}
+                    aria-label={`${clause.number} ${clause.title}. ${stateText(item)}.${hit ? (hit.depth === 1 ? " Hangs on this change." : " May have to follow.") : ""}`}
+                    aria-current={selected === clause.id ? "true" : undefined}
+                    title={`${clause.number} ${clause.title}`}
+                    onClick={() => select(clause.id)}
+                    className={cn("flex w-6 max-w-full flex-col items-center gap-0.5 rounded-md px-0.5 pt-1 transition-colors hover:bg-muted", focusRing)}
+                  >
+                    <Seam slim clause={item} hit={hit} className="h-4.5 w-3" />
+                    <span className={cn("text-[0.625rem]/3.5 tabular-nums", selected === clause.id ? "font-semibold" : "text-muted-foreground")}>{clause.number}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+          <span aria-hidden className="hidden h-7 border-l @xl:block" />
+          <div role="group" aria-label="How to show the wording" className="flex shrink-0 gap-0.5">
             {(Object.keys(views) as View[]).map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={view === id}
-                onClick={() => setView(id)}
-                className={cn(small, "h-7 rounded-md px-2.5 font-medium transition-colors pointer-coarse:h-9", view === id ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground", focusRing)}
-              >
+              <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={cn(button, view === id ? "bg-foreground/8" : "text-muted-foreground hover:text-foreground")}>
                 {views[id]}
               </button>
             ))}
           </div>
-          <ol className="rounded-2xl border bg-card py-2 shadow-lift">
-            {clauses.map((item) => {
-              const { clause, state } = item
-              const id = clause.id
-              const hit = hitById.get(id)
-              const isSelected = id === selected
-              const active = activity.filter((entry) => entry.clauseId === id)
-              const words = hit ? hit.links.flatMap((link) => link.words ?? []) : isSelected ? item.changed.yours.flatMap((link) => link.words ?? []) : []
-              const delay = hit ? { transitionDelay: `${hit.depth * 420 - 80}ms` } : undefined
-              return (
-                <React.Fragment key={id}>
-                  <li
-                    data-clause={id}
-                    data-hit={hit?.depth}
-                    className={cn(
-                      "relative scroll-mt-52 px-4 py-4 transition-[opacity,background-color] duration-300 motion-reduce:transition-none sm:px-7",
-                      typed && hits.length > 0 && !hit && id !== target && "opacity-45",
-                      isSelected && !editing?.insert && "bg-foreground/3"
-                    )}
-                    style={delay}
-                  >
-                    <span
-                      aria-hidden
-                      style={delay}
-                      className={cn("absolute inset-y-3 left-0 w-1 origin-top rounded-r-full transition-transform duration-300 motion-reduce:transition-none", hit ? (hit.depth === 1 ? "bg-attention" : "bg-attention/40") : "scale-y-0 bg-attention")}
-                    />
-                    <div className="flex items-baseline gap-x-3">
-                      <span className="w-5 shrink-0 text-sm font-semibold tabular-nums text-muted-foreground sm:w-6">{clause.number}</span>
-                      <h3 className="mr-auto min-w-0 text-[0.9375rem] font-semibold">
-                        <button type="button" onClick={() => select(id)} aria-expanded={wide ? undefined : isSelected} className={cn("rounded text-left after:absolute after:inset-x-0 after:top-0 after:h-12", focusRing)}>
-                          {clause.title}
-                        </button>
-                      </h3>
-                      <span className={cn("flex shrink-0 items-center gap-1 text-xs", state === "yours" ? "font-medium text-attention" : "text-muted-foreground")}>
-                        {state === "agreed" && <Check aria-hidden className="size-3.5" />}
-                        {stateText(item)}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 sm:pl-9">
-                      {active.map((entry) => (
-                        <p key={entry.by} role="status" className={cn(small, "mb-1.5 flex items-center gap-1.5")}>
-                          {markOf(entry.by)}
-                          <span className={shine}>
-                            {nameOf(entry.by)}: {entry.doing}
-                          </span>
-                        </p>
-                      ))}
-                      {editing?.clauseId === id ? editor(editing) : <div className="text-[0.9375rem]/7 text-pretty wrap-break-word">{wording(item, words)}</div>}
-                      {!wide && isSelected && inPanel && <div className="mt-4 rounded-xl bg-muted p-4 dark:bg-foreground/5">{panel(item)}</div>}
-                    </div>
-                  </li>
-                  {editing?.insert?.after === id && (
-                    <li className="animate-agent-in px-4 py-4 motion-reduce:animate-none sm:px-7">
-                      <p className="mb-2 text-sm font-semibold text-muted-foreground">{editing.insert.number}</p>
-                      <div className="sm:pl-9">{editor(editing)}</div>
-                    </li>
-                  )}
-                </React.Fragment>
-              )
-            })}
-          </ol>
-          <p className={cn(small, "mt-4 max-w-prose text-pretty text-muted-foreground")}>
-            Links come from clause numbers, defined words and what {room.members.find((member) => member.side === yourSide.id && member.kind === "agent")?.name ?? "agents"} noticed. If clauses are tied together in another way, nothing lights up here.
-          </p>
         </div>
-        {wide && inPanel && (
-          <aside aria-label={`Clause ${inPanel.clause.number}`} className="sticky top-[calc(var(--sticky-top,0px)+11.5rem)] mt-10 max-h-[calc(100dvh-var(--sticky-top,0px)-16.5rem)] overflow-x-hidden overflow-y-auto overscroll-contain px-2 pb-4 [scrollbar-width:thin]">
-            <div key={inPanel.clause.id} className="animate-agent-in motion-reduce:animate-none">
-              {panel(inPanel)}
-            </div>
-          </aside>
-        )}
       </div>
     </section>
   )
