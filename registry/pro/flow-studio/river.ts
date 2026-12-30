@@ -24,7 +24,8 @@ export type RiverWay = Spot & {
 }
 export type RiverStep = { id: string; x: number; y: number; height: number; count: number; connected: boolean }
 export type Strand = { id: string; path: string; route: string; end: { x: number; y: number }; stopped: boolean }
-export type River = { width: number; height: number; steps: RiverStep[]; ways: RiverWay[]; strands: Strand[] }
+/** `lanes` are where lines pass without a step. */
+export type River = { width: number; height: number; lanes: { x: number; y: number; width: number; height: number }[]; steps: RiverStep[]; ways: RiverWay[]; strands: Strand[] }
 
 type Box = { key: string; stepId?: string; col: number; x: number; y: number; height: number; into: Map<string, number>; out: Map<string, number>; middle: number }
 type Bundle = { ids: string[]; at: number }
@@ -35,8 +36,9 @@ const curve = (x1: number, y1: number, x2: number, y2: number) => {
   return `C${half} ${y1} ${half} ${y2} ${x2} ${y2}`
 }
 
-export function layoutRiver(flow: Flow, kinds: StepKind[], results: Result[], room: number): River {
-  const pitch = Math.min(4, Math.max(0.75, 170 / Math.max(1, results.length)))
+export function layoutRiver(flow: Flow, kinds: StepKind[], results: Result[], room: number, tall = 600): River {
+  // Only depends on the screen and the amount of work, so the lines keep their distance while somebody edits.
+  const pitch = Math.min(5.5, Math.max(0.75, tall / 3.3 / Math.max(1, results.length)))
   const connected = reachable(flow)
 
   // Every step goes one column after the last step that leads to it.
@@ -232,6 +234,7 @@ export function layoutRiver(flow: Flow, kinds: StepKind[], results: Result[], ro
   return {
     width: xOf(last) + cardWidth + stub,
     height: bottom - top,
+    lanes: [...boxes.values()].flatMap((box) => (box.stepId ? [] : [{ x: box.x, y: box.y + down, width: cardWidth, height: box.height }])),
     steps: [...boxes.values()].flatMap((box) => (box.stepId ? [{ id: box.stepId, x: box.x, y: box.y + down, height: box.height, count: box.into.size, connected: box.stepId === START || connected.has(box.stepId) }] : [])),
     ways,
     strands,

@@ -1,14 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { Maximize2, Minus, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 
 import { canConnect, missingIn, START, stepAt, kindOf, type Flow, type FlowEdit, type Result, type Spot, type StepKind } from "@/registry/pro/flow-studio/flow"
-import { cardWidth, headHeight, layoutRiver, wayKey } from "@/registry/pro/flow-studio/river"
-import { focusRing, plural, quietButton, shine } from "@/registry/pro/flow-studio/parts"
+import { cardWidth, headHeight, wayKey, type River } from "@/registry/pro/flow-studio/river"
+import { flagged, focusRing, plural, shine } from "@/registry/pro/flow-studio/parts"
 import { cn } from "@/lib/utils"
 
-export type Picked = { type: "step"; id: string } | { type: "way"; spot: Spot } | { type: "work"; id: string } | { type: "publish" } | null
+export type Picked = { type: "step"; id: string } | { type: "way"; spot: Spot } | { type: "work"; id: string; group?: string } | { type: "group"; key: string } | { type: "publish" } | { type: "open" } | null
 
 export type FlowCanvasProps = {
   flow: Flow
@@ -21,6 +21,10 @@ export type FlowCanvasProps = {
   lit: Set<string>
   asking: boolean
   icons?: Record<string, React.ReactNode>
+  river: River
+  zoom: number
+  /** Where the river starts, in pixels. */
+  offset: { x: number; y: number }
   onPick: (picked: Picked) => void
   onConnect: (spot: Spot, to: string) => void
   onMove: (id: string, spot: Spot) => void
@@ -28,49 +32,11 @@ export type FlowCanvasProps = {
 
 type Drag = { type: "way"; spot: Spot; x: number; y: number; toX: number; toY: number; over?: string } | { type: "step"; id: string; toX: number; toY: number; over?: string }
 
-const margin = { x: 24, top: 40, bottom: 28 }
-const zooms = [0.5, 0.65, 0.8, 1, 1.25]
-
-export function FlowCanvas({ flow, kinds, results, edits, untried, picked, lit, asking, icons = {}, onPick, onConnect, onMove }: FlowCanvasProps) {
-  const box = React.useRef<HTMLDivElement>(null)
+export function FlowCanvas({ flow, kinds, results, edits, untried, picked, lit, asking, icons = {}, river, zoom, offset, onPick, onConnect, onMove }: FlowCanvasProps) {
   const plane = React.useRef<HTMLDivElement>(null)
-  const [room, setRoom] = React.useState(0)
-  const [zoomed, setZoomed] = React.useState<number | null>(null)
   const [drag, setDrag] = React.useState<Drag | null>(null)
   /** A drag ends with a click on what it started on. That click is not meant as one. */
   const dragged = React.useRef(false)
-
-  React.useLayoutEffect(() => {
-    const element = box.current
-    if (!element) return
-    const update = () => setRoom(element.clientWidth)
-    update()
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  const river = React.useMemo(() => layoutRiver(flow, kinds, results, room - margin.x * 2), [flow, kinds, results, room])
-  const width = river.width + margin.x * 2
-  const height = river.height + margin.top + margin.bottom
-  const fit = room ? Math.min(1, Math.max(0.8, room / width)) : 1
-  const zoom = zoomed ?? fit
-
-  // Keeps what is picked in sight when the workflow is wider than the screen. Only sideways, so the page never jumps.
-  const target = picked?.type === "step" ? river.steps.find((step) => step.id === picked.id) : picked?.type === "way" ? river.ways.find((way) => way.key === wayKey(picked.spot))?.plus : undefined
-  const targetX = target?.x
-  const seen = React.useRef(false)
-  React.useEffect(() => {
-    const element = box.current
-    if (!element || targetX === undefined || !room) return
-    const left = (targetX + margin.x) * zoom
-    const right = left + cardWidth * zoom
-    if (left >= element.scrollLeft + 8 && right <= element.scrollLeft + room - 8) return
-    const calm = !seen.current || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    seen.current = true
-    element.scrollTo?.({ left: (left + right - room) / 2, behavior: calm ? "auto" : "smooth" })
-  }, [targetX, zoom, room])
 
   const editOf = new Map(edits.map((edit) => [edit.stepId, edit.what]))
   const byId = new Map(results.map((result) => [result.item.id, result]))
@@ -82,7 +48,7 @@ export function FlowCanvas({ flow, kinds, results, edits, untried, picked, lit, 
 
   const pointAt = (event: React.PointerEvent) => {
     const rect = plane.current!.getBoundingClientRect()
-    return { toX: (event.clientX - rect.left) / zoom - margin.x, toY: (event.clientY - rect.top) / zoom - margin.top }
+    return { toX: (event.clientX - rect.left) / zoom, toY: (event.clientY - rect.top) / zoom }
   }
   const under = (event: React.PointerEvent, name: "step" | "way") =>
     (document.elementsFromPoint?.(event.clientX, event.clientY) ?? []).map((element) => element.closest<HTMLElement>(`[data-${name}]`)?.dataset[name]).find(Boolean)
@@ -97,29 +63,30 @@ export function FlowCanvas({ flow, kinds, results, edits, untried, picked, lit, 
   }
   const drop = () => {
     if (!drag) return
+    // After the click that ends this drag, a press on Enter counts again.
+    setTimeout(() => void (dragged.current = false))
     if (drag.over && drag.type === "way") onConnect(drag.spot, drag.over)
     const way = drag.type === "step" && river.ways.find((one) => one.key === drag.over)
     if (way && drag.type === "step") onMove(drag.id, { from: way.from, way: way.way })
     setDrag(null)
   }
-  /** Fingers scroll the canvas. On a touch screen, the panel below does what dragging does here. */
+  /** Fingers scroll the canvas. On a touch screen, the cards do what dragging does here. */
   const canDrag = (event: React.PointerEvent) => event.button === 0 && event.pointerType !== "touch"
 
-  const zoomTo = (by: 1 | -1) => setZoomed(by === 1 ? (zooms.find((one) => one > zoom + 0.01) ?? zoom) : (zooms.findLast((one) => one < zoom - 0.01) ?? zoom))
+  const chosenWork = picked?.type === "work" ? byId.get(picked.id) : undefined
+  const ghost = chosenWork && (chosenWork.state === "different" || chosenWork.state === "untested" || chosenWork.state === "failed") ? ghostOf(river, chosenWork) : null
 
   return (
-    <div className="relative">
-      <div ref={box} role="group" aria-label="Workflow" tabIndex={-1} className="overflow-x-auto overscroll-x-contain outline-none">
-        <div style={{ width: Math.max(room, width * zoom), height: height * zoom }}>
-          <div
-            ref={plane}
-            className={cn("relative origin-top-left", drag && "cursor-grabbing select-none")}
-            style={{ width, height, transform: `scale(${zoom})`, marginLeft: Math.max(0, (room - width * zoom) / 2) }}
-            onPointerMove={move}
-            onPointerUp={drop}
-            onPointerCancel={() => setDrag(null)}
-          >
-            <div className="absolute" style={{ left: margin.x, top: margin.top }}>
+    <div
+      ref={plane}
+      role="group"
+      aria-label="Workflow"
+      className={cn("absolute top-0 left-0 origin-top-left transition-transform duration-400 ease-spring motion-reduce:transition-none", drag && "cursor-grabbing select-none")}
+      style={{ width: river.width, height: river.height, transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+      onPointerMove={move}
+      onPointerUp={drop}
+      onPointerCancel={() => setDrag(null)}
+    >
               {river.steps.map(({ id, x, y, height: tall, count, connected }) => {
                 const step = stepAt(flow, id)
                 const kind = step && kindOf(kinds, step)
@@ -132,17 +99,17 @@ export function FlowCanvas({ flow, kinds, results, edits, untried, picked, lit, 
                   id === START
                     ? ["", ""]
                     : missing.length
-                      ? ["Not filled in", "text-attention"]
+                      ? ["Not filled in", flagged]
                       : !connected
-                        ? ["Nothing leads here", "text-attention"]
+                        ? ["Nothing leads here", flagged]
                         : asking && waiting
                           ? [`Asking about ${held.length}`, shine]
                           : failed.length
                             ? [plural(failed.length, "error"), "text-foreground"]
                             : held.length
-                              ? [`${held.length} not tested`, "text-attention"]
+                              ? [`${held.length} not tested`, flagged]
                               : untried.has(id)
-                                ? ["No past work came here", "text-attention"]
+                                ? ["No past work came here", flagged]
                                 : editOf.has(id)
                                   ? [editOf.get(id) === "added" ? "New" : "Changed", "text-muted-foreground"]
                                   : ["", ""]
@@ -223,7 +190,7 @@ export function FlowCanvas({ flow, kinds, results, edits, untried, picked, lit, 
                     const dim = lit.size > 0 && !lit.has(strand.id)
                     const open = result.state === "untested"
                     return (
-                      <g key={strand.id} className={cn("transition-opacity duration-300 motion-reduce:transition-none", dim && "opacity-25")}>
+                      <g key={strand.id} className={cn("transition-opacity duration-300 motion-reduce:transition-none", dim && "opacity-20")}>
                         <path
                           // A line that takes another way is drawn anew, so the eye catches it.
                           key={strand.route}
@@ -234,7 +201,7 @@ export function FlowCanvas({ flow, kinds, results, edits, untried, picked, lit, 
                           pathLength={100}
                           strokeDasharray={100}
                           strokeLinecap="round"
-                          strokeWidth={chosen ? 4 : result.state === "same" ? 1.25 : 2}
+                          strokeWidth={chosen ? 3.5 : result.state === "same" ? 1.25 : 2}
                           className={cn(
                             "animate-agent-countdown transition-[d,stroke,stroke-width] duration-400 motion-reduce:animate-none motion-reduce:transition-none",
                             open ? "stroke-attention" : result.state === "same" && !chosen ? "stroke-foreground/28" : "stroke-foreground"
@@ -242,12 +209,18 @@ export function FlowCanvas({ flow, kinds, results, edits, untried, picked, lit, 
                           style={{ animationDuration: "900ms", animationDelay: `${Math.min(index * 9, 500)}ms`, animationFillMode: "both", animationTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)" }}
                         />
                         {strand.stopped && <circle cx={strand.end.x} cy={strand.end.y} r={chosen ? 4 : 2.5} className={open ? "fill-attention" : "fill-foreground"} />}
-                        <path d={strand.path} fill="none" stroke="transparent" pointerEvents="stroke" strokeWidth={6} className="cursor-pointer" onClick={() => onPick({ type: "work", id: strand.id })}>
+                        <path d={strand.path} fill="none" stroke="transparent" data-hit="" pointerEvents="stroke" strokeWidth={6} className="cursor-pointer" onClick={() => onPick({ type: "work", id: strand.id })}>
                           <title>{result.item.label}</title>
                         </path>
                       </g>
                     )
                   })}
+                {ghost && (
+                  <g data-slot="flow-studio-ghost">
+                    <path d={ghost.path} fill="none" strokeWidth={2} strokeDasharray="1 6" strokeLinecap="round" className="stroke-foreground" />
+                    <circle cx={ghost.x} cy={ghost.y} r={4.5} strokeWidth={2} className="fill-card stroke-foreground" />
+                  </g>
+                )}
                 {drag?.type === "way" && <path d={`M${drag.x} ${drag.y}L${drag.toX} ${drag.toY}`} fill="none" strokeWidth={2} strokeLinecap="round" className="stroke-foreground" />}
               </svg>
 
@@ -297,23 +270,32 @@ export function FlowCanvas({ flow, kinds, results, edits, untried, picked, lit, 
                   {stepAt(flow, drag.id)?.name}
                 </span>
               )}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="flex justify-end gap-0.5 px-3 pb-2">
-        <button type="button" aria-label="Zoom out" disabled={zoom <= zooms[0]! + 0.01} onClick={() => zoomTo(-1)} className={quietButton}>
-          <Minus aria-hidden />
-        </button>
-        <button type="button" aria-label="Fit" onClick={() => setZoomed(null)} className={quietButton}>
-          <Maximize2 aria-hidden />
-        </button>
-        <button type="button" aria-label="Zoom in" disabled={zoom >= zooms.at(-1)! - 0.01} onClick={() => zoomTo(1)} className={quietButton}>
-          <Plus aria-hidden />
-        </button>
-      </div>
     </div>
   )
+}
+
+/** The way it goes in the published version, from where the two versions part. */
+function ghostOf(river: River, { before, after }: Result): { path: string; x: number; y: number } | null {
+  let shared = 0
+  while (shared < before.hops.length && before.hops[shared]!.stepId === after.hops[shared]?.stepId && before.hops[shared]!.way === after.hops[shared]?.way) shared++
+  const from = Math.max(0, shared - 1)
+  // Steps that you removed are not on the canvas any more, so the line skips them.
+  const stops = before.hops.slice(from).flatMap((hop) => {
+    const box = river.steps.find((step) => step.id === hop.stepId)
+    const way = river.ways.find((one) => one.from === hop.stepId && one.way === hop.way)
+    return box ? [{ x: box.x, in: box.y + box.height - (box.height - headHeight) / 2, out: way?.y ?? box.y + headHeight + (box.height - headHeight) / 2 }] : []
+  })
+  if (stops.length < 2) return null
+  let path = ""
+  stops.forEach((stop, index) => {
+    const last = stops[index - 1]
+    if (!last) return void (path = `M${stop.x + cardWidth} ${stop.out}`)
+    const half = (last.x + cardWidth + stop.x) / 2
+    const inner = stop.x + cardWidth / 2
+    path += `C${half} ${last.out} ${half} ${stop.in} ${stop.x} ${stop.in}C${inner} ${stop.in} ${inner} ${stop.out} ${stop.x + cardWidth} ${stop.out}`
+  })
+  const end = stops.at(-1)!
+  return { path, x: end.x + cardWidth, y: end.out }
 }
 
 const weight = (result: Result) => ({ same: 0, untested: 1, different: 2, failed: 3 })[result.state]

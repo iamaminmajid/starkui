@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest"
 
 import {
@@ -27,6 +27,7 @@ import {
 } from "@/registry/pro/flow-studio/flow"
 import { FlowStudio, type PublishReport } from "@/registry/pro/flow-studio/flow-studio"
 import { layoutRiver } from "@/registry/pro/flow-studio/river"
+import { findSpot } from "@/registry/pro/flow-studio/spots"
 import FlowStudioDemo from "@/pro/flow-studio/demo"
 
 afterEach(cleanup)
@@ -189,11 +190,11 @@ test("adds, moves and removes a step without dragging", () => {
   studio()
   fireEvent.click(button("Add a step after Small, Yes"))
   fireEvent.click(button(/^Say/))
-  expect(screen.getByText("Still to fill in: Text.")).toBeTruthy()
+  expect(screen.getByText("Still to fill in: Text")).toBeTruthy()
   fireEvent.change(screen.getByRole("textbox", { name: "Text" }), { target: { value: "Hello" } })
   expect(screen.getByText("1 of 5 end differently")).toBeTruthy()
   fireEvent.click(button("Add a step after Comes in"))
-  fireEvent.change(screen.getByRole("combobox", { name: "Or move a step here" }), { target: { value: screen.getAllByRole<HTMLOptionElement>("option", { name: "Say" }).at(-1)!.value } })
+  fireEvent.change(screen.getByRole("combobox", { name: "Or move here" }), { target: { value: screen.getAllByRole<HTMLOptionElement>("option", { name: "Say" }).at(-1)!.value } })
   expect(screen.getByText("5 of 5 end differently")).toBeTruthy()
   fireEvent.click(button("Remove Say"))
   expect(screen.getByText("Everything ends the same")).toBeTruthy()
@@ -206,11 +207,11 @@ test("asks the AI again only when a person says so, and shows what got no answer
   fireEvent.click(step("Sort"))
   fireEvent.change(screen.getByRole("textbox", { name: "Word" }), { target: { value: "ba" } })
   expect(ask).not.toHaveBeenCalled()
-  expect(screen.getByText("5 could not be tested")).toBeTruthy()
-  fireEvent.click(button("Ask again about 5"))
-  await screen.findByText("1 question got no answer.")
+  expect(button(/^Sort.*5 not tested$/)).toBeTruthy()
+  fireEvent.click(button("Ask again"))
+  await screen.findByText("1 got no answer")
   expect(ask).toHaveBeenCalledTimes(5)
-  fireEvent.click(button("Ask again about 1"))
+  fireEvent.click(button("Ask again"))
   await screen.findByText("Everything ends the same")
   expect(ask).toHaveBeenCalledTimes(6)
 })
@@ -221,39 +222,68 @@ test("can stop asking, and a late answer changes nothing", async () => {
   studio()
   fireEvent.click(step("Sort"))
   fireEvent.change(screen.getByRole("textbox", { name: "Word" }), { target: { value: "ba" } })
-  fireEvent.click(button("Ask again about 5"))
+  fireEvent.click(button("Ask again"))
   await waitFor(() => expect(done).toHaveLength(4))
   fireEvent.click(button("Stop"))
   await act(async () => done.forEach((answer) => answer()))
-  expect(button("Ask again about 5")).toBeTruthy()
+  expect(button("Ask again")).toBeTruthy()
   expect(done).toHaveLength(4)
 })
 
 test("a result marked as wrong blocks publishing until it ends in another way", async () => {
   const onPublish = vi.fn<(report: PublishReport) => Promise<void>>().mockRejectedValueOnce(new Error("Somebody else published.")).mockResolvedValue()
   studio({ defaultDraft: limit(50), onPublish })
-  fireEvent.click(button(/Say.*Pay/))
-  fireEvent.click(within(document.querySelector("[data-slot=flow-studio] li:not([hidden]) ul")!.closest("li")!).getByRole("button", { name: /Work c/ }))
-  fireEvent.click(button("This is wrong"))
+  fireEvent.click(button(/ends? differently/))
+  fireEvent.click(button(/^Work c/))
+  fireEvent.click(button("Wrong"))
   fireEvent.click(button("Publish…"))
-  expect(button(/^Publish with/)).toHaveProperty("disabled", true)
-  fireEvent.click(button("You marked how Work c ends as wrong."))
+  expect(button("Publish anyway")).toHaveProperty("disabled", true)
+  fireEvent.click(button("Show Work c is marked wrong"))
   fireEvent.click(step("Small"))
-  fireEvent.change(screen.getByRole("slider"), { target: { value: "35" } })
+  fireEvent.change(screen.getByRole("slider", { name: "At most" }), { target: { value: "35" } })
   fireEvent.click(button("Publish…"))
   expect(screen.getByText("What they answer.")).toBeTruthy()
-  fireEvent.click(button(/^Publish with/))
+  fireEvent.click(button("Publish anyway"))
   await screen.findByText("Not published. Somebody else published.")
-  fireEvent.click(button(/^Publish with/))
+  fireEvent.click(button("Publish anyway"))
   await waitFor(() => expect(onPublish).toHaveBeenCalledTimes(2))
-  expect(onPublish.mock.calls[1]![0]).toMatchObject({ base: flow, open: expect.arrayContaining(["What they answer."]) })
+  expect(onPublish.mock.calls[1]![0]).toMatchObject({ base: flow, open: expect.arrayContaining(["1: Can’t be tested: What they answer."]) })
   expect(onPublish.mock.calls[1]![0].flow.steps[1]!.settings.limit).toBe(35)
 })
 
 test("the demo opens with real differences and says what is made up", () => {
   render(<FlowStudioDemo />)
   expect(screen.getByText("5 of 48 end differently")).toBeTruthy()
-  expect(screen.getByText("5 could not be tested")).toBeTruthy()
+  expect(button("9 not checked")).toBeTruthy()
   expect(screen.getByText(/word search plays the AI/)).toBeTruthy()
   expect(document.querySelectorAll("[data-slot=flow-studio-strand]")).toHaveLength(48)
+})
+
+test("steps through what needs a person, and closes with Escape or a click next to it", () => {
+  studio({ defaultDraft: setSetting(limit(50), kinds, "sorry", "text", "No") })
+  expect(screen.getByRole("list", { name: "Results" })).toBeTruthy()
+  fireEvent.click(button("2 need you, show the next"))
+  expect(screen.getByRole("dialog", { name: "Work c" })).toBeTruthy()
+  expect(document.querySelector("[data-slot=flow-studio-ghost]")).toBeTruthy()
+  fireEvent.click(button("Right"))
+  fireEvent.click(button("1 need you, show the next"))
+  expect(screen.getByRole("dialog", { name: "Work d" })).toBeTruthy()
+  fireEvent.click(button("Right"))
+  expect(button("All looked at")).toHaveProperty("disabled", true)
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })
+  expect(screen.queryByRole("dialog")).toBeNull()
+  fireEvent.change(screen.getByRole("slider", { name: "Past work" }), { target: { value: "4" } })
+  expect(screen.getByRole("dialog", { name: "Work e" })).toBeTruthy()
+  fireEvent.click(document.querySelector("[data-slot=flow-studio-canvas]")!)
+  expect(screen.queryByRole("dialog")).toBeNull()
+})
+
+test("a floating card takes the free place that is closest", () => {
+  const inside = { x: 0, y: 0, width: 1000, height: 600 }
+  const wall = { x: 300, y: 0, width: 400, height: 400 }
+  const spot = findSpot({ width: 200, height: 100 }, { x: 500, y: 390, width: 0, height: 0 }, { inside, avoid: [{ rect: wall, weight: 10 }] })
+  expect(spot.covered).toBe(0)
+  expect(spot.y).toBeGreaterThanOrEqual(400)
+  // A screen that is too small still gives an answer.
+  expect(findSpot({ width: 200, height: 100 }, wall, { inside: { x: 5, y: 5, width: 50, height: 50 }, avoid: [] })).toMatchObject({ x: 5, y: 5 })
 })

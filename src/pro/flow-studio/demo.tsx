@@ -239,43 +239,44 @@ export default function FlowStudioDemo() {
   const [turn, setTurn] = useState(0)
   const [live, setLive] = useState(published)
   return (
-    <div className="mx-auto w-full max-w-[100rem] px-3 py-4 sm:px-6 sm:py-6">
-      <FlowStudio
-        key={turn}
-        published={live}
-        defaultDraft={edited}
-        kinds={kinds}
-        icons={icons}
-        work={work}
-        workLabel="48 refund requests from yesterday"
-        measures={measures}
-        renderWork={(item) => (
-          <blockquote className="rounded-xl bg-muted px-4 py-3 text-sm text-pretty">
-            {String(item.data.message)}
-            <footer className="mt-1 text-[0.8125rem]/5 text-muted-foreground">
-              {String(item.data.product)}, delivered {String(item.data.days)} days ago, {item.data.photo ? "with a photo" : "no photo"}
-            </footer>
-          </blockquote>
-        )}
-        onPublish={async ({ flow }) => {
-          await wait(900)
-          setLive(flow)
-        }}
-      />
-      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.8125rem]/5 text-muted-foreground">
-        <p className="mr-auto max-w-3xl text-pretty">The shop and its 48 requests are made up, and a word search plays the AI. Your edits, the test and every result are worked out for real.</p>
-        <button
-          type="button"
-          onClick={() => {
-            setLive(published)
-            setTurn((value) => value + 1)
-          }}
-          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 font-medium transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <RotateCcw aria-hidden className="size-4" />
-          Start again
-        </button>
-      </div>
-    </div>
+    <FlowStudio
+      key={turn}
+      className="h-[calc(100dvh-3.5rem)]"
+      published={live}
+      defaultDraft={edited}
+      kinds={kinds}
+      icons={icons}
+      work={work}
+      workLabel="48 refund requests from yesterday"
+      measures={measures}
+      about={
+        <>
+          The shop and its requests are made up, and a word search plays the AI. The test and every result are worked out for real.
+          <button
+            type="button"
+            onClick={() => {
+              setLive(published)
+              setTurn((value) => value + 1)
+            }}
+            className="mt-2 flex items-center gap-1.5 rounded-sm font-medium text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <RotateCcw aria-hidden className="size-3.5" />
+            Start again
+          </button>
+        </>
+      }
+      renderWork={(item) => (
+        <blockquote className="rounded-lg bg-muted px-3 py-2 text-[0.8125rem]/5 text-pretty">
+          {String(item.data.message)}
+          <footer className="mt-0.5 text-xs/4.5 text-muted-foreground">
+            {String(item.data.product)}, day {String(item.data.days)}, {item.data.photo ? "photo" : "no photo"}
+          </footer>
+        </blockquote>
+      )}
+      onPublish={async ({ flow }) => {
+        await wait(900)
+        setLive(flow)
+      }}
+    />
   )
 }

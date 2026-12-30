@@ -32,3 +32,15 @@ export function Sample({ look, className }: { look: "same" | "different" | "unte
     </svg>
   )
 }
+
+export const surface = "rounded-2xl border bg-card text-card-foreground shadow-lift"
+export const chip = cn(button, "rounded-full border bg-card px-3 tabular-nums shadow-xs hover:bg-muted")
+/** For words that need a person. The dot has the color, so the words stay easy to read. */
+export const flagged = "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:shrink-0 before:rounded-full before:bg-attention empty:before:hidden"
+
+/** Marks what nobody has checked. */
+export const DoubtMark = ({ className, title }: { className?: string; title?: string }) => (
+  <span aria-hidden title={title} className={cn("inline-grid size-4 shrink-0 place-items-center rounded-full bg-attention text-[0.625rem]/none font-bold text-attention-foreground", className)}>
+    ?
+  </span>
+)

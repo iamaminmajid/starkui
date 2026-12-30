@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRight, Check, ChevronRight, LoaderCircle, Trash2, X } from "lucide-react"
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Info, LoaderCircle, Trash2, X } from "lucide-react"
 
 import {
   canConnect,
@@ -10,10 +10,8 @@ import {
   missingIn,
   nextAt,
   stepAt,
-  START,
   verdictOn,
   waysOf,
-  type Effect,
   type Flow,
   type FlowEdit,
   type Result,
@@ -26,89 +24,107 @@ import {
   type Value,
   type Verdicts,
 } from "@/registry/pro/flow-studio/flow"
-import { field, focusRing, mainButton, plainButton, plural, quietButton, Sample, small } from "@/registry/pro/flow-studio/parts"
+import { DoubtMark, field, flagged, focusRing, mainButton, plainButton, plural, quietButton, Sample, shine, small } from "@/registry/pro/flow-studio/parts"
 import { cn } from "@/lib/utils"
 
-/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
-const flagged =
-  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
+const Title = ({ children }: { children: React.ReactNode }) => <h4 className="text-xs text-muted-foreground">{children}</h4>
+const rowButton = cn("-mx-1.5 block w-[calc(100%+0.75rem)] rounded-lg px-1.5 py-1 text-left text-xs/4.5 transition-colors hover:bg-muted pointer-coarse:py-2", focusRing, "focus-visible:-outline-offset-2")
+const list = "-mx-1.5 max-h-48 overflow-x-hidden overflow-y-auto px-1.5 [scrollbar-width:thin]"
+const iconButton = cn(quietButton, "size-8 px-0 pointer-coarse:w-10")
 
-const Title = ({ children }: { children: React.ReactNode }) => <h4 className="text-xs font-medium text-muted-foreground">{children}</h4>
+/* Work that ended in the same way */
 
-/* Results */
+/** One mark for each piece of work. Filled once somebody said it is right. */
+const Looked = ({ results, verdicts }: { results: Result[]; verdicts: Verdicts }) => (
+  <span aria-hidden className="flex h-5 max-w-20 flex-wrap items-center justify-end gap-1 overflow-hidden">
+    {results.map((result) => {
+      const verdict = verdictOn(result, verdicts)
+      return <span key={result.item.id} className={cn("h-4 w-1 rounded-full", verdict?.right ? "bg-foreground/25" : verdict ? "bg-attention" : "bg-foreground")} />
+    })}
+  </span>
+)
 
-export function GroupRow({ group, open, verdicts, picked, stepName, onOpen, onPick, onVerdict }: {
+export function GroupPane({ group, full, verdicts, stepName, asking, notAnswered, waiting, onOpen, onPick, onRight, onAsk, onStop }: {
   group: ResultGroup
-  open: boolean
+  full: boolean
   verdicts: Verdicts
-  picked: string | null
   stepName?: string
+  asking: boolean
+  notAnswered: number
+  /** How many can still be asked. */
+  waiting: number
   onOpen: () => void
   onPick: (id: string) => void
-  onVerdict: (results: Result[], right: boolean | null) => void
+  onRight: (results: Result[]) => void
+  onAsk: () => void
+  onStop: () => void
 }) {
-  const id = React.useId()
   const untested = group.state === "untested"
-  const said = group.results.map((result) => verdictOn(result, verdicts))
-  const left = said.filter((verdict) => !verdict).length
-  const wrong = said.filter((verdict) => verdict && !verdict.right).length
+  const count = group.results.length
+  const left = group.results.filter((result) => !verdictOn(result, verdicts))
+  const changed = group.state === "different" && group.from !== group.to
+  const word = untested ? "not tested" : group.state === "failed" ? (count === 1 ? "error" : "errors") : count === 1 ? "ends differently" : "end differently"
+  const top = changed ? (
+    <>
+      {group.from} <ArrowRight aria-label="becomes" className="mb-px inline size-3" /> <span className="text-foreground">{group.to}</span>
+    </>
+  ) : (
+    (stepName ?? group.title)
+  )
   return (
-    <li>
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={onOpen} className={cn("flex w-full items-start gap-2.5 px-4 py-2.5 text-left transition-colors hover:bg-muted sm:px-5", focusRing, "focus-visible:-outline-offset-2")}>
-        <span className="flex h-5 items-center">
-          <Sample look={untested ? "untested" : "different"} />
+    <>
+      <button type="button" aria-expanded={full} onClick={onOpen} className={cn("block w-full rounded-lg text-left", focusRing)}>
+        <span className="block truncate text-xs/4 text-muted-foreground">{top}</span>
+        <span className="mt-1.5 flex h-7 items-center gap-2">
+          {untested && <span aria-hidden className="size-2 shrink-0 rounded-full bg-attention" />}
+          <span className="text-2xl/7 font-semibold tracking-tight">{count}</span>
+          <span className="mr-auto text-[0.8125rem] font-medium">{word}</span>
+          {!untested && <Looked results={group.results} verdicts={verdicts} />}
         </span>
-        <span className={cn("w-6 shrink-0 text-right text-sm/5 font-semibold", untested && "text-attention")}>{group.results.length}</span>
-        <span className="min-w-0 flex-1 text-sm/5">
-          {group.state === "different" && group.from !== group.to ? (
-            <>
-              <span className="text-muted-foreground">{group.from}</span> <ArrowRight aria-label="becomes" className="inline size-3.5 text-muted-foreground" /> <span className="font-medium">{group.to}</span>
-            </>
-          ) : (
-            <span className="text-pretty">
-              {stepName && <span className="font-medium">{stepName}. </span>}
-              {group.title}
-            </span>
-          )}
-          {!untested && (left < group.results.length || wrong > 0) && (
-            <span className="block text-[0.8125rem]/5 text-muted-foreground">{wrong > 0 ? `${wrong} marked wrong` : left > 0 ? `${left} still to look at` : "All looked at"}</span>
-          )}
-        </span>
-        <ChevronRight aria-hidden className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-90")} />
       </button>
-      <div id={id} hidden={!open} className="pb-2">
-        <ul>
-          {group.results.map((result, index) => {
-            const verdict = said[index]
+      {full && (untested || !changed) && <p className="mt-2 text-xs/4.5 text-pretty text-muted-foreground">{group.title}</p>}
+      {(untested ? waiting > 0 || asking : left.length > 0) && (
+        <div className="mt-2.5 flex items-center gap-2">
+          {untested ? (
+            <Ask asking={asking} notAnswered={notAnswered} onAsk={onAsk} onStop={onStop} />
+          ) : (
+            <button type="button" onClick={() => onRight(left)} className={plainButton}>
+              <Check aria-hidden /> {left.length === 1 ? "Right" : "All right"}
+            </button>
+          )}
+        </div>
+      )}
+      {full && (
+        <ul aria-label="Past work" className={cn(list, "mt-2.5 border-t pt-1.5")}>
+          {group.results.map((result) => {
+            const verdict = verdictOn(result, verdicts)
             return (
               <li key={result.item.id}>
-                <button
-                  type="button"
-                  aria-current={picked === result.item.id ? "true" : undefined}
-                  onClick={() => onPick(result.item.id)}
-                  className={cn("flex w-full items-center gap-2 py-1.5 pr-4 pl-10 text-left text-[0.8125rem]/5 hover:bg-muted sm:pr-5 sm:pl-11 pointer-coarse:py-2.5", picked === result.item.id && "bg-muted", focusRing, "focus-visible:-outline-offset-2")}
-                >
-                  <span className="min-w-0 truncate">{result.item.label}</span>
-                  {verdict && (verdict.right ? <Check aria-label="Right" className="size-3.5 shrink-0 text-success" /> : <X aria-label="Wrong" className="size-3.5 shrink-0 text-attention" />)}
-                  <span className="ml-auto shrink-0 text-muted-foreground">{result.item.detail}</span>
+                <button type="button" onClick={() => onPick(result.item.id)} className={rowButton}>
+                  <span className="flex items-center gap-2">
+                    <span className="min-w-0 truncate">{result.item.label}</span>
+                    {verdict && (verdict.right ? <Check aria-label="Right" className="size-3.5 shrink-0" /> : <X aria-label="Wrong" className="size-3.5 shrink-0 text-attention" />)}
+                    <span className="ml-auto shrink-0 text-muted-foreground">{result.item.detail}</span>
+                  </span>
                 </button>
               </li>
             )
           })}
         </ul>
-        {!untested && (
-          <div className="flex gap-1.5 pt-1.5 pl-10 sm:pl-11">
-            {left > 0 && (
-              <button type="button" onClick={() => onVerdict(group.results.filter((result) => !verdictOn(result, verdicts)), true)} className={plainButton}>
-                <Check aria-hidden /> {left === 1 ? "This is right" : `These ${left} are right`}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </li>
+      )}
+    </>
   )
 }
+
+/** Asks the AI about work whose question changed. */
+const Ask = ({ asking, notAnswered, onAsk, onStop }: { asking: boolean; notAnswered: number; onAsk: () => void; onStop: () => void }) => (
+  <>
+    <button type="button" onClick={asking ? onStop : onAsk} className={plainButton}>
+      {asking ? "Stop" : "Ask again"}
+    </button>
+    {asking ? <span className={cn("text-[0.8125rem] font-medium", shine)}>Asking</span> : notAnswered > 0 && <span className={cn("text-xs", flagged)}>{notAnswered} got no answer</span>}
+  </>
+)
 
 /* One step */
 
@@ -125,10 +141,10 @@ function NumberField({ setting, step, past, onChange }: { setting: Extract<Setti
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+        <label htmlFor={id} className="text-xs text-muted-foreground">
           {setting.label}
         </label>
-        <output htmlFor={id} className="text-xl/7 font-semibold tracking-tight">
+        <output htmlFor={id} className="text-2xl/7 font-semibold tracking-tight">
           {show(now)}
         </output>
       </div>
@@ -168,7 +184,7 @@ function NumberField({ setting, step, past, onChange }: { setting: Extract<Setti
       />
       <div className="mt-1 flex justify-between text-xs text-muted-foreground">
         <span>{show(min)}</span>
-        {past.length > 0 && <span>Each mark is one from the past{outside > 0 && `, ${outside} off the scale`}</span>}
+        {outside > 0 && <span>{outside} off the scale</span>}
         <span>{show(max)}</span>
       </div>
     </div>
@@ -181,7 +197,7 @@ function SettingField({ setting, step, past, onChange }: { setting: Setting; ste
   const value = String(step.settings[setting.id] ?? "")
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-muted-foreground">
+      <label htmlFor={id} className="mb-1 block text-xs text-muted-foreground">
         {setting.label}
       </label>
       {setting.type === "choice" ? (
@@ -203,13 +219,19 @@ function SettingField({ setting, step, past, onChange }: { setting: Setting; ste
   )
 }
 
-export function StepPane({ flow, kinds, step, results, edit, untried, onSetting, onRename, onRemove, onConnect, onPick }: {
+export function StepPane({ flow, kinds, step, results, edit, untried, waiting, asking, notAnswered, onAsk, onStop, onSetting, onRename, onRemove, onConnect, onPick }: {
   flow: Flow
   kinds: StepKind[]
   step: Step
   results: Result[]
   edit?: FlowEdit
   untried: boolean
+  /** How much past work waits here to be asked again. */
+  waiting: number
+  asking: boolean
+  notAnswered: number
+  onAsk: () => void
+  onStop: () => void
   onSetting: (setting: string, value: Value) => void
   onRename: (name: string) => void
   onRemove: () => void
@@ -219,6 +241,8 @@ export function StepPane({ flow, kinds, step, results, edit, untried, onSetting,
   const kind = kindOf(kinds, step)
   const missing = missingIn(kinds, step)
   const nameId = React.useId()
+  const moreId = React.useId()
+  const [more, setMore] = React.useState<"about" | "here" | "ways" | "edits" | null>(null)
   const here = results.flatMap((result) => {
     const hop = result.after.hops.find((one) => one.stepId === step.id)
     if (hop) return [{ result, data: hop.data, way: hop.way, note: hop.note, doubt: hop.doubt, open: false }]
@@ -226,25 +250,35 @@ export function StepPane({ flow, kinds, step, results, edit, untried, onSetting,
     return end.type !== "done" && end.stepId === step.id ? [{ result, data: end.data, way: undefined, note: end.why, doubt: undefined, open: end.type !== "failed" }] : []
   })
   const ways = waysOf(kinds, step)
+  const settings = (kind?.settings ?? []).filter((setting) => setting.show?.(step.settings) !== false)
+  const tab = (id: NonNullable<typeof more>, label: React.ReactNode) => (
+    <button type="button" aria-expanded={more === id} aria-controls={moreId} onClick={() => setMore(more === id ? null : id)} className={cn(quietButton, "h-7 px-2 text-xs", more === id && "bg-foreground/6 text-foreground")}>
+      {label}
+    </button>
+  )
   return (
-    <div className="grid gap-x-8 gap-y-6 p-4 sm:p-5 @2xl:grid-cols-2">
-      <div className="min-w-0 space-y-5">
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <label htmlFor={nameId} className="sr-only">
-              Name of this step
-            </label>
-            <input id={nameId} value={step.name} onChange={(event) => onRename(event.target.value)} onBlur={() => !step.name.trim() && onRename(kind?.label ?? step.id)} className={cn("-ml-2 w-full rounded-lg border border-transparent bg-transparent px-2 py-0.5 text-base font-semibold hover:border-input", focusRing)} />
-            <p className={cn(small, "text-pretty text-muted-foreground")}>{kind?.about}</p>
-          </div>
-          <button type="button" aria-label={`Remove ${step.name}`} onClick={onRemove} className={quietButton}>
-            <Trash2 aria-hidden />
-          </button>
-        </div>
-        {missing.length > 0 && <p className={cn(small, flagged)}>Still to fill in: {missing.join(", ")}.</p>}
-        {(kind?.settings ?? [])
-          .filter((setting) => setting.show?.(step.settings) !== false)
-          .map((setting) => (
+    <>
+      <div className="flex items-center">
+        <label htmlFor={nameId} className="sr-only">
+          Name of this step
+        </label>
+        <input
+          id={nameId}
+          value={step.name}
+          onChange={(event) => onRename(event.target.value)}
+          onBlur={() => !step.name.trim() && onRename(kind?.label ?? step.id)}
+          className={cn("-ml-1.5 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-sm font-semibold hover:border-input pointer-coarse:text-base", focusRing)}
+        />
+        <button type="button" aria-label="About this step" aria-expanded={more === "about"} aria-controls={moreId} onClick={() => setMore(more === "about" ? null : "about")} className={iconButton}>
+          <Info aria-hidden />
+        </button>
+        <button type="button" aria-label={`Remove ${step.name}`} onClick={onRemove} className={cn(iconButton, "-mr-1.5")}>
+          <Trash2 aria-hidden />
+        </button>
+      </div>
+      {settings.length > 0 && (
+        <div className="mt-2 space-y-3">
+          {settings.map((setting) => (
             <SettingField
               key={setting.id}
               setting={setting}
@@ -260,64 +294,75 @@ export function StepPane({ flow, kinds, step, results, edit, untried, onSetting,
               }
             />
           ))}
-        {ways.length > 0 && (
-          <div className="space-y-2">
-            <Title>Then go to</Title>
+        </div>
+      )}
+      {(missing.length > 0 || untried || kind?.blind) && (
+        <ul className="mt-3 space-y-1 text-xs/4.5">
+          {missing.length > 0 && <li className={flagged}>Still to fill in: {missing.join(", ")}</li>}
+          {untried && <li className="flex gap-1.5"><DoubtMark /> No past work got through here</li>}
+          {kind?.blind && <li className="flex gap-1.5"><DoubtMark /><span><span className="sr-only">Can’t be tested: </span>{kind.blind}</span></li>}
+        </ul>
+      )}
+      {waiting > 0 && (
+        <div className="mt-3 flex items-center gap-2">
+          <span className={cn("mr-auto text-[0.8125rem]", flagged)}>
+            <span className="font-semibold">{waiting}</span> not tested
+          </span>
+          <Ask asking={asking} notAnswered={notAnswered} onAsk={onAsk} onStop={onStop} />
+        </div>
+      )}
+      <div className="mt-3 -mb-1 flex gap-0.5 border-t pt-2">
+        {tab("here", `${here.length} came here`)}
+        {ways.length > 0 && tab("ways", "Leads to")}
+        {edit && edit.details.length > 0 && tab("edits", plural(edit.details.length, "edit"))}
+      </div>
+      <div id={moreId} hidden={more === null} className="pt-2">
+        {more === "about" && <p className="text-xs/4.5 text-pretty text-muted-foreground">{kind?.about}</p>}
+        {more === "ways" && (
+          <div className="space-y-1.5">
             {ways.map((way) => (
               <Goes key={way.id} flow={flow} spot={{ from: step.id, way: way.id }} label={way.label} onConnect={onConnect} />
             ))}
           </div>
         )}
-        {edit && edit.details.length > 0 && (
-          <div>
-            <Title>What you changed</Title>
-            <ul className={cn(small, "mt-1")}>
-              {edit.details.map((text) => (
-                <li key={text} className="wrap-anywhere">
-                  {text}
-                </li>
-              ))}
-            </ul>
-          </div>
+        {more === "edits" && (
+          <ul className="space-y-1 text-xs/4.5">
+            {edit?.details.map((text) => (
+              <li key={text} className="wrap-anywhere">
+                {text}
+              </li>
+            ))}
+          </ul>
         )}
-      </div>
-      <div className="min-w-0 space-y-4">
-        {(kind?.blind || untried) && (
-          <div className={cn(small, "space-y-1 rounded-lg bg-attention-soft px-3 py-2 text-pretty text-foreground")}>
-            {untried && <p className={flagged}>No past work got through this step, so the test says nothing about it.</p>}
-            {kind?.blind && <p><span className="font-medium text-attention">Can’t be tested:</span> {kind.blind}</p>}
-          </div>
-        )}
-        <div>
-          <Title>{here.length === 0 ? "No past work came here" : `${here.length} of ${results.length} came here`}</Title>
-          <ul className="-mx-2 mt-1 max-h-80 overflow-y-auto">
+        {more === "here" && (
+          <ul aria-label="Past work" className={list}>
             {here.map(({ result, way, note, doubt, open }) => (
               <li key={result.item.id}>
-                <button type="button" onClick={() => onPick(result.item.id)} className={cn("block w-full rounded-lg px-2 py-1.5 text-left hover:bg-muted", small, focusRing, "focus-visible:-outline-offset-2")}>
-                  <span className="flex gap-3">
+                <button type="button" title={doubt ?? note} onClick={() => onPick(result.item.id)} className={rowButton}>
+                  <span className="flex items-center gap-2">
                     <span className="min-w-0 truncate">{result.item.label}</span>
-                    <span className="ml-auto shrink-0 font-medium">{open ? <span className="text-attention">Not tested</span> : (ways.find((one) => one.id === way)?.label ?? result.item.detail)}</span>
+                    {(open || doubt) && <DoubtMark className="size-3.5" />}
+                    <span className="ml-auto shrink-0 text-muted-foreground">{open ? "Not tested" : (ways.find((one) => one.id === way)?.label ?? result.item.detail)}</span>
                   </span>
-                  {(note || doubt) && <span className={cn("block truncate", doubt ? flagged : "text-muted-foreground")}>{doubt ?? note}</span>}
                 </button>
               </li>
             ))}
           </ul>
-        </div>
+        )}
       </div>
-    </div>
+    </>
   )
 }
 
 function Goes({ flow, spot, label, onConnect }: { flow: Flow; spot: Spot; label?: string; onConnect: (spot: Spot, to: string | null) => void }) {
   const id = React.useId()
   return (
-    <div className="flex items-center gap-3">
-      <label htmlFor={id} className={cn("w-28 shrink-0 truncate text-sm", !label && "sr-only")}>
+    <div className="flex items-center gap-2">
+      <label htmlFor={id} className={cn("w-24 shrink-0 truncate text-[0.8125rem]", !label && "sr-only")}>
         {label ?? "Next step"}
       </label>
       <select id={id} value={nextAt(flow, spot) ?? ""} onChange={(event) => onConnect(spot, event.target.value || null)} className={cn(field, "h-9 pointer-coarse:h-11")}>
-        <option value="">Nowhere, it ends here</option>
+        <option value="">Ends here</option>
         {flow.steps
           .filter((step) => nextAt(flow, spot) === step.id || canConnect(flow, spot, step.id))
           .map((step) => (
@@ -344,42 +389,42 @@ export function WayPane({ flow, kinds, spot, moving, icons = {}, onAdd, onConnec
   onMove: (id: string) => void
 }) {
   const id = React.useId()
+  const [about, setAbout] = React.useState<string | null>(null)
   const step = stepAt(flow, spot.from)
-  const way = step && waysOf(kinds, step).find((one) => one.id === spot.way)
-  const from = spot.from === START ? flow.trigger : (step?.name ?? "")
-  const to = stepAt(flow, nextAt(flow, spot))
+  const way = step && waysOf(kinds, step).find((one) => one.id === spot.way)?.label
   return (
-    <div className="p-4 sm:p-5">
-      <h3 className="text-base font-semibold text-balance">
-        {to ? `Add a step between ${from}${way?.label ? `, ${way.label},` : ""} and ${to.name}` : `Add a step after ${from}${way?.label ? `, ${way.label}` : ""}`}
-      </h3>
-      <ul className="mt-4 grid gap-2 @lg:grid-cols-2">
+    <>
+      <h3 className="text-sm font-semibold">Add a step</h3>
+      <ul className="-mx-1.5 mt-1.5 grid grid-cols-2 gap-x-1">
         {kinds.map((kind) => (
           <li key={kind.id}>
-            <button type="button" onClick={() => onAdd(kind)} className={cn("flex h-full w-full gap-2.5 rounded-xl border bg-card px-3 py-2.5 text-left transition-[background-color,transform] hover:bg-muted active:scale-99 motion-reduce:transition-none", focusRing)}>
-              <span className="flex h-5 shrink-0 items-center text-muted-foreground [&_svg]:size-4 [&_svg]:stroke-[1.75]">{icons[kind.id]}</span>
-              <span className="min-w-0">
-                <span className="block text-sm/5 font-medium">{kind.label}</span>
-                <span className={cn(small, "block text-pretty text-muted-foreground")}>{kind.about}</span>
-              </span>
+            <button
+              type="button"
+              aria-description={kind.about}
+              onClick={() => onAdd(kind)}
+              onFocus={() => setAbout(kind.about)}
+              onPointerEnter={() => setAbout(kind.about)}
+              className={cn("flex h-9 w-full items-center gap-2 rounded-lg px-1.5 text-left text-[0.8125rem] font-medium transition-colors hover:bg-muted pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:stroke-[1.75] [&_svg]:text-muted-foreground", focusRing, "focus-visible:-outline-offset-2")}
+            >
+              {icons[kind.id]}
+              <span className="truncate">{kind.label}</span>
             </button>
           </li>
         ))}
       </ul>
-      <div className="mt-5 grid gap-4 @lg:grid-cols-2">
-        <div>
-          <Title>Or lead it to a step you have</Title>
-          <div className="mt-1.5">
-            <Goes flow={flow} spot={spot} onConnect={onConnect} />
-          </div>
-        </div>
+      {/* Always two lines high, so nothing jumps while the pointer moves over the steps. */}
+      <p aria-hidden className="mt-1.5 line-clamp-2 h-9 text-xs/4.5 text-muted-foreground">
+        {about ?? `After ${step?.name ?? flow.trigger}${way ? `, ${way}` : ""}`}
+      </p>
+      <div className="mt-2 space-y-1.5 border-t pt-3">
+        <Goes flow={flow} spot={spot} label="Or lead to" onConnect={onConnect} />
         {moving.length > 0 && (
-          <div>
-            <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-muted-foreground">
-              Or move a step here
+          <div className="flex items-center gap-2">
+            <label htmlFor={id} className="w-24 shrink-0 text-[0.8125rem]">
+              Or move here
             </label>
             <select id={id} value="" onChange={(event) => event.target.value && onMove(event.target.value)} className={cn(field, "h-9 pointer-coarse:h-11")}>
-              <option value="">Choose a step</option>
+              <option value="">Choose</option>
               {moving.map((one) => (
                 <option key={one.id} value={one.id}>
                   {one.name}
@@ -389,111 +434,162 @@ export function WayPane({ flow, kinds, spot, moving, icons = {}, onAdd, onConnec
           </div>
         )}
       </div>
-    </div>
+    </>
   )
 }
 
 /* One piece of past work */
 
-function Route({ title, flow, kinds, trace, other }: { title: string; flow: Flow; kinds: StepKind[]; trace: Trace; other: Trace }) {
-  const same = (effect: Effect) => other.did.some((one) => one.text === effect.text)
+/** What a version does with it. The reasons and the exact words only show when asked for. */
+function Route({ title, look, flow, kinds, trace, shared, why }: { title: string; look: React.ReactNode; flow: Flow; kinds: StepKind[]; trace: Trace; shared: number; why: boolean }) {
   const { end } = trace
   return (
     <div className="min-w-0">
-      <Title>{title}</Title>
-      <ol className="mt-2 space-y-2.5">
-        {trace.hops.map((hop) => {
+      <h4 className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {look} {title}
+      </h4>
+      <ol className="mt-1.5 space-y-1 text-xs/4.5">
+        {trace.hops.slice(why ? 0 : shared).map((hop) => {
           const step = stepAt(flow, hop.stepId)!
           const way = waysOf(kinds, step).find((one) => one.id === hop.way)?.label
           return (
-            <li key={hop.stepId} className={cn(small, "border-l-2 pl-3", hop.does.length ? "border-foreground" : "border-foreground/20")}>
-              <p>
-                {step.name}
-                {way && <span className="ml-2 font-medium">{way}</span>}
-              </p>
-              {hop.note && <p className="text-pretty text-muted-foreground">{hop.note}</p>}
-              {hop.doubt && <p className="text-pretty"><span className="font-medium text-attention">Not checked:</span> {hop.doubt}</p>}
-              {hop.does.map((effect) => (
-                <p key={effect.text} className={cn("wrap-anywhere", same(effect) ? "text-muted-foreground" : "font-medium")}>
-                  {effect.text}
-                </p>
-              ))}
+            <li key={hop.stepId}>
+              <span className={cn(hop.does.length > 0 && "font-medium")}>{step.name}</span> {way && <span className="font-medium">{way}</span>}
+              {hop.doubt && !why && <DoubtMark className="ml-1 size-3.5 align-[-2px]" title={hop.doubt} />}
+              {why && hop.note && <span className="block text-muted-foreground">{hop.note}</span>}
+              {why && hop.doubt && (
+                <span className="flex gap-1.5">
+                  <DoubtMark className="mt-px size-3.5" />
+                  <span>{hop.doubt}</span>
+                </span>
+              )}
+              {why && hop.does.map((effect) => <span key={effect.text} className="block wrap-anywhere text-muted-foreground">{effect.text}</span>)}
             </li>
           )
         })}
         {end.type !== "done" && (
-          <li className={cn(small, "border-l-2 pl-3 text-pretty", end.type === "failed" ? "border-foreground" : "border-attention text-foreground")}>
-            <p className={cn("font-medium", end.type !== "failed" && "text-attention")}>
-              {stepAt(flow, end.stepId)?.name}: {end.type === "failed" ? "stops with an error" : "not tested"}
-            </p>
-            <p>{end.why}</p>
+          <li>
+            <span className={cn("font-medium", end.type !== "failed" && flagged)}>
+              {stepAt(flow, end.stepId)?.name} {end.type === "failed" ? "fails" : "not tested"}
+            </span>
+            {(why || end.type === "failed") && <span className="block text-muted-foreground">{end.why}</span>}
           </li>
         )}
-        {end.type === "done" && trace.did.length === 0 && <li className={cn(small, "text-muted-foreground")}>Ends without doing anything.</li>}
+        {end.type === "done" && trace.hops.length <= shared && !why && <li>{endingName(trace)}</li>}
       </ol>
     </div>
   )
 }
 
-export function WorkPane({ published, draft, kinds, result, verdicts, onVerdict, renderWork }: {
+export function WorkPane({ published, draft, kinds, result, verdicts, onVerdict, onBack, renderWork }: {
   published: Flow
   draft: Flow
   kinds: StepKind[]
   result: Result
   verdicts: Verdicts
   onVerdict: (right: boolean | null) => void
+  onBack?: () => void
   renderWork?: (result: Result["item"]) => React.ReactNode
 }) {
+  const [why, setWhy] = React.useState(false)
   const verdict = verdictOn(result, verdicts)
-  const { item, state } = result
-  const say = { same: "Ends the same", different: "Ends differently", untested: "Could not be tested", failed: "Would stop with an error" }[state]
+  const { item, state, before, after } = result
+  const say = { same: "Ends the same", different: "Ends differently", untested: "Not tested", failed: "Would fail" }[state]
+  let shared = 0
+  while (shared < before.hops.length && before.hops[shared]!.stepId === after.hops[shared]?.stepId && before.hops[shared]!.way === after.hops[shared]?.way) shared++
   return (
-    <div className="p-4 sm:p-5">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <div className="mr-auto min-w-0">
-          <h3 className="text-base font-semibold">
-            {item.label} <span className="font-normal text-muted-foreground">{item.detail}</span>
-          </h3>
-          <p className={cn("flex items-center gap-2 text-sm", state === "untested" ? "text-attention" : "text-muted-foreground")}>
-            <Sample look={state === "failed" ? "different" : state} /> {say}
-          </p>
-        </div>
+    <>
+      <div className="flex items-center gap-1">
+        {onBack && (
+          <button type="button" aria-label="Back" onClick={onBack} className={cn(iconButton, "-ml-2")}>
+            <ChevronLeft aria-hidden />
+          </button>
+        )}
+        <h3 className="mr-auto flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <span className="truncate">{item.label}</span> <span className="shrink-0 text-xs font-normal text-muted-foreground">{say}</span>
+        </h3>
+        <span className="shrink-0 text-[0.8125rem]">{item.detail}</span>
+      </div>
+      {renderWork && <div className="mt-2">{renderWork(item)}</div>}
+      <div className="mt-3 grid grid-cols-2 gap-4">
+        <Route title="Live" look={<LiveLine />} flow={published} kinds={kinds} trace={before} shared={state === "same" ? 0 : shared} why={why} />
+        <Route title="Yours" look={<Sample look={state === "failed" ? "different" : state} />} flow={draft} kinds={kinds} trace={after} shared={state === "same" ? 0 : shared} why={why} />
+      </div>
+      {result.offRecord && (
+        <p className="mt-3 flex gap-1.5 text-xs/4.5">
+          <DoubtMark className="mt-px" />
+          <span>
+            Really happened: {item.past?.did?.length ? item.past.did.join(", ") : "nothing"}
+            {why && <span className="block text-muted-foreground">Even for the live version, the test says something else. Don’t rely on it here.</span>}
+          </span>
+        </p>
+      )}
+      <div className="mt-3 flex items-center gap-1.5 border-t pt-3">
         {(state === "different" || state === "failed") && (
           <div role="group" aria-label="Is this what you want?" className="flex gap-1.5">
             {([true, false] as const).map((right) => {
               const on = verdict?.right === right
               return (
                 <button key={String(right)} type="button" aria-pressed={on} onClick={() => onVerdict(on ? null : right)} className={on ? mainButton : plainButton}>
-                  {right ? <Check aria-hidden /> : <X aria-hidden />} {right ? "This is right" : "This is wrong"}
+                  {right ? <Check aria-hidden /> : <X aria-hidden />} {right ? "Right" : "Wrong"}
                 </button>
               )
             })}
           </div>
         )}
+        <button type="button" aria-expanded={why} onClick={() => setWhy(!why)} className={cn(quietButton, "ml-auto", why && "bg-foreground/6 text-foreground")}>
+          Why
+        </button>
       </div>
-      {verdict && !verdict.right && <p className={cn(small, "mt-2 text-pretty", flagged)}>You can’t publish until this ends in another way.</p>}
-      {renderWork && <div className="mt-4">{renderWork(item)}</div>}
-      <div className="mt-5 grid gap-x-8 gap-y-6 @lg:grid-cols-2">
-        <Route title="Published version" flow={published} kinds={kinds} trace={result.before} other={result.after} />
-        <Route title="Your version" flow={draft} kinds={kinds} trace={result.after} other={result.before} />
-      </div>
-      {result.offRecord && (
-        <div className={cn(small, "mt-5 rounded-lg bg-attention-soft px-3 py-2 text-pretty text-foreground")}>
-          <p className="font-medium text-attention">The test is not reliable here.</p>
-          <p>
-            Even for the published version it says “{endingName(result.before)}”. What really happened: {item.past?.did?.length ? item.past.did.join(", ") : "nothing"}.
-          </p>
-        </div>
-      )}
-    </div>
+      {verdict && !verdict.right && <p className={cn("mt-2 text-xs/4.5", flagged)}>Blocks publishing until it ends another way</p>}
+    </>
   )
 }
 
-/* Publish */
+/** Looks like the line of the live version on the canvas. */
+const LiveLine = () => (
+  <svg aria-hidden viewBox="0 0 20 8" className="h-2 w-5 shrink-0">
+    <path d="M1 4H14" fill="none" strokeWidth={2} strokeDasharray="0.5 3.5" strokeLinecap="round" className="stroke-foreground" />
+    <circle cx={16.5} cy={4} r={2.4} strokeWidth={1.4} fill="none" className="stroke-foreground" />
+  </svg>
+)
 
-export type OpenPoint = { key: string; text: string; count?: number; pick?: () => void }
+/* What the test left open, and publishing */
 
-export function PublishPane({ edits, points, blockers, busy, failed, canPublish, onPublish, onCancel }: {
+export type OpenPoint = {
+  key: string
+  /** A short name. */
+  label: string
+  /** The full sentence. */
+  text: string
+  count?: number
+  pick?: () => void
+}
+
+export function PointList({ points, label }: { points: OpenPoint[]; label: string }) {
+  const [open, setOpen] = React.useState<string | null>(null)
+  return (
+    <ul aria-label={label}>
+      {points.map((point) => (
+        <li key={point.key} className="flex items-start">
+          <button type="button" aria-expanded={open === point.key} onClick={() => setOpen(open === point.key ? null : point.key)} className={cn(rowButton, "min-w-0 flex-1")}>
+            <span className="flex gap-2">
+              <span className="w-5 shrink-0 text-right font-semibold">{point.count}</span>
+              <span className={cn("min-w-0", open !== point.key && "truncate")}>{open === point.key ? point.text : point.label}</span>
+            </span>
+          </button>
+          {point.pick && (
+            <button type="button" aria-label={`Show ${point.label}`} onClick={point.pick} className={cn(quietButton, "-mr-1.5 ml-1 h-6.5 w-7 px-0 pointer-coarse:h-9")}>
+              <ChevronRight aria-hidden />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function PublishPane({ edits, points, blockers, busy, failed, onPublish }: {
   edits: FlowEdit[]
   /** What the test could not show. */
   points: OpenPoint[]
@@ -501,73 +597,53 @@ export function PublishPane({ edits, points, blockers, busy, failed, canPublish,
   blockers: OpenPoint[]
   busy: boolean
   failed: string | null
-  canPublish: boolean
   onPublish: () => void
-  onCancel: () => void
 }) {
-  const row = (point: OpenPoint) => (
-    <li key={point.key} className={flagged}>
-      {point.pick ? (
-        <button type="button" onClick={point.pick} className={cn("rounded-sm text-left underline decoration-current/40 underline-offset-3 hover:decoration-current", focusRing)}>
-          {point.text}
-        </button>
-      ) : (
-        point.text
-      )}
-    </li>
-  )
   return (
-    <div className="p-4 sm:p-5">
-      <h3 className="text-base font-semibold">{edits.length ? "Publish your version" : "Nothing to publish"}</h3>
-      {edits.length === 0 ? (
-        <p className="mt-1 text-sm text-muted-foreground">Your version is the same as the published one.</p>
-      ) : (
+    <>
+      <h3 className="text-sm font-semibold">{edits.length ? plural(edits.length, "changed step") : "Nothing to publish"}</h3>
+      {edits.length > 0 && (
         <>
-          <div className="mt-4 grid gap-x-8 gap-y-6 @lg:grid-cols-2">
-            <div className="min-w-0">
-              <Title>What changes</Title>
-              <ul className={cn(small, "mt-2 space-y-2")}>
-                {edits.map((edit) => (
-                  <li key={edit.stepId}>
-                    <span className="font-medium">{edit.name}</span> <span className="text-muted-foreground">{edit.what}</span>
-                    {edit.details.map((text) => (
-                      <span key={text} className="block wrap-anywhere text-muted-foreground">
-                        {text}
-                      </span>
-                    ))}
-                  </li>
+          <ul className={cn(list, "mt-2 space-y-1.5 text-xs/4.5")}>
+            {edits.map((edit) => (
+              <li key={edit.stepId}>
+                <span className="font-medium">{edit.name}</span> {edit.what !== "changed" && <span className="text-muted-foreground">{edit.what}</span>}
+                {edit.details.map((text) => (
+                  <span key={text} className="block wrap-anywhere text-muted-foreground">
+                    {text}
+                  </span>
                 ))}
-              </ul>
+              </li>
+            ))}
+          </ul>
+          {blockers.length > 0 && (
+            <div className="mt-3 border-t pt-2.5">
+              <Title>
+                <span className={flagged}>Solve first</span>
+              </Title>
+              <PointList points={blockers} label="Solve first" />
             </div>
-            <div className="min-w-0 space-y-5">
-              {blockers.length > 0 && (
-                <div>
-                  <Title>Solve this first</Title>
-                  <ul className={cn(small, "mt-2 space-y-1.5 text-pretty")}>{blockers.map(row)}</ul>
-                </div>
-              )}
-              <div>
-                <Title>What the test couldn’t check</Title>
-                <ul className={cn(small, "mt-2 space-y-1.5 text-pretty")}>{points.map(row)}</ul>
-                {points.length === 0 && <p className={cn(small, "mt-2 text-muted-foreground")}>Nothing was left open.</p>}
+          )}
+          {points.length > 0 && (
+            <div className="mt-3 border-t pt-2.5">
+              <h4 className="flex items-center gap-1.5 text-xs">
+                <DoubtMark /> Not checked
+              </h4>
+              <div className="mt-1">
+                <PointList points={points} label="Not checked" />
               </div>
             </div>
-          </div>
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            {/* Not `disabled` while busy: that would drop keyboard focus. */}
-            <button type="button" disabled={blockers.length > 0 || !canPublish} aria-disabled={busy} onClick={() => !busy && onPublish()} className={mainButton}>
-              {busy && <LoaderCircle aria-hidden className="animate-spin" />}
-              {busy ? "Publishing" : points.length ? `Publish with ${plural(points.length, "open point")}` : "Publish"}
-            </button>
-            <button type="button" onClick={onCancel} className={quietButton}>
-              Keep editing
-            </button>
-            <span role="status" className={cn(small, "basis-full")}>
-              {failed}
-            </span>
-          </div>
+          )}
+          {/* Not `disabled` while busy: that would drop keyboard focus. */}
+          <button type="button" disabled={blockers.length > 0} aria-disabled={busy} onClick={() => !busy && onPublish()} className={cn(mainButton, "mt-3 w-full")}>
+            {busy && <LoaderCircle aria-hidden className="animate-spin" />}
+            {busy ? "Publishing" : points.length ? "Publish anyway" : "Publish"}
+          </button>
+          <p role="status" className={cn(small, "text-pretty", failed && "mt-2")}>
+            {failed}
+          </p>
         </>
       )}
-    </div>
+    </>
   )
 }

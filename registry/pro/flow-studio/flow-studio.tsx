@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Redo2, Undo2 } from "lucide-react"
+import { ChevronRight, Info, Maximize2, Minus, Plus, Redo2, Undo2 } from "lucide-react"
 
 import {
   addStep,
@@ -33,13 +33,11 @@ import {
   type Verdicts,
 } from "@/registry/pro/flow-studio/flow"
 import { FlowCanvas, type Picked } from "@/registry/pro/flow-studio/canvas"
-import { GroupRow, PublishPane, StepPane, WayPane, WorkPane, type OpenPoint } from "@/registry/pro/flow-studio/panes"
-import { mainButton, plainButton, plural, quietButton, Sample, shine, small } from "@/registry/pro/flow-studio/parts"
+import { GroupPane, PointList, PublishPane, StepPane, WayPane, WorkPane, type OpenPoint } from "@/registry/pro/flow-studio/panes"
+import { chip, DoubtMark, focusRing, mainButton, quietButton, surface } from "@/registry/pro/flow-studio/parts"
+import { cardWidth, layoutRiver, wayKey } from "@/registry/pro/flow-studio/river"
+import { findSpot, grow, type Rect } from "@/registry/pro/flow-studio/spots"
 import { cn } from "@/lib/utils"
-
-/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
-const flagged =
-  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
 
 export type Measure = {
   id: string
@@ -60,7 +58,7 @@ export type PublishReport = {
   open: string[]
 }
 
-export type FlowStudioProps = Omit<React.ComponentProps<"section">, "children"> & {
+export type FlowStudioProps = Omit<React.ComponentProps<"section">, "children" | "about"> & {
   /** The version that runs right now. */
   published: Flow
   /** Where the person left off. Only read once. */
@@ -73,7 +71,10 @@ export type FlowStudioProps = Omit<React.ComponentProps<"section">, "children"> 
   work: PastWork[]
   /** Such as "Refund requests from 28 December". */
   workLabel: string
+  /** The first one is always in sight, the others open with the small i. */
   measures?: Measure[]
+  /** A note behind the small i next to the name. */
+  about?: React.ReactNode
   /** Shows what came in, such as the customer's message. */
   renderWork?: (item: PastWork) => React.ReactNode
   /** Leave it out if this person may not publish. Return a promise to show progress. If it rejects, nothing changes. */
@@ -81,6 +82,13 @@ export type FlowStudioProps = Omit<React.ComponentProps<"section">, "children"> 
 }
 
 const atOnce = 4
+const zooms = [0.5, 0.65, 0.8, 1, 1.25]
+const edge = 16
+/** Width of each kind of floating card. */
+const widths = { rest: 228, group: 244, step: 292, way: 320, work: 304, publish: 300, open: 300 }
+const calm = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
+const keyOf = (picked: Picked) => (picked === null ? "" : picked.type === "way" ? `way/${wayKey(picked.spot)}` : picked.type === "group" ? `group/${picked.key}` : "id" in picked ? `${picked.type}/${picked.id}` : picked.type)
 const makeId = () => `step-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 
 /** Keeps every version of the draft, so that edits can be undone. */
@@ -170,8 +178,27 @@ function useAsking(published: Flow, draft: Flow, kinds: StepKind[], work: PastWo
   return { answers, asking, failed, ask, stop }
 }
 
+/** The size of an element, kept up to date. Falls back to a desktop where nothing can be measured. */
+function useSize<T extends HTMLElement>(fallback: { width: number; height: number }) {
+  const [element, ref] = React.useState<T | null>(null)
+  const [size, setSize] = React.useState(fallback)
+  React.useLayoutEffect(() => {
+    if (!element) return
+    const measure = () => {
+      const { offsetWidth: width, offsetHeight: height } = element
+      if (width > 0 && height > 0) setSize((old) => (old.width === width && old.height === height ? old : { width, height }))
+    }
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element])
+  return [ref, size, element] as const
+}
+
 /** A workflow editor that sends real work from the past through every edit, before anything is published. */
-export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icons, work, workLabel, measures = [], renderWork, onPublish, className, ...props }: FlowStudioProps) {
+export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icons, work, workLabel, measures = [], about, renderWork, onPublish, className, onKeyDown, ...props }: FlowStudioProps) {
   const { draft, edit, undo, redo, canUndo, canRedo } = useDraft(defaultDraft ?? published, onDraftChange)
   const { answers, asking, failed: notAnswered, ask, stop } = useAsking(published, draft, kinds, work)
   const results = React.useMemo(() => testFlow(published, draft, kinds, work, answers), [published, draft, kinds, work, answers])
@@ -179,36 +206,123 @@ export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icon
   const edits = React.useMemo(() => editsBetween(published, draft, kinds), [published, draft, kinds])
   const untried = React.useMemo(() => untriedSteps(draft, results), [draft, results])
 
-  const [choice, setPicked] = React.useState<Picked>(() => {
-    const id = edits.find((one) => stepAt(draft, one.stepId) && one.what === "changed" && one.stepId !== START)?.stepId ?? draft.first
-    return id ? { type: "step", id } : { type: "way", spot: { from: START, way: "next" } }
-  })
-  const [openGroup, setOpenGroup] = React.useState<string | null>(null)
+  const [choice, setPicked] = React.useState<Picked>(() => (draft.first ? null : { type: "way", spot: { from: START, way: "next" } }))
+  const [hovered, setHovered] = React.useState<string | null>(null)
   const [verdicts, setVerdicts] = React.useState<Verdicts>({})
   const [publishing, setPublishing] = React.useState(false)
   const [publishFailed, setPublishFailed] = React.useState<string | null>(null)
-  const detail = React.useRef<HTMLDivElement>(null)
+  const [zoomed, setZoomed] = React.useState<number | null>(null)
   const headingId = React.useId()
 
-  // An undo can take away what was picked.
-  const gone =
-    (choice?.type === "step" && !stepAt(draft, choice.id)) ||
-    (choice?.type === "way" && choice.spot.from !== START && !waysOf(kinds, stepAt(draft, choice.spot.from) ?? { id: "", kind: "", name: "", settings: {}, next: {} }).some((way) => way.id === choice.spot.way)) ||
-    (choice?.type === "way" && choice.spot.from !== START && !stepAt(draft, choice.spot.from)) ||
-    (choice?.type === "work" && !results.some((result) => result.item.id === choice.id))
-  const picked = gone ? null : choice
+  // An undo, an edit or a new answer can take away what was picked.
+  const hasSpot = (spot: { from: string; way: string }) => spot.from === START || waysOf(kinds, stepAt(draft, spot.from) ?? { id: "", kind: "", name: "", settings: {}, next: {} }).some((way) => way.id === spot.way)
+  const here =
+    choice === null ||
+    (choice.type === "step" ? !!stepAt(draft, choice.id)
+    : choice.type === "way" ? hasSpot(choice.spot) && (choice.spot.from === START || !!stepAt(draft, choice.spot.from))
+    : choice.type === "work" ? results.some((result) => result.item.id === choice.id)
+    : choice.type === "group" ? groups.some((group) => group.key === choice.key)
+    : true)
+  const picked = here ? choice : null
+  const pickedKey = keyOf(picked)
 
-  const pick = (next: Picked) => {
-    setPicked(next)
-    setPublishFailed(null)
-    // On a narrow screen the details are below the workflow, out of sight.
-    requestAnimationFrame(() => {
-      const box = detail.current?.getBoundingClientRect()
-      if (box && box.top > window.innerHeight - 160) detail.current!.scrollIntoView?.({ block: "start", behavior: matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
-    })
+  /* Where everything is. */
+
+  const [stageRef, stage] = useSize<HTMLElement>({ width: 1200, height: 760 })
+  const [cardRef, card, cardElement] = useSize<HTMLDivElement>({ width: 292, height: 260 })
+  const scroller = React.useRef<HTMLDivElement>(null)
+  const narrow = stage.width < 720
+  const inset = narrow ? { top: 128, bottom: 212, side: 16 } : { top: 84, bottom: 92, side: 24 }
+  const free = Math.max(200, stage.height - inset.top - inset.bottom)
+  const river = React.useMemo(() => layoutRiver(draft, kinds, results, stage.width - inset.side * 2, free - 30), [draft, kinds, results, stage.width, inset.side, free])
+  const fit = clamp(Math.min((stage.width - inset.side * 2) / river.width, free / river.height), 0.8, 1.2)
+  const zoom = zoomed ?? fit
+  const offset = { x: Math.max(inset.side, (stage.width - river.width * zoom) / 2), y: inset.top + Math.max(16, (free - river.height * zoom) * 0.3) }
+  const sheet = narrow && picked !== null
+  const content = {
+    width: Math.max(stage.width, offset.x * 2 + river.width * zoom),
+    height: Math.max(stage.height, offset.y + river.height * zoom + (sheet ? card.height + 110 : inset.bottom)),
   }
+  const place = (rect: Rect): Rect => ({ x: offset.x + rect.x * zoom, y: offset.y + rect.y * zoom, width: rect.width * zoom, height: rect.height * zoom })
+  const dot = (point: { x: number; y: number } | undefined): Rect | undefined => point && place({ x: point.x, y: point.y, width: 0, height: 0 })
+  const endOf = (id: string) => dot(river.strands.find((strand) => strand.id === id)?.end)
+  const groupEnd = (key: string) => {
+    const ids = groups.find((group) => group.key === key)?.results.map((result) => result.item.id) ?? []
+    return endOf(ids[Math.floor(ids.length / 2)] ?? "")
+  }
+  const anchorOf = (one: Picked): Rect | undefined => {
+    if (one?.type === "step") {
+      const step = river.steps.find((step) => step.id === one.id)
+      return step && place({ x: step.x, y: step.y, width: cardWidth, height: step.height })
+    }
+    if (one?.type === "way") return dot(river.ways.find((way) => way.key === wayKey(one.spot))?.plus)
+    if (one?.type === "work") return endOf(one.id)
+    if (one?.type === "group") return groupEnd(one.key)
+  }
+  const anchor = anchorOf(picked)
+
+  // The small cards look for a free place. One that would cover a step stays away, and its count is still at the top.
+  const small = React.useMemo(() => {
+    const taken = [
+      ...river.steps.map((step) => ({ rect: place({ x: step.x, y: step.y - 18, width: cardWidth, height: step.height + 18 }), weight: 20 })),
+      ...river.lanes.map((lane) => ({ rect: place({ ...lane, y: lane.y - 8, height: lane.height + 16 }), weight: 12 })),
+      ...river.ways.map((way) => ({ rect: place({ x: way.x, y: Math.min(way.y, way.plus.y) - 16, width: (way.plus.x - way.x) * 2, height: Math.abs(way.y - way.plus.y) * 2 + 32 }), weight: 8 })),
+    ]
+    const spots = new Map<string, { x: number; y: number }>()
+    if (narrow) return spots
+    for (const group of groups) {
+      const near = groupEnd(group.key)
+      const size = { width: widths.rest, height: group.state === "untested" && !group.results.some(isWaiting) ? 74 : 116 }
+      if (!near) continue
+      const inside = { x: edge, y: inset.top, width: content.width - edge * 2, height: Math.max(stage.height, content.height) - inset.top - inset.bottom + 8 }
+      const spot = findSpot(size, near, { inside, avoid: taken.map((one) => ({ ...one, rect: grow(one.rect, 12) })) })
+      if (spot.covered > 0.6) continue
+      spots.set(group.key, spot)
+      taken.push({ rect: { ...spot, ...size }, weight: 60 })
+    }
+    return spots
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [river, groups, stage.width, stage.height, zoom, offset.x, offset.y, narrow])
+
+  // The open card finds its place once and then stays there, so nothing moves under your hand while you edit.
+  const [spot, setSpot] = React.useState<{ key: string; x: number; y: number } | null>(null)
+  React.useLayoutEffect(() => {
+    const box = scroller.current
+    if (!box || !anchor || picked === null) return
+    const view = { width: stage.width, height: stage.height }
+    const low = view.height - (narrow ? card.height + 100 : inset.bottom)
+    const inSight = (from: number, to: number, start: number, low: number, high: number, last: number) => (from < start + low || to > start + high ? clamp((from + to) / 2 - (low + high) / 2, 0, Math.max(0, last)) : start)
+    const left = inSight(anchor.x, anchor.x + anchor.width, box.scrollLeft, 12, view.width - 12, content.width - view.width)
+    const top = inSight(anchor.y, anchor.y + Math.min(anchor.height, 90), box.scrollTop, inset.top, low, content.height - view.height)
+    if (Math.abs(left - box.scrollLeft) > 1 || Math.abs(top - box.scrollTop) > 1) box.scrollTo?.({ left, top, behavior: calm() ? "auto" : "smooth" })
+    if (narrow) return
+    const inside = { x: left + edge, y: top + 72, width: view.width - edge * 2, height: view.height - 72 - inset.bottom + 8 }
+    const route = new Set(picked.type === "work" ? results.filter((result) => result.item.id === picked.id).flatMap((result) => [...result.after.hops, ...result.before.hops].map((hop) => hop.stepId)) : [])
+    const found =
+      (picked.type === "group" && small.get(picked.key)) ||
+      findSpot(card, anchor, { inside, avoid: river.steps.map((step) => ({ rect: place({ x: step.x, y: step.y - 18, width: cardWidth, height: step.height + 18 }), weight: route.has(step.id) ? 24 : 1.2 })) }, 6)
+    setSpot({ key: pickedKey, x: clamp(found.x, inside.x, inside.x + inside.width - card.width), y: found.y })
+    // Only for another card, another screen or once its size is known. An edit must not move it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickedKey, stage.width, stage.height, zoom, cardElement, card.width])
+  const spotted = spot?.key === pickedKey ? { x: spot.x, y: clamp(spot.y, 72, Math.max(72, content.height - inset.bottom + 8 - card.height)) } : null
+
+  /* What the person does. */
+
+  const opener = React.useRef<HTMLElement | null>(null)
+  const pick = (next: Picked) => {
+    if (picked === null) opener.current = document.activeElement as HTMLElement | null
+    setPicked(next)
+    setHovered(null)
+    setPublishFailed(null)
+    if (next === null && cardElement?.contains(document.activeElement)) opener.current?.focus?.({ preventScroll: true })
+  }
+  // The card is far away in the page, so the keyboard goes there. Not while somebody steps through the past work.
+  React.useEffect(() => {
+    if (cardElement && !document.activeElement?.matches("input[type=range]")) cardElement.focus({ preventScroll: true })
+  }, [cardElement, pickedKey])
   const pickStep = (id: string) => pick({ type: "step", id })
-  const pickWork = (id: string) => pick({ type: "work", id })
+  const pickWork = (id: string) => pick({ type: "work", id, group: picked?.type === "group" ? picked.key : undefined })
   const judge = (which: Result[], right: boolean | null) =>
     setVerdicts((old) => {
       const next = { ...old }
@@ -218,39 +332,55 @@ export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icon
       }
       return next
     })
+  const zoomTo = (by: 1 | -1) => setZoomed(by === 1 ? (zooms.find((one) => one > zoom + 0.01) ?? zoom) : (zooms.findLast((one) => one < zoom - 0.01) ?? zoom))
 
-  const count = (state: Result["state"]) => results.filter((result) => result.state === state).length
-  const [same, different, untested, errors] = [count("same"), count("different"), count("untested"), count("failed")]
-  const waiting = results.filter((result) => result.after.end.type === "waiting" || result.before.end.type === "waiting")
+  /* What there is to say. */
+
+  const different = results.filter((result) => result.state === "different" || result.state === "failed")
+  const untested = results.filter((result) => result.state === "untested")
+  const waiting = results.filter(isWaiting)
   const doubtful = results.filter((result) => result.doubts.length > 0)
   const offRecord = results.filter((result) => result.offRecord)
-  const nameOf = (id?: string) => stepAt(draft, id)?.name
-  const group = groups.find((one) => one.key === openGroup)
-  const lit = React.useMemo(() => new Set(picked?.type === "work" ? [picked.id] : (group?.results.map((result) => result.item.id) ?? [])), [picked, group])
-
-  const inUse = reachable(draft)
+  const unseen = different.filter((result) => !verdictOn(result, verdicts))
   const wrong = results.filter((result) => verdictOn(result, verdicts)?.right === false)
-  const unseen = results.filter((result) => (result.state === "different" || result.state === "failed") && !verdictOn(result, verdicts))
-  const blockers: OpenPoint[] = [
-    ...draft.steps.filter((step) => inUse.has(step.id) && missingIn(kinds, step).length > 0).map((step) => ({ key: step.id, text: `${step.name} is not filled in yet.`, pick: () => pickStep(step.id) })),
-    ...wrong.map((result) => ({ key: `wrong-${result.item.id}`, text: `You marked how ${result.item.label} ends as wrong.`, pick: () => pickWork(result.item.id) })),
-    ...(asking ? [{ key: "asking", text: "The test is still running." }] : []),
-  ]
+  const nameOf = (id?: string) => stepAt(draft, id)?.name
+  const inUse = reachable(draft)
+  const blinds = new Set(draft.steps.filter((step) => inUse.has(step.id)).flatMap((step) => kindOf(kinds, step)?.blind ?? []))
+  const pickedGroup = picked?.type === "group" ? picked.key : hovered
+  const lit = React.useMemo(
+    () => new Set(picked?.type === "work" ? [picked.id] : (groups.find((group) => group.key === pickedGroup)?.results.map((result) => result.item.id) ?? [])),
+    [picked, groups, pickedGroup]
+  )
+
   const first = (some: Result[]) => () => pickWork(some[0]!.item.id)
-  const points: OpenPoint[] = [
-    ...groups.filter((one) => one.state === "untested").map((one) => ({ key: one.key, text: `${one.results.length} not tested at ${nameOf(one.stepId) ?? "the published version"}. ${one.title}`, pick: first(one.results) })),
-    ...(unseen.length ? [{ key: "unseen", text: `${plural(unseen.length, "different result")} you haven’t looked at.`, pick: first(unseen) }] : []),
-    ...(doubtful.length ? [{ key: "doubt", text: `${plural(doubtful.length, "uncertain answer")} on the way.`, pick: first(doubtful) }] : []),
-    ...(offRecord.length ? [{ key: "record", text: `${offRecord.length} where the test doesn’t match what really happened, even for the published version.`, pick: first(offRecord) }] : []),
-    ...untried.filter((step) => missingIn(kinds, step).length === 0).map((step) => ({ key: `untried-${step.id}`, text: `No past work got through ${step.name}.`, pick: () => pickStep(step.id) })),
-    ...[...new Map(draft.steps.filter((step) => inUse.has(step.id)).flatMap((step) => { const blind = kindOf(kinds, step)?.blind; return blind ? [[blind, step.id] as const] : [] })).keys()].map((blind) => ({ key: blind, text: blind })),
+  const unchecked: OpenPoint[] = [
+    ...groups
+      .filter((group) => group.state === "untested")
+      .map((group) => ({ key: group.key, count: group.results.length, label: `Not tested, ${nameOf(group.stepId) ?? "live version"}`, text: `Not tested at ${nameOf(group.stepId) ?? "the live version"}. ${group.title}`, pick: () => pick({ type: "group", key: group.key }) })),
+    ...(offRecord.length ? [{ key: "record", count: offRecord.length, label: "Not what really happened", text: "The test doesn’t match what really happened, even for the live version.", pick: first(offRecord) }] : []),
+    ...(doubtful.length ? [{ key: "doubt", count: doubtful.length, label: "Uncertain answer", text: "An answer on the way may be wrong.", pick: first(doubtful) }] : []),
+    ...untried.filter((step) => missingIn(kinds, step).length === 0).map((step) => ({ key: `untried-${step.id}`, count: 1, label: `Never reached, ${step.name}`, text: `No past work got through ${step.name}, so the test says nothing about it.`, pick: () => pickStep(step.id) })),
+    ...[...blinds].map((blind) => ({ key: blind, count: 1, label: blind, text: `Can’t be tested: ${blind}` })),
   ]
+  const uncheckedCount = unchecked.reduce((sum, point) => sum + (point.count ?? 1), 0)
+  const points: OpenPoint[] = [...(unseen.length ? [{ key: "unseen", count: unseen.length, label: "Different, not looked at", text: "End differently, and you haven’t looked at them.", pick: first(unseen) }] : []), ...unchecked]
+  const blockers: OpenPoint[] = [
+    ...draft.steps.filter((step) => inUse.has(step.id) && missingIn(kinds, step).length > 0).map((step) => ({ key: step.id, count: 1, label: `${step.name} is not filled in`, text: `${step.name} is not filled in yet.`, pick: () => pickStep(step.id) })),
+    ...wrong.map((result) => ({ key: `wrong-${result.item.id}`, count: 1, label: `${result.item.label} is marked wrong`, text: `You marked how ${result.item.label} ends as wrong.`, pick: () => pickWork(result.item.id) })),
+    ...(asking ? [{ key: "asking", count: 1, label: "Still testing", text: "The test is still running." }] : []),
+  ]
+  const totals = measures.map((measure) => {
+    const total = (key: "before" | "after") => results.reduce((sum, result) => (result.state === "untested" ? sum : sum + measure.of(result[key])), 0)
+    const show = (value: number) => measure.format?.(value) ?? String(value)
+    return { id: measure.id, label: measure.label, before: show(total("before")), after: show(total("after")) }
+  })
+  const headline = different.length > 0 ? `${different.length} of ${results.length} end differently` : untested.length ? "No difference found so far" : "Everything ends the same"
 
   const publish = async () => {
     setPublishing(true)
     setPublishFailed(null)
     try {
-      await onPublish?.({ flow: draft, base: published, edits, results, verdicts, open: points.map((point) => point.text) })
+      await onPublish?.({ flow: draft, base: published, edits, results, verdicts, open: points.map((point) => `${point.count ?? 1}: ${point.text}`) })
       setVerdicts({})
     } catch (error) {
       setPublishFailed(error instanceof Error && error.message ? `Not published. ${error.message}` : "Not published. Try again.")
@@ -259,209 +389,340 @@ export function FlowStudio({ published, defaultDraft, onDraftChange, kinds, icon
     }
   }
 
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    const target = event.target as HTMLElement
-    const typing = target.matches("textarea, input:not([type=range])")
-    if (typing || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") return
-    event.preventDefault()
-    if (event.shiftKey) redo()
-    else undo()
-  }
+  const groupPane = (group: (typeof groups)[number], full: boolean) => (
+    <GroupPane
+      group={group}
+      full={full}
+      verdicts={verdicts}
+      stepName={nameOf(group.stepId)}
+      asking={asking && group.results.some(isWaiting)}
+      notAnswered={notAnswered}
+      waiting={group.results.filter(isWaiting).length}
+      onOpen={() => pick(full ? null : { type: "group", key: group.key })}
+      onPick={pickWork}
+      onRight={(some) => judge(some, true)}
+      onAsk={() => void ask(waiting.map((result) => result.item))}
+      onStop={stop}
+    />
+  )
 
-  const row = "flex items-start gap-2.5 text-sm/5"
   const step = picked?.type === "step" ? stepAt(draft, picked.id) : undefined
-  const workResult = picked?.type === "work" ? results.find((result) => result.item.id === picked.id) : undefined
+  const result = picked?.type === "work" ? results.find((one) => one.item.id === picked.id) : undefined
+  const group = picked?.type === "group" ? groups.find((one) => one.key === picked.key) : undefined
+  const label = step?.name ?? result?.item.label ?? (picked?.type === "way" ? "Add a step" : picked?.type === "publish" ? "Publish" : picked?.type === "open" ? "Not checked" : "Result")
+  const body = step ? (
+    <StepPane
+      key={step.id}
+      flow={draft}
+      kinds={kinds}
+      step={step}
+      results={results}
+      edit={edits.find((one) => one.stepId === step.id)}
+      untried={untried.some((one) => one.id === step.id)}
+      waiting={waiting.filter((one) => one.after.end.type === "waiting" && one.after.end.stepId === step.id).length}
+      asking={asking}
+      notAnswered={notAnswered}
+      onAsk={() => void ask(waiting.map((one) => one.item))}
+      onStop={stop}
+      onSetting={(setting, value) => edit((flow) => setSetting(flow, kinds, step.id, setting, value), `${step.id}/${setting}`)}
+      onRename={(name) => edit((flow) => renameStep(flow, step.id, name), `${step.id}/name`)}
+      onRemove={() => {
+        edit((flow) => removeStep(flow, kinds, step.id))
+        setPicked(null)
+      }}
+      onConnect={(spot, to) => edit((flow) => connect(flow, spot, to))}
+      onPick={pickWork}
+    />
+  ) : picked?.type === "way" ? (
+    <WayPane
+      key={pickedKey}
+      flow={draft}
+      kinds={kinds}
+      icons={icons}
+      spot={picked.spot}
+      moving={draft.steps.filter((one) => moveStep(draft, kinds, one.id, picked.spot) !== draft)}
+      onAdd={(kind) => {
+        const id = makeId()
+        edit((flow) => addStep(flow, kinds, picked.spot, kind, id))
+        pickStep(id)
+      }}
+      onConnect={(spot, to) => edit((flow) => connect(flow, spot, to))}
+      onMove={(id) => {
+        edit((flow) => moveStep(flow, kinds, id, picked.spot))
+        pickStep(id)
+      }}
+    />
+  ) : result ? (
+    <WorkPane
+      published={published}
+      draft={draft}
+      kinds={kinds}
+      result={result}
+      verdicts={verdicts}
+      onVerdict={(right) => judge([result], right)}
+      onBack={picked?.type === "work" && groups.some((one) => one.key === picked.group) ? () => pick({ type: "group", key: picked.group! }) : undefined}
+      renderWork={renderWork}
+    />
+  ) : group ? (
+    groupPane(group, true)
+  ) : picked?.type === "publish" ? (
+    <PublishPane edits={edits} points={points} blockers={blockers} busy={publishing} failed={publishFailed} onPublish={() => void publish()} />
+  ) : picked?.type === "open" ? (
+    <PointList points={unchecked} label="Not checked" />
+  ) : null
+
+  const floats = !narrow && picked !== null && picked.type !== "publish" && picked.type !== "open"
+  const cardBox = picked && (
+    <div
+      key={pickedKey}
+      ref={cardRef}
+      role="dialog"
+      aria-label={label}
+      tabIndex={-1}
+      data-slot="flow-studio-card"
+      className={cn(
+        surface,
+        "pointer-events-auto absolute z-20 overflow-y-auto p-3 text-sm outline-none [scrollbar-width:none] motion-reduce:animate-none",
+        narrow ? "inset-x-3 bottom-20 max-h-[52%] animate-agent-rise p-3.5" : "animate-agent-in",
+        !narrow && picked.type === "publish" && "bottom-20 left-1/2 -ml-[150px]",
+        !narrow && picked.type === "open" && "top-15 right-5",
+        floats && !spotted && "invisible"
+      )}
+      style={narrow ? undefined : { width: widths[picked.type], maxHeight: stage.height - 72 - inset.bottom + 8, ...(floats && { left: spotted?.x ?? 0, top: spotted?.y ?? 0 }) }}
+    >
+      {body}
+    </div>
+  )
+  const lines = [
+    ...(floats && spotted && anchor ? [{ key: pickedKey, card: { ...spotted, width: card.width, height: card.height }, to: anchor, strong: true }] : []),
+    ...(picked === null ? groups.flatMap((one) => { const at = small.get(one.key); const to = groupEnd(one.key); return at && to ? [{ key: one.key, card: { ...at, width: widths.rest, height: 70 }, to, strong: hovered === one.key }] : [] }) : []),
+  ]
+  const index = picked?.type === "work" ? results.findIndex((one) => one.item.id === picked.id) : -1
 
   return (
-    <section data-slot="flow-studio" aria-labelledby={headingId} onKeyDown={onKeyDown} className={cn("@container min-w-0 overflow-clip rounded-2xl border bg-card shadow-lift", className)} {...props}>
-      <header className="flex items-center gap-1 border-b sm:gap-2 px-4 py-3 sm:px-5">
-        <div className="mr-auto min-w-0">
-          <h2 id={headingId} className="truncate text-base/6 font-semibold">
-            {draft.name}
-          </h2>
-          <p className={cn(small, "truncate text-muted-foreground")}>{edits.length ? `${plural(edits.length, "step")} changed, not published` : "Same as the published version"}</p>
+    <section
+      ref={stageRef}
+      data-slot="flow-studio"
+      aria-labelledby={headingId}
+      className={cn("relative h-[46rem] min-h-[34rem] w-full overflow-hidden text-sm text-foreground", className)}
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        if (event.defaultPrevented) return
+        if (event.key === "Escape" && picked) return pick(picked.type === "work" && picked.group && groups.some((one) => one.key === picked.group) ? { type: "group", key: picked.group } : null)
+        const typing = (event.target as HTMLElement).matches("textarea, input:not([type=range])")
+        if (typing || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z") return
+        event.preventDefault()
+        if (event.shiftKey) redo()
+        else undo()
+      }}
+      {...props}
+    >
+      <div
+        ref={scroller}
+        data-slot="flow-studio-canvas"
+        className="absolute inset-0 overflow-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onClick={(event) => picked && !(event.target as Element).closest("button, [data-step], [data-hit], [data-slot=flow-studio-card]") && pick(null)}
+      >
+        <div className="relative" style={{ width: content.width, height: content.height }}>
+          <FlowCanvas
+            flow={draft}
+            kinds={kinds}
+            icons={icons}
+            results={results}
+            edits={edits}
+            untried={new Set(untried.map((one) => one.id))}
+            picked={picked}
+            lit={lit}
+            asking={asking}
+            river={river}
+            zoom={zoom}
+            offset={offset}
+            onPick={pick}
+            onConnect={(spot, to) => edit((flow) => connect(flow, spot, to))}
+            onMove={(id, spot) => edit((flow) => moveStep(flow, kinds, id, spot))}
+          />
+          <svg aria-hidden width={content.width} height={content.height} className="pointer-events-none absolute top-0 left-0" style={{ position: "absolute" }}>
+            {lines.map(({ key, card, to, strong }) => {
+              const x = clamp(card.x + card.width / 2, to.x, to.x + to.width)
+              const y = clamp(card.y + 30, to.y, to.y + to.height)
+              return (
+                <g key={key} data-slot="flow-studio-line">
+                  <path d={`M${clamp(x, card.x, card.x + card.width)} ${clamp(y, card.y + 14, card.y + card.height - 14)}L${x} ${y}`} fill="none" className={cn("transition-[d,stroke] duration-400 ease-spring motion-reduce:transition-none", strong ? "stroke-foreground" : "stroke-foreground/40")} />
+                  <circle cx={x} cy={y} r={3} strokeWidth={1.5} className="fill-foreground stroke-sidebar transition-[cx,cy] duration-400 ease-spring motion-reduce:transition-none" />
+                </g>
+              )
+            })}
+          </svg>
+          {picked === null && !narrow && (
+            <ul aria-label="Results">
+              {groups.map((one) => {
+                const at = small.get(one.key)
+                return (
+                  at && (
+                    <li key={one.key} data-slot="flow-studio-result" className="absolute top-0 left-0 transition-transform duration-400 ease-spring motion-reduce:transition-none" style={{ width: widths.rest, transform: `translate(${at.x}px, ${at.y}px)` }} onPointerEnter={() => setHovered(one.key)} onPointerLeave={() => setHovered(null)}>
+                      <div className={cn(surface, "animate-agent-in p-3 motion-reduce:animate-none")}>{groupPane(one, false)}</div>
+                    </li>
+                  )
+                )
+              })}
+            </ul>
+          )}
+          {floats && cardBox}
         </div>
+      </div>
+
+      {narrow && picked === null && groups.length > 0 && (
+        <ul aria-label="Results" className="absolute inset-x-0 bottom-17 flex snap-x snap-mandatory items-end gap-2.5 overflow-x-auto px-3 pt-2 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {groups.map((one) => (
+            <li key={one.key} data-slot="flow-studio-result" className={cn(surface, "w-[min(16rem,82%)] shrink-0 animate-agent-in snap-center p-3 motion-reduce:animate-none")}>
+              {groupPane(one, false)}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-3 *:pointer-events-auto sm:px-5 sm:pt-4">
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center">
+            <h2 id={headingId} className="h-7 truncate px-1 text-base/7 font-semibold">
+              {draft.name}
+            </h2>
+            <details className="relative ml-1 shrink-0" onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && event.currentTarget.removeAttribute("open")}>
+              <summary aria-label="About this" className={cn("grid size-7 cursor-pointer list-none place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden", focusRing)}>
+                <Info aria-hidden className="size-4 stroke-[1.75]" />
+              </summary>
+              <div className={cn(surface, "absolute top-8 left-0 z-30 w-64 max-w-[70vw] space-y-2 p-3 text-xs/4.5")}>
+                <p className="text-muted-foreground">{workLabel}</p>
+                {totals.length > 0 && (
+                  <dl className="space-y-0.5">
+                    {totals.map((total) => (
+                      <div key={total.id} className="flex justify-between gap-3">
+                        <dt className="text-muted-foreground">{total.label}</dt>
+                        <dd>
+                          {total.before} → <span className="font-medium">{total.after}</span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {untested.length > 0 && (
+                  <p className="flex gap-1.5">
+                    <DoubtMark /> Without the {untested.length} not tested
+                  </p>
+                )}
+                {about && <div className="border-t pt-2 text-muted-foreground">{about}</div>}
+              </div>
+            </details>
+          </div>
+          <p className="flex flex-wrap items-center gap-x-2 px-1 text-[0.8125rem]/5">
+            <span role="status" className="font-medium">
+              {headline}
+            </span>
+            {totals[0] && (
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                {totals[0].label} {totals[0].before} → {totals[0].after}
+                {untested.length > 0 && <DoubtMark className="size-3.5" title={`Without the ${untested.length} not tested`} />}
+              </span>
+            )}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {different.length > 0 && (
+            <button
+              type="button"
+              disabled={unseen.length === 0}
+              onClick={() => {
+                const at = unseen.findIndex((one) => picked?.type === "work" && one.item.id === picked.id)
+                pick({ type: "work", id: unseen[(at + 1) % unseen.length]!.item.id })
+              }}
+              aria-label={unseen.length === 0 ? "All looked at" : `${unseen.length} need you, show the next`}
+              className={cn(chip, "disabled:text-muted-foreground disabled:opacity-100")}
+            >
+              {unseen.length > 0 && <span aria-hidden className="size-2 rounded-full bg-attention" />}
+              {unseen.length === 0 ? "All looked at" : `${unseen.length} ${unseen.length === 1 ? "needs" : "need"} you`}
+              {unseen.length > 0 && <ChevronRight aria-hidden className="-mr-1 size-3.5! text-muted-foreground" />}
+            </button>
+          )}
+          {uncheckedCount > 0 && (
+            <button type="button" aria-expanded={picked?.type === "open"} onClick={() => pick(picked?.type === "open" ? null : { type: "open" })} className={cn(chip, picked?.type === "open" && "bg-muted")}>
+              <DoubtMark /> {uncheckedCount} not checked
+            </button>
+          )}
+        </div>
+      </header>
+
+      {!floats && cardBox}
+
+      <div data-slot="flow-studio-bar" role="toolbar" aria-label="Workflow tools" className={cn(surface, "absolute bottom-3 left-1/2 z-10 flex w-[min(40rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-0.5 p-2 sm:bottom-4 sm:gap-1")}>
         <button type="button" aria-label="Undo" disabled={!canUndo} onClick={undo} className={quietButton}>
           <Undo2 aria-hidden />
         </button>
         <button type="button" aria-label="Redo" disabled={!canRedo} onClick={redo} className={quietButton}>
           <Redo2 aria-hidden />
         </button>
-        {onPublish && (
-          <button type="button" aria-expanded={picked?.type === "publish"} onClick={() => pick({ type: "publish" })} className={mainButton}>
-            Publish…
+        <PastStrip thin={narrow} results={results} index={index} onPick={(id) => pick({ type: "work", id })} />
+        {!narrow && (
+          <button type="button" aria-label="Zoom out" disabled={zoom <= zooms[0]! + 0.01} onClick={() => zoomTo(-1)} className={quietButton}>
+            <Minus aria-hidden />
           </button>
         )}
-      </header>
-
-      <div className="bg-sidebar/60">
-        <FlowCanvas
-          flow={draft}
-          kinds={kinds}
-          icons={icons}
-          results={results}
-          edits={edits}
-          untried={new Set(untried.map((one) => one.id))}
-          picked={picked}
-          lit={lit}
-          asking={asking}
-          onPick={pick}
-          onConnect={(spot, to) => edit((flow) => connect(flow, spot, to))}
-          onMove={(id, spot) => edit((flow) => moveStep(flow, kinds, id, spot))}
-        />
-      </div>
-
-      <div className="grid border-t @4xl:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
-        <div className="min-w-0 border-b pb-2 @4xl:border-r @4xl:border-b-0">
-          <div className="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
-            <p className={cn(small, "text-muted-foreground")}>{workLabel}, tested with your version</p>
-            <p role="status" className="mt-1 text-2xl/8 font-semibold tracking-tight text-balance">
-              {different + errors === 0 ? (untested ? "No difference found so far" : "Everything ends the same") : `${different + errors} of ${results.length} end differently`}
-            </p>
-            <ul className="mt-3 space-y-1">
-              <li className={row}>
-                <span className="flex h-5 items-center">
-                  <Sample look="same" />
-                </span>
-                {same} end the same
-              </li>
-              {untested > 0 && (
-                <li className={cn(row, "text-foreground")}>
-                  <span className="flex h-5 items-center">
-                    <Sample look="untested" />
-                  </span>
-                  {untested} could not be tested
-                </li>
-              )}
-            </ul>
-            {measures.length > 0 && (
-              <dl className="mt-4 space-y-1">
-                {measures.map((measure) => {
-                  const total = (key: "before" | "after") => results.reduce((sum, result) => (result.state === "untested" ? sum : sum + measure.of(result[key])), 0)
-                  const show = (value: number) => measure.format?.(value) ?? String(value)
-                  return (
-                    <div key={measure.id} className="flex flex-wrap items-baseline gap-x-2 text-sm/5">
-                      <dt className="mr-auto text-muted-foreground">{measure.label}</dt>
-                      <dd>
-                        <span className="text-muted-foreground">{show(total("before"))} →</span> <span className="font-semibold">{show(total("after"))}</span>
-                      </dd>
-                    </div>
-                  )
-                })}
-                {untested > 0 && <p className={cn("text-xs", flagged)}>Both without the {untested} that could not be tested</p>}
-              </dl>
-            )}
-            {(waiting.length > 0 || asking || notAnswered > 0) && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {asking ? (
-                  <>
-                    <span className={cn("text-sm font-medium", shine)}>Asking about {plural(waiting.length, "more", "more")}</span>
-                    <button type="button" onClick={stop} className={plainButton}>
-                      Stop
-                    </button>
-                  </>
-                ) : (
-                  waiting.length > 0 && (
-                    <button type="button" onClick={() => void ask(waiting.map((result) => result.item))} className={mainButton}>
-                      Ask again about {waiting.length}
-                    </button>
-                  )
-                )}
-                {notAnswered > 0 && !asking && <span className={cn(small, flagged)}>{plural(notAnswered, "question")} got no answer.</span>}
-              </div>
-            )}
-          </div>
-          {groups.length > 0 && (
-            <ul className="divide-y border-t">
-              {groups.map((one) => (
-                <GroupRow
-                  key={one.key}
-                  group={one}
-                  open={openGroup === one.key}
-                  verdicts={verdicts}
-                  picked={picked?.type === "work" ? picked.id : null}
-                  stepName={one.state === "different" ? undefined : nameOf(one.stepId)}
-                  onOpen={() => {
-                    setOpenGroup(openGroup === one.key ? null : one.key)
-                    if (picked?.type === "work") setPicked(null)
-                  }}
-                  onPick={pickWork}
-                  onVerdict={judge}
-                />
-              ))}
-            </ul>
-          )}
-          {(offRecord.length > 0 || doubtful.length > 0) && (
-            <div className={cn(small, "space-y-1.5 border-t px-4 py-3 text-foreground sm:px-5")}>
-              {offRecord.length > 0 && <Note text={`In ${offRecord.length}, the test doesn’t match what really happened`} items={offRecord} onPick={pickWork} />}
-              {doubtful.length > 0 && <Note text={`In ${doubtful.length}, an answer on the way is uncertain`} items={doubtful} onPick={pickWork} />}
-            </div>
-          )}
-        </div>
-
-        <div ref={detail} data-slot="flow-studio-detail" className="@container min-w-0 scroll-mt-4">
-          {step && (
-            <StepPane
-              key={step.id}
-              flow={draft}
-              kinds={kinds}
-              step={step}
-              results={results}
-              edit={edits.find((one) => one.stepId === step.id)}
-              untried={untried.some((one) => one.id === step.id)}
-              onSetting={(setting, value) => edit((flow) => setSetting(flow, kinds, step.id, setting, value), `${step.id}/${setting}`)}
-              onRename={(name) => edit((flow) => renameStep(flow, step.id, name), `${step.id}/name`)}
-              onRemove={() => {
-                edit((flow) => removeStep(flow, kinds, step.id))
-                setPicked(null)
-              }}
-              onConnect={(spot, to) => edit((flow) => connect(flow, spot, to))}
-              onPick={pickWork}
-            />
-          )}
-          {picked?.type === "way" && (
-            <WayPane
-              flow={draft}
-              kinds={kinds}
-              icons={icons}
-              spot={picked.spot}
-              moving={draft.steps.filter((one) => moveStep(draft, kinds, one.id, picked.spot) !== draft)}
-              onAdd={(kind) => {
-                const id = makeId()
-                edit((flow) => addStep(flow, kinds, picked.spot, kind, id))
-                setPicked({ type: "step", id })
-              }}
-              onConnect={(spot, to) => edit((flow) => connect(flow, spot, to))}
-              onMove={(id) => {
-                edit((flow) => moveStep(flow, kinds, id, picked.spot))
-                setPicked({ type: "step", id })
-              }}
-            />
-          )}
-          {workResult && <WorkPane published={published} draft={draft} kinds={kinds} result={workResult} verdicts={verdicts} onVerdict={(right) => judge([workResult], right)} renderWork={renderWork} />}
-          {picked?.type === "publish" && (
-            <PublishPane edits={edits} points={points} blockers={blockers} busy={publishing} failed={publishFailed} canPublish={!!onPublish} onPublish={() => void publish()} onCancel={() => setPicked(null)} />
-          )}
-          {!picked && <p className="p-5 text-sm text-pretty text-muted-foreground">Pick a step to change it, a line to see what happened to one piece of work, or a plus to add a step.</p>}
-        </div>
+        {/* On a phone, one button switches between everything and a size you can read. */}
+        <button type="button" aria-label="Fit" onClick={() => setZoomed(narrow && zoomed === null ? 0.5 : null)} className={quietButton}>
+          <Maximize2 aria-hidden />
+        </button>
+        {!narrow && (
+          <button type="button" aria-label="Zoom in" disabled={zoom >= zooms.at(-1)! - 0.01} onClick={() => zoomTo(1)} className={quietButton}>
+            <Plus aria-hidden />
+          </button>
+        )}
+        {onPublish && (
+          <button type="button" aria-expanded={picked?.type === "publish"} onClick={() => pick(picked?.type === "publish" ? null : { type: "publish" })} className={cn(picked?.type === "publish" ? quietButton : mainButton, "ml-1")}>
+            {picked?.type === "publish" ? "Close" : "Publish…"}
+          </button>
+        )}
       </div>
     </section>
   )
 }
 
-function Note({ text, items, onPick }: { text: string; items: Result[]; onPick: (id: string) => void }) {
+const isWaiting = (result: Result) => result.after.end.type === "waiting" || result.before.end.type === "waiting"
+
+/** All past work as one row of marks, in the order it came in. Drag along it to see one after the other. */
+function PastStrip({ results, index, thin, onPick }: { thin: boolean; results: Result[]; index: number; onPick: (id: string) => void }) {
+  if (results.length === 0) return <span className="flex-1" />
+  const last = Math.max(1, results.length - 1)
+  const say = { same: "ends the same", different: "ends differently", untested: "not tested", failed: "would fail" }
+  const now = results[Math.max(0, index)]!
   return (
-    <p className={cn("text-pretty", flagged)}>
-      {text}:{" "}
-      {items.slice(0, 4).map((result, index) => (
-        <React.Fragment key={result.item.id}>
-          {index > 0 && ", "}
-          <button type="button" onClick={() => onPick(result.item.id)} className="rounded-sm underline decoration-current/40 underline-offset-3 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring">
-            {result.item.label}
-          </button>
-        </React.Fragment>
-      ))}
-      {items.length > 4 && ` and ${items.length - 4} more`}
-    </p>
+    <div className="relative mx-1 h-8 min-w-0 flex-1 sm:mx-3">
+      <svg aria-hidden width="100%" height="100%" className="absolute inset-0 overflow-visible">
+        {results.map((result, at) => {
+          const tall = result.state === "same" ? 8 : 20
+          return (
+            <rect
+              key={result.item.id}
+              x={`${((at + 0.5) / results.length) * 100}%`}
+              y={(32 - (at === index ? 30 : tall)) / 2}
+              width={thin ? 1.5 : 2.5}
+              height={at === index ? 30 : tall}
+              rx={1.25}
+              className={cn("-translate-x-px transition-[y,height,fill] duration-300 motion-reduce:transition-none", result.state === "untested" ? "fill-attention" : result.state === "same" && at !== index ? "fill-foreground/30" : "fill-foreground")}
+            />
+          )
+        })}
+      </svg>
+      <input
+        type="range"
+        aria-label="Past work"
+        aria-valuetext={`${now.item.label}, ${say[now.state]}`}
+        min={0}
+        max={last}
+        value={Math.max(0, index)}
+        onChange={(event) => onPick(results[Number(event.target.value)]!.item.id)}
+        // The first mark is where it already stands before anything is picked, so it would not count as a change.
+        onClick={(event) => index < 0 && onPick(results[Number(event.currentTarget.value)]!.item.id)}
+        className={cn("absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-md bg-transparent [&::-moz-range-thumb]:opacity-0 [&::-webkit-slider-thumb]:opacity-0", focusRing)}
+      />
+    </div>
   )
 }
