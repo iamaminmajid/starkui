@@ -10,7 +10,7 @@ const alwaysThere = new Set(["react", "react-dom", "@/lib/utils"])
 const shadcnVars = /^(background|foreground|card|popover|primary|secondary|muted|accent|destructive|border|input|ring|sidebar|radius|chart|font)(-|$)/
 
 const importsOf = (code) =>
-  [...code.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+)["']/g)].map((match) => match[1])
+  [...code.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["']([^"'\s]+)["'](?! to ")/g)].map((match) => match[1])
 
 const packageOf = (path) => path.split("/").slice(0, path.startsWith("@") ? 2 : 1).join("/")
 
@@ -123,7 +123,7 @@ export function checkRegistry({ registry, repository, sources, built, pulledIn, 
 
 export function readProject() {
   const registry = JSON.parse(readFileSync("registry.json", "utf8"))
-  const paths = folders.flatMap((folder) => readdirSync(folder).filter((file) => /\.tsx?$/.test(file)).map((file) => `${folder}/${file}`))
+  const paths = folders.flatMap((folder) => readdirSync(folder, { recursive: true, encoding: "utf8" }).map((file) => file.replaceAll("\\", "/")).filter((file) => /\.tsx?$/.test(file)).map((file) => `${folder}/${file}`))
   const builtIn = (folder) =>
     Object.fromEntries(
       registry.items

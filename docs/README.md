@@ -16,6 +16,8 @@ Run `npm run dev` and open the address that the terminal shows, with `/docs/` at
 4. Add a line for it to the list in [docs/components](components/README.md).
 5. Run `npm run pictures`, so it gets its place on the front page's wall.
 
+A large component keeps its inner parts in folders with its name, such as `components/living-sheet/` and `lib/living-sheet/`, so their short file names don’t clash in somebody’s project. Its page only shows the types and functions that its props or its guide use.
+
 The main `README.md` stays short. It names the groups, not every component.
 
 `npm run registry` fails if a component is missing in `all`, and `tests/docs.test.tsx` if anything else is missing.

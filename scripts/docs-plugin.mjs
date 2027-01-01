@@ -45,6 +45,7 @@ const missing = { title: "Page not found – StarkUI", description: "There is no
 
 export function headOf(page, homepage) {
   const image = `${homepage}/share.png`
+  const count = read(process.cwd(), "registry.json").items.filter(isComponent).length
   const tags = [
     `<title>${escape(page.title)}</title>`,
     `<meta name="description" content="${escape(page.description)}" />`,
@@ -64,7 +65,7 @@ export function headOf(page, homepage) {
           `<meta property="og:image" content="${image}" />`,
           `<meta property="og:image:width" content="1200" />`,
           `<meta property="og:image:height" content="630" />`,
-          `<meta property="og:image:alt" content="A whole AI product. In 72 free parts. Next to it, an AI product taken apart into its components" />`,
+          `<meta property="og:image:alt" content="A whole AI product. In ${count} free parts. Next to it, an AI product taken apart into its components" />`,
           `<meta name="twitter:card" content="summary_large_image" />`,
         ]
       : [`<meta name="robots" content="noindex" />`]),

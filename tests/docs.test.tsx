@@ -74,6 +74,7 @@ test("usage gets the imports it needs", () => {
   const code = (name: string) => findGuide(name)!.code.map((block) => block.code).join("\n")
   expect(findImports("number-trace", code("number-trace"))).toMatch(/NumberTraceProvider, NumberTrace, figureComponents.*components\/number-trace/)
   expect(findImports("number-trace", code("number-trace"))).toMatch(/checkAnswer.*lib\/number-trace/)
+  expect(findImports("living-sheet", code("living-sheet"))).toContain('import { sheetAsText, readProposal } from "@/lib/living-sheet/ripple"')
   expect(findImports("draft-review", code("draft-review"))).toContain('import { ApprovalBar } from "@/components/approval-bar"')
   for (const { name } of components) expect(findImports(name, code(name))).toContain(`"@/components/${name}"`)
 })

@@ -68,14 +68,12 @@ export function findImports(name: string, code: string) {
   }
   for (const [other, entry] of Object.entries(reference)) {
     const isOwn = other === name
-    const parts = entry.components.map((part) => part.name).filter((part) => new RegExp(`<${part}\\b`).test(code))
-    const helpers = isOwn ? entry.functions.filter((part) => !part.isLib && uses(part.name)).map((part) => part.name) : []
-    add([...parts, ...helpers], `components/${other}`)
-    if (!isOwn) continue
-    const lib = findItem(other)?.files.find((file) => file.path.includes("/lib/"))?.path.match(/lib\/[\w-]+/)?.[0]
-    const functions = entry.functions.filter((part) => part.isLib && uses(part.name)).map((part) => part.name)
-    const types = entry.types.filter((part) => part.isLib && new RegExp(`[<:] ?${part.name}\\b`).test(code) && !parts.includes(part.name))
-    if (lib) add([...functions, ...types.map((part) => `type ${part.name}`)], lib)
+    const parts = entry.components.filter((part) => new RegExp(`<${part.name}\\b`).test(code))
+    const isUsed = (part: { name: string }) => parts.some((other) => other.name === part.name)
+    const functions = isOwn ? entry.functions.filter((part) => uses(part.name)) : []
+    const types = isOwn ? entry.types.filter((part) => part.isLib && new RegExp(`[<:] ?${part.name}\\b`).test(code) && !isUsed(part)) : []
+    const names = [...parts, ...functions].map(({ name, file }) => ({ name, file })).concat(types.map(({ name, file }) => ({ name: `type ${name}`, file })))
+    for (const file of new Set(names.map((part) => part.file))) add(names.filter((part) => part.file === file).map((part) => part.name), file)
   }
   return lines.join("\n")
 }

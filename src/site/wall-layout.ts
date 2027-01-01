@@ -41,7 +41,7 @@ function place(columns: number): { tiles: Tile[]; w: number; h: number } {
   return { tiles, w: columns * (width + gap) - gap, h: tallestStack }
 }
 
-export const wall = place(11)
+export const wall = place(12)
 export const tileOf = new Map(wall.tiles.map((tile) => [tile.name, tile]))
 
 /** The next tile in a direction, for the arrow keys. */

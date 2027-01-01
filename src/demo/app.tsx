@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { Activity, AudioLines, Bookmark, Bot, CalendarClock, Camera, ChartGantt, ChevronsUpDown, CircleDashed, Columns3, FilePenLine, FlaskConical, Gauge, History, Images, Inbox, ListChecks, ListOrdered, ListPlus, Mails, MapPinned, MessagesSquare, Mic, MonitorPlay, Network, NotebookPen, Orbit, Paperclip, PanelsTopLeft, Pause, PhoneCall, ReceiptText, RotateCcw, Route, SearchCheck, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, TextCursorInput, Timer, Undo2, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
+import { Activity, AppWindow, AudioLines, Bookmark, Bot, Building2, CalendarClock, Camera, ChartGantt, ChevronsUpDown, CircleDashed, Columns3, FileCode2, FilePenLine, FileSignature, FlaskConical, Gauge, GitBranch, GitFork, History, Images, Inbox, LayoutDashboard, ListChecks, ListOrdered, ListPlus, Mails, MapPinned, MessagesSquare, Mic, MonitorPlay, Network, NotebookPen, Orbit, PanelsTopLeft, Paperclip, Pause, PhoneCall, ReceiptText, RotateCcw, Route, ScatterChart, SearchCheck, Sheet, ShieldCheck, SlidersHorizontal, Spline, Split, Table2, Telescope, TestTubeDiagonal, TextCursorInput, Timer, Undo2, Users, UsersRound, Vote, Waypoints, Workflow, Wrench } from "lucide-react"
 
 import { AgentPermissions, PermissionChanges } from "@/registry/default/components/agent-permissions"
 import { AgentSteps } from "@/registry/default/components/agent-steps"
@@ -68,6 +68,7 @@ import { RecapDemo } from "@/demo/recap"
 import { ReplayDemo } from "@/demo/replay"
 import { InViewDemo } from "@/demo/view"
 import { runs, type DemoRun } from "@/demo/runs"
+import { screens } from "@/demo/screens"
 import { SecondOpinionDemo } from "@/demo/second-opinion"
 import { Sidebar, type SidebarRun } from "@/demo/sidebar"
 import { SteerDemo } from "@/demo/steer"
@@ -151,16 +152,26 @@ const pages = {
   spot: { label: "Spot check", title: "Emails the agent sorted last week", component: "Spot Check", icon: SearchCheck },
   permissions: { label: "Permissions", title: "What agents may do", component: "Agent Permissions", icon: ShieldCheck },
   autonomy: { label: "Autonomy", title: "How much agents do alone", component: "Autonomy Setting", icon: SlidersHorizontal },
+  sheet: { label: "Living sheet", title: "Living Sheet", component: "Living Sheet", icon: Sheet },
+  dashboard: { label: "Dashboard", title: "Self-Building Dashboard", component: "Self-Building Dashboard", icon: LayoutDashboard },
+  browsers: { label: "Browsers", title: "Browser Control Room", component: "Browser Control Room", icon: AppWindow },
+  floor: { label: "The floor", title: "The Floor", component: "The Floor", icon: Building2 },
+  options: { label: "Option space", title: "Option Space", component: "Option Space", icon: ScatterChart },
+  walkthrough: { label: "Code change", title: "Change Walkthrough", component: "Change Walkthrough", icon: FileCode2 },
+  redline: { label: "Contract talks", title: "Redline Room", component: "Redline Room", icon: FileSignature },
+  futures: { label: "Two futures", title: "Two Futures", component: "Two Futures", icon: GitFork },
+  flow: { label: "Flow studio", title: "Flow Studio", component: "Flow Studio", icon: GitBranch },
+  crowd: { label: "Crowd test", title: "Crowd Test", component: "Crowd Test", icon: Users },
   sureness: { label: "Sure or right", title: "Which invoices skip review", component: "Sure or Right", icon: Gauge },
 }
 type Page = keyof typeof pages
 
 const pageGroups: { label: string; ids: Page[] }[] = [
   { label: "Everyday parts", ids: ["conversation", "prompt", "voice", "ideas", "files", "models", "images"] },
-  { label: "Right now", ids: ["recap", "inbox", "board", "fleet", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer"] },
-  { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "search", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot"] },
-  { label: "Look back", ids: ["history", "replay", "view", "call", "receipt", "mistake", "checkpoints", "undo"] },
-  { label: "Your agents", ids: ["org", "profile", "permissions", "autonomy", "sureness", "memory", "corrections"] },
+  { label: "Right now", ids: ["recap", "inbox", "board", "fleet", "lanes", "shared", "sorting", "map", "queue", "timeline", "reality", "controls", "steer", "floor", "browsers", "sheet", "dashboard", "redline", "options"] },
+  { label: "Check the work", ids: ["table", "photo", "vote", "disagree", "attempts", "evidence", "search", "mind", "assumptions", "trail", "tools", "dryRun", "tests", "spot", "walkthrough", "crowd"] },
+  { label: "Look back", ids: ["history", "replay", "view", "call", "receipt", "mistake", "checkpoints", "undo", "futures"] },
+  { label: "Your agents", ids: ["org", "profile", "permissions", "autonomy", "sureness", "memory", "corrections", "flow"] },
 ]
 
 /** The component each run is there to show, so it can be found by name. */
@@ -359,6 +370,7 @@ export function App() {
   const title = page ? pages[page].title : allRuns.find((entry) => entry.id === currentId)?.title
   const component = page ? pages[page].component : runComponents[currentId]
   const componentName = nameOf(component)
+  const Screen = page && page in screens ? screens[page as keyof typeof screens] : undefined
 
   // A link such as /demo/#agent-vote opens that component. Other components keep the first run, which uses most of the small ones.
   useEffect(() => {
@@ -613,6 +625,12 @@ export function App() {
         {page === "recap" || page === "conversation" || page === "prompt" || page === "voice" || page === "ideas" || page === "files" || page === "history" || page === "corrections" || page === "memory" || page === "steer" || page === "board" || page === "shared" || page === "sorting" || page === "fleet" || page === "lanes" || page === "map" || page === "org" || page === "queue" || page === "dryRun" || page === "vote" || page === "disagree" || page === "attempts" || page === "evidence" || page === "search" || page === "mind" || page === "assumptions" || page === "trail" || page === "undo" || page === "mistake" || page === "timeline" || page === "reality" || page === "replay" || page === "view" || page === "call" || page === "table" || page === "photo" || page === "images" ? null : page === "inbox" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">
             <InboxDemo rules={savedRules} outcomes={outcomes} onOutcome={setOutcomeOf} onOpenRun={select} className="mx-auto max-w-180" />
+          </main>
+        ) : Screen ? (
+          <main key={page} className="min-h-0 flex-1 overflow-auto bg-sidebar max-md:overflow-visible">
+            <Suspense fallback={null}>
+              <Screen />
+            </Suspense>
           </main>
         ) : page === "receipt" ? (
           <main className="min-h-0 flex-1 overflow-auto px-4 py-7 md:px-6">

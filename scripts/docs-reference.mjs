@@ -121,6 +121,24 @@ function readFile(file, aliases) {
   return { components, functions, types }
 }
 
+/**
+ * Larger components keep their inner parts in a folder with their name, such as lib/living-sheet.
+ * Of those, only what the guide uses or a shown prop or type needs is for other people.
+ */
+function withoutInnerParts({ components, types, functions }, guide) {
+  const isNamed = (text, { name }) => new RegExp(`\\b${name}\\b`).test(text)
+  const shown = components.filter((part) => !part.isInner || isNamed(guide, part))
+  const kept = new Set([...types, ...functions].filter((part) => !part.isInner || isNamed(guide, part)))
+  let text = ""
+  for (let size = -1; size !== kept.size; ) {
+    size = kept.size
+    text = JSON.stringify([shown, [...kept]], (key, value) => (key === "note" || key === "file" ? undefined : value))
+    for (const type of types) if (isNamed(text, type)) kept.add(type)
+  }
+  const plain = ({ isInner, ...part }) => part
+  return { components: shown.map(plain), types: types.filter((type) => kept.has(type)).map(plain), functions: functions.filter((fn) => kept.has(fn)).map(plain) }
+}
+
 export function readReference(root = process.cwd()) {
   const { items } = JSON.parse(readFileSync(join(root, "registry.json"), "utf8"))
   const project = new Project({ skipAddingFilesFromTsConfig: true, skipFileDependencyResolution: true, compilerOptions: { jsx: 4 } })
@@ -132,14 +150,20 @@ export function readReference(root = process.cwd()) {
       .map((path) => project.addSourceFileAtPath(path))
     // What a component's props build on, if it is a type from the same component.
     const aliases = new Map(files.flatMap((file) => file.getTypeAliases().map((type) => [type.getName(), type.getTypeNode()])))
-    const parts = files.map((file) => ({ isLib: file.getExtension() !== ".tsx", ...readFile(file, aliases) }))
-    const types = parts.flatMap((part) => part.types.map((type) => ({ ...type, isLib: part.isLib })))
-    reference[item.name] = {
-      components: parts.flatMap((part) => part.components),
+    const parts = files.map((file) => {
+      const path = file.getFilePath()
+      const from = { isLib: file.getExtension() !== ".tsx", isInner: path.includes(`/${item.name}/`), file: path.replace(/^.*\/registry\/default\//, "").replace(/\.tsx?$/, "") }
+      return { from, ...readFile(file, aliases) }
+    })
+    const types = parts.flatMap((part) => part.types.map((type) => ({ ...type, ...part.from })))
+    const guide = join(root, `docs/components/${item.name}.md`)
+    const all = {
+      components: parts.flatMap((part) => part.components.map((entry) => ({ ...entry, isInner: part.from.isInner, file: part.from.file }))),
       // The screen can narrow a type of the rules file under the same name. The one with fields says more.
       types: types.filter((type) => type.fields.length > 0 || !types.some((other) => other !== type && other.name === type.name)),
-      functions: parts.flatMap((part) => part.functions.map((fn) => ({ ...fn, isLib: part.isLib }))),
+      functions: parts.flatMap((part) => part.functions.map((fn) => ({ ...fn, ...part.from }))),
     }
+    reference[item.name] = withoutInnerParts(all, existsSync(guide) ? (readFileSync(guide, "utf8").match(/```[\s\S]*?```|`[^`]+`/g) ?? []).join("\n") : "")
   }
   return reference
 }

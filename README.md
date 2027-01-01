@@ -46,13 +46,13 @@ Components use your own shadcn colors. For the look in the picture, add `@starku
 | Group | For example |
 |---|---|
 | Everyday parts | Conversation, prompt box, voice input, file attachments, model picker |
-| Agents at work | Live steps, tool calls, run timeline, spending limit |
+| Agents at work | Live steps, tool calls, run timeline, living sheet |
 | Agents working together | Agent team, live lanes, shared document, votes |
 | Answers and sources | Streaming answers, source tags, claim check, number trace |
-| Approvals and questions | Approval bar, plan review, drafts, handoff to a person |
+| Approvals and questions | Approval bar, plan review, drafts, contract talks |
 | Inbox and overview | Run list, agent board, request sorting, task queue |
 | History and replay | Run history, screen replay, checkpoints, undo log |
-| Settings and quality | Permissions, autonomy setting, test results, memory review |
+| Settings and quality | Permissions, autonomy setting, test results, flow studio |
 
 Everything works in light and dark mode and on phones. Blue only means that something needs a person or was not checked.
 

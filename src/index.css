@@ -1,7 +1,26 @@
-@import "./base.css";
+@import "tailwindcss";
+@import "@fontsource-variable/onest";
+@import "./theme.css";
 
-/* The pro components stay off the website, and so do their classes. /pro/ uses src/pro/pro.css instead. */
-@source not "../registry/pro";
-@source not "../src/pro";
-@source not "../tests/pro";
-@source not "../pro";
+@source "../registry";
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+  * {
+    @apply border-border outline-ring;
+  }
+  body {
+    @apply bg-sidebar text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+}

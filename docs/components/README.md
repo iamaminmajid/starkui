@@ -25,6 +25,9 @@ What an agent does right now, and how people steer it.
 | [`agent-steps`](agent-steps.md) | What the agent is doing now. Folds into one line when it finishes |
 | [`tool-call`](tool-call.md) | One tool the agent used: what it sent, what came back, whether it changed anything |
 | [`live-table`](live-table.md) | A table the agent researches cell by cell: where each value comes from, what is unsure or not found, and which row or column is weakest |
+| [`living-sheet`](living-sheet.md) | A spreadsheet with an agent in it: every number a change would move, before a person accepts it |
+| [`self-building-dashboard`](self-building-dashboard.md) | A question about your data, answered with a dashboard an agent builds: what people move or pin stays, and numbers from elsewhere are marked |
+| [`browser-control-room`](browser-control-room.md) | Agents that work on websites: the browser that needs a person comes to the front, they take its mouse and hand it back |
 | [`run-controls`](run-controls.md) | Pausing, stopping or retrying a run from a step, next to what it already did for good |
 | [`run-timeline`](run-timeline.md) | One run on a time axis: what ran at the same time, what was slow, what failed and what it cost |
 | [`spending-limit`](spending-limit.md) | What a run has cost so far, and a pause before the step that could take it over the limit |
@@ -46,6 +49,7 @@ Teams, handovers, votes and shared documents.
 | [`collision-warning`](collision-warning.md) | Two agents about to change the same thing: where each order ends, and who goes first |
 | [`live-lanes`](live-lanes.md) | One moving lane for each agent: what it does now, what it just finished and who waits for whom |
 | [`agent-map`](agent-map.md) | Work moving between agents: who passes what to whom, where it is stuck, and what nobody checked |
+| [`the-floor`](the-floor.md) | Where work piles up between many agents, and since when, as a small building you can rewind |
 | [`fleet-overview`](fleet-overview.md) | Dozens of agents and the helpers they started, in one live picture: where trouble is, however deep, and who went quiet |
 | [`agent-org-chart`](agent-org-chart.md) | People and the agents they answer for: who has too much to check, and where nobody can answer |
 
@@ -63,6 +67,7 @@ Answers that stream in, with everything they are based on.
 | [`evidence-map`](evidence-map.md) | A whole answer at once: which source holds up which claim, what rests on a single source, and where nothing does |
 | [`search-trail`](search-trail.md) | How the agent looked for an answer: what it searched, read or only skimmed, where paths ended, and the places it never looked |
 | [`change-of-mind`](change-of-mind.md) | One agent’s view of one question over time: when it changed its mind, what it had read, and which shifts nothing explains |
+| [`option-space`](option-space.md) | Dozens of AI ideas on a map whose directions people name: where they crowd, and a new one for an empty spot |
 | [`stale-sources`](stale-sources.md) | An answer that relies on something old, or on something that changed since: what is different and what it affects |
 | [`number-trace`](number-trace.md) | Any number in an answer: the calculation, the rows behind it, and whether it is right |
 | [`conflicting-sources`](conflicting-sources.md) | Two documents that disagree: both passages, what each one leads to, and which one counts |
@@ -80,6 +85,8 @@ Where a person decides, edits or takes over.
 | [`dry-run`](dry-run.md) | Trying an action on test data: what each step would do, and where the real thing could differ |
 | [`affected-list`](affected-list.md) | Who and what an action touches, with the unusual ones first, before a person approves it |
 | [`draft-review`](draft-review.md) | Reading and changing what the agent wants to send, before approving |
+| [`change-walkthrough`](change-walkthrough.md) | A big code change as a story over the real diff, with everything the agent never mentioned |
+| [`redline-room`](redline-room.md) | A contract two sides and their agents negotiate: whose words are whose, who agreed, and which clauses a change affects |
 | [`document-check`](document-check.md) | Checking what the agent read in an invoice or contract, next to where it read it |
 | [`photo-check`](photo-check.md) | Going over what the agent marked on a photo, and the parts it did not look at or could not make out |
 | [`record-changes`](record-changes.md) | Accepting or rejecting each value the agent wants to change in your data |
@@ -112,6 +119,7 @@ Past runs, recordings, and ways to go back.
 | [`in-view`](in-view.md) | Everything the agent had in view at each step, drawn to scale, and what was gone when it answered |
 | [`call-review`](call-review.md) | A phone call of a voice agent: who spoke when, what it promised or got wrong, where it talked over the person, and what nobody could hear |
 | [`checkpoints`](checkpoints.md) | Going back to an earlier point in a run, after seeing what that can’t undo |
+| [`two-futures`](two-futures.md) | One step of a run changed and played again: what would have been different, and what is only chance |
 | [`undo-log`](undo-log.md) | What the agent did, which single actions can still be undone, and for how long |
 
 ## Settings and quality
@@ -126,6 +134,8 @@ What an agent may do, what it remembers, and how well it does.
 | [`access-request`](access-request.md) | The agent asks for access to one thing, for a limited time, and a person can take it back |
 | [`agent-profile`](agent-profile.md) | One agent: what it may do, what it can reach, how often people had to correct it |
 | [`test-results`](test-results.md) | Whether a new prompt or model is better, case by case, and what nobody could check |
+| [`flow-studio`](flow-studio.md) | A workflow editor that tests every edit with yesterday’s real work before it is published |
+| [`crowd-test`](crowd-test.md) | Hundreds of simulated customers in your agent: where they get stuck, which kind, and what nobody checked |
 | [`spot-check`](spot-check.md) | How much of the AI's work is wrong, from a random sample a person checks, and how sure that is |
 | [`corrections-log`](corrections-log.md) | What people fixed in the AI’s work, and which mistakes keep coming back |
 | [`memory-review`](memory-review.md) | What the agent remembers, where it learned it, and fixing or deleting it |
