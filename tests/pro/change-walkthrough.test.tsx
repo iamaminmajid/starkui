@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vite
 import { diffText, accountText, request, results } from "@/pro/change-walkthrough/example"
 import { readAccount } from "@/registry/pro/change-walkthrough/account"
 import { ChangeWalkthrough, type WalkthroughOutcome } from "@/registry/pro/change-walkthrough/change-walkthrough"
+import { layoutMap, placeCards } from "@/registry/pro/change-walkthrough/map-layout"
 import { parseDiff } from "@/registry/pro/change-walkthrough/diff"
 import { buildWalkthrough, diffId, matchesPath, takeOut, type AccountStep, type AgentAccount, type Change, type DiffCheck } from "@/registry/pro/change-walkthrough/walkthrough"
 
@@ -264,35 +265,101 @@ describe("on screen", () => {
   const { account } = readAccount(accountText, parseDiff(diffText))
   const show = (extra: Partial<React.ComponentProps<typeof ChangeWalkthrough>> = {}) => render(<ChangeWalkthrough diff={diffText} account={account} request={request} results={results} {...extra} />)
   const open = (name: RegExp) => fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name }))
+  const cards = () => within(screen.getByRole("list", { name: "Notes" })).queryAllByRole("listitem").map((card) => card.getAttribute("aria-label"))
+  /** Opens the code of a change by clicking its lines on the map. */
+  const see = (name: RegExp) => {
+    fireEvent.click(screen.getAllByRole("button", { name }).find((button) => button.id.startsWith("change-"))!)
+    return within(screen.getByRole("article"))
+  }
 
-  test("the example hides eight changes, and two of its claims are not true", () => {
+  test("opens with the claims that aren't true and what was never mentioned, on their lines", () => {
+    const { container } = show()
+    expect(screen.getByRole("button", { name: /^8 unexplained changes need you/ })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "6 not checked" })).toBeTruthy()
+    expect(cards().slice(0, 2)).toEqual(["Refunds work exactly as before", "No new packages"])
+    expect(container.querySelectorAll("[data-slot=walkthrough-line]")).toHaveLength(6)
+    fireEvent.click(screen.getByRole("button", { name: "See the code: No new packages" }))
+    expect(screen.getByRole("article").textContent).toContain("Adds the package nanoid")
+  })
+
+  test("has a card for each change it never mentioned, and says what it comes down to", () => {
     show()
-    expect(screen.getByText("8 changes it never mentioned")).toBeTruthy()
-    expect(screen.getByText(/Not true. package.json adds nanoid/)).toBeTruthy()
-    open(/never told you/)
-    expect(screen.getAllByRole("article")).toHaveLength(8)
-    expect(screen.getByRole("article", { name: /refund.test.ts/ }).textContent).toContain("Switches off a test")
-    expect(screen.getByRole("article", { name: /charge.ts/ }).textContent).toContain("MAX_CHARGE_CENTS")
+    open(/^Never mentioned, 8 open/)
+    expect(cards()).toHaveLength(8)
+    const text = (name: RegExp) => screen.getByRole("listitem", { name }).textContent
+    expect(text(/refund.test.ts/)).toContain("Switches off a test")
+    expect(text(/charge.ts/)).toContain("Before: 500_00After: 5_000_00")
+    expect(text(/retry.ts/)).toContain("Before: 2After: 8")
+    expect(text(/log.ts, line 3/)).toContain("email, customerId")
+  })
+
+  test("a step lights up its own lines only, and keeps the rest of the account one click away", () => {
+    const { container } = show()
+    open(/^Lock the button/)
+    expect(container.querySelectorAll("[data-tone=lit]")).toHaveLength(3)
+    expect(cards()).toEqual(["When a payment fails, the customer really was not charged"])
+    expect(screen.getByText("You asked for this")).toBeTruthy()
+    expect(screen.getByText("A second click does nothing until the first payment is done.")).toBeTruthy()
+    open(/^Test the double click/)
+    expect(cards()).toContain("Not in the diff: tests/helpers.ts, “resetPaymentKeys”")
+    expect(screen.getByText("Old check")).toBeTruthy()
+  })
+
+  test("clicking lines opens their code, the arrows go on, and Escape closes it", () => {
+    show()
+    open(/^Lock the button/)
+    expect(see(/pay-button.tsx, line 13/).getByText("1 of 3")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Next change" }))
+    expect(within(screen.getByRole("article")).getByText("2 of 3")).toBeTruthy()
+    fireEvent.keyDown(screen.getByRole("article"), { key: "Escape" })
+    expect(screen.queryByRole("article")).toBeNull()
+  })
+
+  test("every change can be reached from the keyboard, also in a long file", () => {
+    const { container } = show()
+    const buttons = [...container.querySelectorAll("[data-slot=change-map] button:not([aria-hidden])")]
+    expect(buttons).toHaveLength(container.querySelectorAll("[data-change]").length)
+    expect(new Set(buttons.map((button) => button.getAttribute("aria-label"))).size).toBe(buttons.length)
   })
 
   test("accuses nobody while the account is still coming in", () => {
     const { container } = show({ writing: true, account: { ...account, steps: account.steps.slice(0, 1) } })
-    expect(screen.queryByText(/never/)).toBeNull()
+    expect(screen.queryByText(/never|need you|not checked/i)).toBeNull()
+    expect(cards()).toEqual([])
     expect(container.querySelectorAll("[data-tone=open]")).toHaveLength(0)
     expect(container.querySelectorAll("[data-tone=waiting]").length).toBeGreaterThan(0)
+  })
+
+  test("plays through the steps and stops before the review", () => {
+    vi.useFakeTimers()
+    try {
+      const { container } = show()
+      const page = () => container.querySelector("[data-slot=change-walkthrough]")!.getAttribute("data-page")
+      fireEvent.click(screen.getByRole("button", { name: "Play the story" }))
+      expect(page()).toBe("step")
+      for (let at = 0; at < 8; at++) act(() => void vi.advanceTimersByTime(3000))
+      expect(page()).toBe("never")
+      expect(screen.getByRole("button", { name: "Play the story" })).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   test("a review ends with a patch, and with what is still open", async () => {
     const finished = vi.fn<(outcome: WalkthroughOutcome) => void>()
     show({ onFinish: finished })
-    open(/never told you/)
-    fireEvent.click(screen.getByRole("button", { name: /Keep the change in package.json/ }))
+    open(/^Never mentioned/)
+    fireEvent.click(see(/^package.json/).getByRole("button", { name: /Keep the change/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Close" }))
     fireEvent.click(screen.getByRole("button", { name: /Take out the change in src\/payments\/retry.ts/ }))
     fireEvent.click(screen.getByRole("button", { name: /Put back what was removed in .github/ }))
-    open(/What you decide/)
-    expect(screen.getByText("5 unexplained changes without a decision")).toBeTruthy()
+    expect(cards()).toHaveLength(5)
+    open(/^Give every payment/)
     fireEvent.click(screen.getByRole("button", { name: /I checked this: Two requests/ }))
+    open(/^Your review/)
+    expect(within(screen.getByRole("list", { name: "5 unexplained changes without a decision" })).getAllByRole("listitem")).toHaveLength(5)
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Finish review" })))
+    expect(screen.getByRole("button", { name: "Review sent" })).toBeTruthy()
     const outcome = finished.mock.calls[0]![0]
     expect(outcome.takeOut.map((change) => change.file.path)).toEqual([".github/workflows/check.yml", "src/payments/retry.ts"])
     expect(outcome.patch).toContain("-  const { tries = 8")
@@ -305,31 +372,39 @@ describe("on screen", () => {
     const { container } = show()
     const blue = () => container.querySelectorAll("[data-tone^=open]").length
     expect(blue()).toBe(8)
-    open(/never told you/)
-    fireEvent.click(screen.getByRole("button", { name: /Keep the change in package.json/ }))
+    open(/^Never mentioned/)
+    fireEvent.click(see(/^package.json/).getByRole("button", { name: /Keep the change/ }))
     expect(blue()).toBe(7)
     fireEvent.click(screen.getByRole("button", { name: "Undo all 7" }))
     expect(blue()).toBe(0)
-    expect(screen.getByText("8 changes it never mentioned, all decided")).toBeTruthy()
+    expect(screen.getAllByText("All decided").length).toBeGreaterThan(0)
   })
 
-  test("a person can't check away a claim that the diff proves wrong", () => {
+  test("lists every claim, and a person can't check away one that the diff proves wrong", () => {
     show()
-    expect(screen.queryByRole("button", { name: /I checked this: No new packages/ })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "6 not checked" }))
+    const list = within(screen.getByRole("list", { name: "What the agent says" }))
+    expect(list.getAllByRole("listitem")).toHaveLength(8)
+    expect(list.getByText("Not true. package.json adds nanoid")).toBeTruthy()
+    expect(list.queryByRole("button", { name: /I checked this: No new packages/ })).toBeNull()
+    fireEvent.click(list.getByRole("button", { name: /I checked this: All tests pass/ }))
+    expect(screen.getByRole("button", { name: "5 not checked" })).toBeTruthy()
+    fireEvent.click(list.getByRole("button", { name: /Undo check: All tests pass/ }))
+    expect(screen.getByRole("button", { name: "6 not checked" })).toBeTruthy()
   })
 
   test("decisions don't carry over when the code changes", () => {
     const { rerender } = show()
-    open(/never told you/)
-    fireEvent.click(screen.getByRole("button", { name: /Keep the change in src\/payments\/retry.ts/ }))
-    expect(screen.getByText("You keep this")).toBeTruthy()
+    open(/^Never mentioned/)
+    fireEvent.click(screen.getByRole("button", { name: /Take out the change in src\/payments\/retry.ts/ }))
+    expect(cards()).toHaveLength(7)
     rerender(<ChangeWalkthrough diff={diffText.replace("tries = 8", "tries = 80")} account={account} request={request} />)
-    expect(screen.queryByText("You keep this")).toBeNull()
+    expect(cards()).toHaveLength(8)
   })
 
   test("says when sending failed, and lets you try again", async () => {
     show({ onFinish: () => Promise.reject(new Error("offline")) })
-    open(/What you decide/)
+    open(/^Your review/)
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Finish review" })))
     expect(screen.getByText("Not sent. Try again.")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Finish review" })).toBeTruthy()
@@ -341,5 +416,36 @@ describe("on screen", () => {
     cleanup()
     render(<ChangeWalkthrough diff={diffText} account={{ steps: [] }} />)
     expect(screen.getByText("The agent didn’t explain any of this.")).toBeTruthy()
+  })
+})
+
+describe("the map", () => {
+  const { changes } = build(diffText)
+  const area = { x: 0, y: 0, width: 900, height: 640 }
+
+  test("draws every change inside its space, also a huge one", () => {
+    const many = Array.from({ length: 40 }, () => changes).flat()
+    for (const [list, space] of [[changes, area], [changes, { ...area, width: 350, height: 460 }], [many, area]] as const) {
+      const map = layoutMap(list, space)
+      const boxes = map.changes.map((change) => change.boxes)
+      expect(boxes.every((own) => own.length > 0)).toBe(true)
+      for (const box of boxes.flat()) {
+        expect(box.x).toBeGreaterThanOrEqual(-0.01)
+        expect(box.x + box.width).toBeLessThanOrEqual(space.width + 0.01)
+        expect(box.y + box.height).toBeLessThanOrEqual(space.height + 0.01)
+      }
+    }
+  })
+
+  test("cards never cover each other, and leave out what doesn't fit", () => {
+    const requests = Array.from({ length: 14 }, (_, at) => ({ key: `${at}`, height: 100, box: { x: at % 3 ? 100 : 700, y: (at * 37) % 200, width: 50, height: 10 } }))
+    const spots = placeCards(requests, { left: 300, right: 900, top: 60, bottom: 600, sides: ["left", "right"] })
+    expect(spots.size).toBe(8)
+    expect(spots.has("0")).toBe(true)
+    for (const side of ["left", "right"]) {
+      const ys = [...spots.values()].filter((spot) => spot.side === side).map((spot) => spot.y).sort((a, b) => a - b)
+      ys.forEach((y, at) => expect(y).toBeGreaterThanOrEqual(at ? ys[at - 1]! + 100 : 60))
+      expect(ys.at(-1)! + 100).toBeLessThanOrEqual(600)
+    }
   })
 })

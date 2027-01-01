@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { diffWordsWithSpace } from "diff"
-import { Check, Undo2 } from "lucide-react"
+import { Check, ChevronLeft, ChevronRight, Undo2, X } from "lucide-react"
 
 import type { Change, ShownLine } from "./walkthrough"
 import { cn } from "@/lib/utils"
@@ -12,8 +12,10 @@ export type Decision = "keep" | "take-out"
 export const small =
   "inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[0.8125rem] font-medium transition-[transform,background-color,color] active:scale-97 aria-disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none [&_svg]:size-3.5 [&_svg]:stroke-[1.75]"
 export const outlined = "border bg-background shadow-xs hover:bg-muted dark:bg-foreground/5 dark:hover:bg-foreground/10"
-export const link =
-  "rounded-sm font-medium text-foreground underline decoration-muted-foreground/50 underline-offset-3 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring"
+export const iconButton = cn(small, "size-8 justify-center px-0 text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4")
+/** For a sentence that needs a person. The dot has the color, so the words stay easy to read. */
+export const flagged =
+  "text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden"
 
 /** Longer blocks open with this many lines, so one new file can't bury the rest of a step. */
 const shortLength = 22
@@ -93,15 +95,44 @@ function CodeLine({ line, pieces }: { line: ShownLine; pieces?: Piece[] }) {
   )
 }
 
-type ChangeBlockProps = {
-  change: Change
-  pointed: boolean
-  onPoint: (key: string | null) => void
-  decision?: Decision
-  onDecide: (decision: Decision | undefined) => void
+/** "src/pay.ts, line 4" */
+export function whereOf(change: Change) {
+  const line = change.lines.find((entry) => entry.type !== "same")
+  const place = line?.new ?? line?.old
+  return `${change.file.path}${place ? `, line ${place}` : ""}`
 }
 
-export function ChangeBlock({ change, pointed, onPoint, decision, onDecide }: ChangeBlockProps) {
+/** For lines that are gone, undoing means they come back. */
+export const undoWords = (change: Change) => (change.added === 0 && change.removed > 0 ? "Put it back" : "Take it out")
+export const undoLabel = (change: Change) => `${undoWords(change) === "Put it back" ? "Put back what was removed" : "Take out the change"} in ${whereOf(change)}`
+
+export function Counts({ change }: { change: Change }) {
+  if (change.added + change.removed === 0) return null
+  return (
+    <span className="shrink-0 text-muted-foreground tabular-nums">
+      <span className="sr-only">
+        {change.added} added, {change.removed} removed
+      </span>
+      <span aria-hidden>
+        {change.added > 0 && `+${change.added}`} {change.removed > 0 && `−${change.removed}`}
+      </span>
+    </span>
+  )
+}
+
+type ChangeBlockProps = {
+  change: Change
+  decision?: Decision
+  onDecide: (decision: Decision | undefined) => void
+  onClose: () => void
+  /** Where this one is among the changes you can step through. */
+  position?: { at: number; count: number; onStep: (by: 1 | -1) => void }
+  /** Who explained it, or that nobody did. */
+  note?: React.ReactNode
+}
+
+/** The real code of one change, with what you decide about it. */
+export function ChangeBlock({ change, decision, onDecide, onClose, position, note }: ChangeBlockProps) {
   const { file, lines, told, notices } = change
   // Moved, reformatted and generated lines are real changes, but reading them line by line rarely helps.
   const skippable = change.generated || change.movedOnly || change.spacingOnly
@@ -113,14 +144,9 @@ export function ChangeBlock({ change, pointed, onPoint, decision, onDecide }: Ch
   const hidden = lines.length - shown.length
   const folder = file.path.slice(0, file.path.lastIndexOf("/") + 1)
   const name = file.path.slice(folder.length)
-  const own = lines.filter((line) => line.type !== "same")
-  const place = own[0]?.new ?? own[0]?.old
-  const where = `${file.path}${place ? `, line ${place}` : ""}`
+  const where = whereOf(change)
   const takeOut = decision === "take-out"
-  // For lines that are gone, undoing means they come back.
-  const restores = change.added === 0 && change.removed > 0
-  const undoWords = restores ? "Put it back" : "Take it out"
-  const from = own.find((line) => line.moved)?.moved
+  const from = lines.find((line) => line.moved)?.moved
 
   const facts = [
     change.fileNote,
@@ -131,52 +157,38 @@ export function ChangeBlock({ change, pointed, onPoint, decision, onDecide }: Ch
   ].filter(Boolean)
   const needsYou = told !== "told"
 
-  const takeOutButton = (look: string) => (
-    <button type="button" aria-label={`${restores ? "Put back what was removed" : "Take out the change"} in ${where}`} onClick={() => onDecide("take-out")} className={cn(small, look)}>
-      {undoWords}
-    </button>
-  )
-
   return (
-    <article
-      id={`change-${change.key}`}
-      aria-label={`Change in ${where}`}
-      data-slot="change"
-      data-told={told}
-      data-decision={decision}
-      tabIndex={-1}
-      onPointerEnter={() => onPoint(change.key)}
-      onPointerLeave={() => onPoint(null)}
-      className={cn(
-        "scroll-mt-4 @2xl:scroll-mt-52 overflow-hidden rounded-xl border bg-card transition-[border-color] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ring",
-        pointed && "border-foreground/30"
-      )}
-    >
-      <header className="flex items-start gap-x-3 px-3.5 py-2.5">
-        <div className="min-w-0 flex-1">
+    <article aria-label={`Change in ${where}`} data-slot="change" data-told={told} data-decision={decision} className="flex max-h-[inherit] flex-col text-[0.8125rem]/5">
+      <header className="flex items-start gap-x-2 py-2 pr-2 pl-3.5">
+        <div className="min-w-0 flex-1 py-1.5">
           <div className="font-medium wrap-anywhere">
             <span className="text-muted-foreground">{folder}</span>
             {name}
           </div>
-          {facts.length > 0 && <div className="wrap-anywhere text-muted-foreground">{facts.join(". ")}</div>}
-          {notices.length > 0 && <div className="font-medium wrap-anywhere">{notices.map((notice) => notice.text).join(". ")}</div>}
-          {told === "loosely" && <div className="text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden">The agent names this file, but not this change</div>}
+          {notices.length > 0 && <div className="wrap-anywhere">{notices.map((notice) => notice.text).join(". ")}</div>}
+          {(note || facts.length > 0) && (
+            <div className="wrap-anywhere text-muted-foreground">
+              {note}
+              {note && facts.length > 0 && ". "}
+              {facts.join(". ")}
+            </div>
+          )}
         </div>
-        {own.length > 0 && (
-          <span className="text-muted-foreground">
-            <span className="sr-only">
-              {change.added} added, {change.removed} removed
-            </span>
-            <span aria-hidden>
-              {change.added > 0 && `+${change.added}`} {change.removed > 0 && `−${change.removed}`}
-            </span>
-          </span>
-        )}
-        {!needsYou && !decision && takeOutButton("-my-1.5 -mr-2 text-muted-foreground hover:bg-muted hover:text-foreground")}
+        <span className="py-1.5">
+          <Counts change={change} />
+        </span>
+        <button type="button" aria-label="Close" onClick={onClose} className={iconButton}>
+          <X aria-hidden />
+        </button>
       </header>
 
       {(shown.length > 0 || hidden > 0) && (
-        <div className={cn("border-t bg-background transition-opacity motion-reduce:transition-none", takeOut && "opacity-45")}>
+        <div
+          tabIndex={0}
+          role="group"
+          aria-label={`Code in ${where}`}
+          className={cn("min-h-0 overflow-y-auto border-t bg-background transition-opacity [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none", takeOut && "opacity-45")}
+        >
           <div id={id} className={cn("font-mono text-xs/5", shown.length > 0 && "py-1.5")}>
             {shown.map((line, at) => (
               <CodeLine key={at} line={line} pieces={words.get(line)} />
@@ -187,7 +199,6 @@ export function ChangeBlock({ change, pointed, onPoint, decision, onDecide }: Ch
               type="button"
               aria-expanded={open}
               aria-controls={id}
-              aria-label={`${open ? "Show less" : `Show ${plural(hidden, shown.length ? "more line" : "line")}`} of ${where}`}
               onClick={() => setOpen(!open)}
               className={cn(
                 "block min-h-9 w-full px-3.5 text-left font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
@@ -200,26 +211,48 @@ export function ChangeBlock({ change, pointed, onPoint, decision, onDecide }: Ch
         </div>
       )}
 
-      {(needsYou || decision) && <footer className="flex min-h-12 flex-wrap items-center gap-2 border-t px-3.5 py-2">
+      <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t p-2 pl-3.5">
         {decision ? (
           <>
-            <span className="mr-auto inline-flex items-center gap-1.5 font-medium">
+            <span className="inline-flex min-h-8 items-center gap-1.5 font-medium">
               {takeOut ? <Undo2 aria-hidden className="size-3.5" /> : <Check aria-hidden className="size-3.5" />}
-              {takeOut ? (restores ? "Will be put back" : "Will be taken out") : "You keep this"}
+              {takeOut ? (undoWords(change) === "Put it back" ? "Will be put back" : "Will be taken out") : "You keep this"}
             </span>
-            <button type="button" aria-label={`Undo your decision on ${where}`} onClick={() => onDecide(undefined)} className={cn(small, "hover:bg-muted")}>
+            <button type="button" aria-label={`Undo your decision on ${where}`} onClick={() => onDecide(undefined)} className={cn(small, "text-muted-foreground hover:bg-muted hover:text-foreground")}>
               Undo
             </button>
           </>
         ) : (
           <>
-            <button type="button" aria-label={`Keep the change in ${where}`} onClick={() => onDecide("keep")} className={cn(small, outlined)}>
-              Keep it
+            {needsYou && (
+              <button type="button" aria-label={`Keep the change in ${where}`} onClick={() => onDecide("keep")} className={cn(small, outlined, "-ml-1.5")}>
+                Keep it
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label={undoLabel(change)}
+              onClick={() => onDecide("take-out")}
+              className={cn(small, needsYou ? outlined : "-ml-2.5 text-muted-foreground hover:bg-muted hover:text-foreground")}
+            >
+              {undoWords(change)}
             </button>
-            {takeOutButton(outlined)}
           </>
         )}
-      </footer>}
+        {position && position.count > 1 && (
+          <div className="ml-auto flex items-center text-muted-foreground tabular-nums">
+            <button type="button" aria-label="Previous change" onClick={() => position.onStep(-1)} className={iconButton}>
+              <ChevronLeft aria-hidden />
+            </button>
+            <span>
+              {position.at + 1} of {position.count}
+            </span>
+            <button type="button" aria-label="Next change" onClick={() => position.onStep(1)} className={iconButton}>
+              <ChevronRight aria-hidden />
+            </button>
+          </div>
+        )}
+      </footer>
     </article>
   )
 }

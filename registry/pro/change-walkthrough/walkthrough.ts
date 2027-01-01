@@ -1,3 +1,5 @@
+import { diffWordsWithSpace } from "diff"
+
 import { shortHash, undoPatch, type DiffFile, type DiffHunk, type DiffLine, type ParsedDiff, type UndoPart } from "./diff"
 
 /** Where the agent says a step happened. The more exact, the more changes count as explained. */
@@ -78,7 +80,7 @@ export type Change = {
 }
 
 export type ClaimStatus = "shown" | "wrong" | "passed" | "failed" | "outdated" | "unverified"
-export type ReadClaim = { key: string; stepId?: string; text: string; status: ClaimStatus; detail?: string }
+export type ReadClaim = { key: string; stepId?: string; text: string; status: ClaimStatus; detail?: string; /** The changes that prove it or disprove it. */ at?: string[] }
 
 export type ReadStep = Omit<AccountStep, "claims" | "asked"> & {
   asked: "yes" | "not-in-request" | "own" | "unsaid"
@@ -186,7 +188,7 @@ function findNotices(file: DiffFile, own: DiffLine[], moved: Map<DiffLine, strin
   }
   const hosts = (texts: string[]) => new Set(texts.flatMap((text) => [...text.matchAll(/\bhttps?:\/\/([\w.-]+\.[a-z]{2,})/gi)].map((found) => found[1]!)))
   const known = hosts(removed)
-  if (!isTest(file.path)) for (const host of hosts(added)) if (!known.has(host)) add("address", `Adds the address ${host}`)
+  if (!isTest(file.path)) for (const host of hosts(added)) if (!known.has(host) && host !== "www.w3.org") add("address", `Adds the address ${host}`)
   if (isPipeline(file.path)) add("pipeline", "Changes how code is checked or released")
   return notices
 }
@@ -278,29 +280,29 @@ const coverName = ({ path, lines, quote }: Cover) =>
 
 const changed = (file: DiffFile) => file.hunks.flatMap((hunk) => hunk.lines.filter((line) => line.type !== "same"))
 
-function runCheck(check: DiffCheck, diff: ParsedDiff, moved: Map<DiffLine, string>): Pick<ReadClaim, "status" | "detail"> {
+function runCheck(check: DiffCheck, diff: ParsedDiff, moved: Map<DiffLine, string>): Pick<ReadClaim, "status" | "detail"> & { files?: DiffFile[]; words?: string } {
   const { files } = diff
   const names = (list: DiffFile[]) => {
     const paths = [...new Set(list.map((file) => file.path))]
     return paths.length > 2 ? `${paths.slice(0, 2).join(", ")} and ${paths.length - 2} more` : paths.join(" and ")
   }
   const inPaths = (file: DiffFile, paths: string[]) => paths.some((path) => matchesPath(file.path, path) || matchesPath(file.oldPath, path))
-  const wrong = (detail: string) => ({ status: "wrong" as const, detail })
+  const wrong = (detail: string, where?: DiffFile[]) => ({ status: "wrong" as const, detail, files: where })
   // Part of the diff is missing, so "it isn't in there" can't be said. What is there can still prove a claim wrong.
-  const shown = (detail: string) =>
-    diff.problems.length ? { status: "unverified" as const, detail: "The diff is incomplete, so it can’t show this" } : { status: "shown" as const, detail }
+  const shown = (detail: string, where?: DiffFile[], words?: string) =>
+    diff.problems.length ? { status: "unverified" as const, detail: "The diff is incomplete, so it can’t show this" } : { status: "shown" as const, detail, files: where, words }
   const unsure = (detail: string) => ({ status: "unverified" as const, detail })
 
   switch (check.type) {
     case "untouched": {
       if (check.paths.length === 0) return unsure("The agent doesn’t say which files")
       const hit = files.filter((file) => inPaths(file, check.paths))
-      return hit.length ? wrong(`${names(hit)} changed`) : shown(`No file changed that matches ${check.paths.join(" or ")}`)
+      return hit.length ? wrong(`${names(hit)} changed`, hit) : shown(`No file changed that matches ${check.paths.join(" or ")}`)
     }
     case "only-touches": {
       if (check.paths.length === 0) return unsure("The agent doesn’t say which files")
       const outside = files.filter((file) => !check.paths.some((path) => matchesPath(file.path, path)))
-      return outside.length ? wrong(`${names(outside)} changed too`) : shown(`Every changed file matches ${check.paths.join(" or ")}`)
+      return outside.length ? wrong(`${names(outside)} changed too`, outside) : shown(`Every changed file matches ${check.paths.join(" or ")}`)
     }
     case "adds":
     case "removes": {
@@ -311,20 +313,20 @@ function runCheck(check: DiffCheck, diff: ParsedDiff, moved: Map<DiffLine, strin
       const found = has(type)
       if (found.length === 0) return diff.problems.length ? unsure("Not found, but the diff is incomplete") : wrong(`No ${type === "add" ? "added" : "removed"} line contains “${check.text}”`)
       if (has(other).length) return unsure(`“${check.text}” is on both added and removed lines`)
-      return shown(`“${check.text}” is on ${type === "add" ? "an added" : "a removed"} line in ${names(found)}`)
+      return shown(`“${check.text}” is on ${type === "add" ? "an added" : "a removed"} line in ${names(found)}`, found, check.text)
     }
     case "only-moves": {
       const places = files.filter((file) => inPaths(file, check.paths))
       const lines = places.flatMap(changed).filter((line) => line.text.trim())
       if (lines.length === 0) return unsure("The diff has no changed lines in these files")
       const left = lines.filter((line) => !moved.has(line))
-      return left.length ? wrong(`${plural(left.length, "line")} in ${names(places)} ${left.length === 1 ? "was" : "were"} not just moved`) : shown(`All ${plural(lines.length, "line")} were moved word for word`)
+      return left.length ? wrong(`${plural(left.length, "line")} in ${names(places)} ${left.length === 1 ? "was" : "were"} not just moved`, places) : shown(`All ${plural(lines.length, "line")} were moved word for word`, places)
     }
     case "no-new-packages": {
       const lines = files.filter((file) => isPackageFile(file.path)).flatMap(changed)
       const before = packagesIn(lines, "del")
       const fresh = [...packagesIn(lines, "add").keys()].filter((name) => !before.has(name))
-      if (fresh.length) return wrong(`package.json adds ${fresh.join(", ")}`)
+      if (fresh.length) return wrong(`package.json adds ${fresh.join(", ")}`, files.filter((file) => isPackageFile(file.path) && packagesIn(changed(file), "add").has(fresh[0]!)))
       return files.some((file) => /(^|\/)(package\.json|requirements.*\.txt|pyproject\.toml|go\.mod|Cargo\.toml|Gemfile|composer\.json|pom\.xml|build\.gradle(\.kts)?)$/.test(file.path) && !isPackageFile(file.path))
         ? unsure("Only package.json files can be checked for this")
         : shown("No package.json gets a new package")
@@ -441,7 +443,11 @@ export function buildWalkthrough({ diff, account, request, results = [] }: Walkt
       const own = claim.id === undefined ? [] : results.filter((result) => result.claimId === claim.id)
       const current = own.filter((result) => result.diffId === version)
       const failed = current.find((result) => !result.passed)
-      const checked = claim.check && runCheck(claim.check, diff, moved)
+      const run = claim.check && runCheck(claim.check, diff, moved)
+      const spots = run?.files?.length
+        ? changes.filter((change) => run.files!.includes(change.file) && (run.words === undefined || change.lines.some((line) => line.type !== "same" && sameText(line, run.words!))))
+        : undefined
+      const checked = run && { status: run.status, detail: run.detail, at: spots?.map((change) => change.key) }
       if (checked?.status === "wrong") return { ...base, ...checked }
       const withDetail = (result: CheckResult, text: string) => [text, result.detail].filter(Boolean).join(". ")
       if (failed) return { ...base, status: "failed", detail: withDetail(failed, failed.by) }
@@ -477,6 +483,23 @@ export function buildWalkthrough({ diff, account, request, results = [] }: Walkt
     removed: changes.reduce((sum, change) => sum + change.removed, 0),
     problems: diff.problems,
   }
+}
+
+/** Without the quotes and commas around the words, which say nothing here. */
+const shortText = (texts: string[]) => {
+  const text = texts.map((part) => flat(part).replace(/^[\s,;"'`]+|[\s,;"'`]+$/g, "")).filter(Boolean).join(", ")
+  return text.length > 24 ? null : text
+}
+
+/** What a change comes down to, in a few characters: "2" became "8". Null when it takes more than that. */
+export function gistOf(change: Change): { before: string; after: string } | null {
+  const own = change.lines.filter((line) => line.type !== "same")
+  if (own.length !== 2 || own[0]!.type !== "del" || own[1]!.type !== "add") return null
+  const parts = diffWordsWithSpace(own[0]!.text, own[1]!.text)
+  if (!parts.some((part) => !part.added && !part.removed && part.value.trim().length > 3)) return null
+  const pick = (type: "added" | "removed") => shortText(parts.filter((part) => part[type]).map((part) => part.value))
+  const [before, after] = [pick("removed"), pick("added")]
+  return before === null || after === null || before + after === "" ? null : { before, after }
 }
 
 /** A patch that takes these changes out of the code as it is now. Files the diff can't show are listed instead. */
