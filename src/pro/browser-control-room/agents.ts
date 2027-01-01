@@ -62,8 +62,8 @@ export const plans: Plan[] = [
         const again = hands.brief !== null || tries > 0
         const code = sites.codeFor(doc)
         const answer = await ask({
-          title: again ? "Still at the sign-in page" : "Type the code from your phone",
-          why: `The city sends it to a person, not to me. In this demo your phone says ${code.slice(0, 3)} ${code.slice(3)}.`,
+          title: `${again ? "Still locked. The code" : "Type the code"} from your phone: ${code.slice(0, 3)} ${code.slice(3)}`,
+          why: "The city sends it to a person, not to me. The phone is made up, so the code is in the line above.",
           until: minutes(5),
         })
         if (answer === "late") tries += 1
@@ -97,7 +97,7 @@ export const plans: Plan[] = [
       if (!find(doc, "#number")) {
         await fill(hands, { policy: "OH-2219-07", date: "19 December 2026", room: "Kitchen", cost: "€1,840" })
         while (!find(doc, "#number") && !sites.isSigned(doc))
-          await ask({ title: "Sign this with your own hand", why: hands.brief ? "The field is still empty, or too short to count as a signature." : "The insurer wants a drawn signature. I filled in the rest." })
+          await ask({ title: hands.brief ? "Still not signed" : "Sign with your own hand", why: hands.brief ? "The field is still empty, or too short to count as a signature." : "The insurer wants a drawn signature. I filled in the rest." })
         if (!find(doc, "#number")) await click(find(doc, "#send"), "Sending the claim")
         await wait(900)
       }
@@ -132,7 +132,7 @@ export const plans: Plan[] = [
     async work({ doc, ask, click, claim, wait }) {
       if (!find(doc, "#booked")) {
         const answer = await ask({
-          title: "Pay €45 more, or be a day late?",
+          title: "€45 more, or a day late?",
           why: "You said Thursday at no extra cost. That is gone.",
           options: [{ id: "Thu 7 Jan, 06:30", label: "Thursday, + €45" }, { id: "Fri 8 Jan, 14:00", label: "Friday, free" }],
         })

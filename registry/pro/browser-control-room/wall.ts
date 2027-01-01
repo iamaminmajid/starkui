@@ -1,119 +1,105 @@
-// Where each browser hangs on the wall. All cells have the same shape, so a browser that grows
-// takes a block of cells around its own place, and the others move as little as possible.
+// Where each browser hangs. One in front with the others in a strip below, or all of them in an even wall.
 
-export type WallSize = "small" | "raised" | "main"
-export type WallItem = { id: string; size: WallSize }
 export type WallBox = { x: number; y: number; width: number; height: number }
-export type Wall = { boxes: Map<string, WallBox>; height: number; fits: boolean }
 
-export type WallOptions = {
+const captioned = 26
+const least = 104
+
+/** All the same size, as large as they fit, with the block and its last row in the middle. */
+export function hangWall(ids: string[], { width, height, gap, ratio }: { width: number; /** Leave it out to let the wall become as high as it needs. */ height?: number; gap: number; ratio: number }) {
+  const boxes = new Map<string, WallBox>()
+  const count = ids.length
+  if (count === 0 || width <= 0) return { boxes, height: 0 }
+  const most = Math.min(count, Math.max(1, Math.floor((width + gap) / (least + gap))))
+  const cellOf = (columns: number) => {
+    const wide = (width - gap * (columns - 1)) / columns
+    if (height === undefined) return wide
+    const rows = Math.ceil(count / columns)
+    return Math.min(wide, ((height + gap) / rows - gap - captioned) / ratio)
+  }
+  let columns = height === undefined ? Math.max(1, Math.min(count, width < 640 ? 2 : Math.floor(width / 240))) : 1
+  if (height !== undefined) for (let next = 2; next <= most; next++) if (cellOf(next) > cellOf(columns)) columns = next
+  // More than fit at a size that can still be seen: the wall gets higher, and scrolls.
+  const cell = Math.max(Math.min(least, width), cellOf(columns))
+  if (cell > cellOf(columns)) columns = most
+  const row = cell * ratio + captioned
+  const rows = Math.ceil(count / columns)
+  const total = rows * (row + gap) - gap
+  const top = height === undefined ? 0 : Math.max(0, (height - total) / 2)
+  ids.forEach((id, index) => {
+    const y = Math.floor(index / columns)
+    const inRow = y === rows - 1 ? count - y * columns : columns
+    const left = (width - inRow * (cell + gap) + gap) / 2
+    boxes.set(id, { x: left + (index % columns) * (cell + gap), y: top + y * (row + gap), width: cell, height: row })
+  })
+  return { boxes, height: top + total }
+}
+
+export type StageOptions = {
   width: number
-  /** Leave it out to let the wall become as high as it needs. */
+  /** Leave it out on a phone, where the page scrolls. */
   height?: number
   gap: number
-  /** Height of a screen divided by its width. */
+  /** Height of a screen divided by its width, for the others. */
   ratio: number
-  /** Room for words, besides the screen. */
-  words: Record<WallSize, number>
+  /** The same for the one in front. */
+  frontRatio: number
+  /** Height of the line above a large screen. */
+  bar: number
+  /** Room for the floating bar between the front and the strip. */
+  controls: number
 }
 
-const smallest = 128
-const raisedWidth = 264
-const mainWidth = 520
-
-type Block = { item: WallItem; home: number; wide: number; high: number }
-
-function pack(blocks: Block[], columns: number, limit: number) {
-  const taken = new Set<number>()
-  const spots = new Map<string, { x: number; y: number }>()
-  let rows = 0
-
-  for (const { item, home, wide, high } of blocks) {
-    const [homeX, homeY] = [home % columns, Math.floor(home / columns)]
-    let best: { x: number; y: number; far: number } | null = null
-    const last = Math.max(0, limit - high)
-    for (let y = 0; y <= last; y++) {
-      for (let x = 0; x <= columns - wide; x++) {
-        const far = Math.hypot(x + (wide - 1) / 2 - homeX, (y + (high - 1) / 2 - homeY) * 1.2)
-        if (best && far >= best.far) continue
-        let free = true
-        for (let row = y; free && row < y + high; row++) for (let column = x; column < x + wide; column++) if (taken.has(row * columns + column)) free = false
-        if (free) best = { x, y, far }
-      }
-    }
-    if (!best) return null
-    for (let row = best.y; row < best.y + high; row++) for (let column = best.x; column < best.x + wide; column++) taken.add(row * columns + column)
-    spots.set(item.id, best)
-    rows = Math.max(rows, best.y + high)
-  }
-  return { spots, rows }
-}
-
-const order: Record<WallSize, number> = { main: 0, raised: 1, small: 2 }
-
-export function hangWall(items: WallItem[], { width, height, gap, ratio, words }: WallOptions): Wall {
-  if (items.length === 0 || width <= 0) return { boxes: new Map(), height: 0, fits: true }
-  if (height === undefined) return stack(items, { width, gap, ratio, words })
-
-  const hasMain = items.some((item) => item.size === "main")
-  const hasRaised = items.some((item) => item.size === "raised")
-  const most = Math.max(1, Math.min(items.length + 6, Math.floor((width + gap) / (smallest + gap))))
-  let best: { wall: Wall; score: number } | null = null
-
-  for (let columns = 1; columns <= most; columns++) {
-    const cell = (width - gap * (columns - 1)) / columns
-    const row = cell * ratio + words.small
-    const across = (span: number) => span * cell + (span - 1) * gap
-    const limit = Math.max(1, Math.floor((height + gap) / (row + gap)))
-    const block = (item: WallItem, home: number, span: number): Block => {
-      const need = across(span) * ratio + words[item.size]
-      return { item, home, wide: span, high: item.size === "small" ? 1 : Math.ceil((need + gap - 0.5) / (row + gap)) }
-    }
-
-    for (let main = hasMain ? columns : 1; main >= 1; main--) {
-      if (hasMain && across(main) < Math.min(mainWidth, width)) break
-      for (let raised = hasRaised ? Math.min(columns, 4) : 1; raised >= 1; raised--) {
-        if (hasRaised && across(raised) < Math.min(raisedWidth, width)) break
-        if (hasRaised && !hasMain && raised === 1 && columns > 1) break
-        if (hasMain && hasRaised && raised > main) continue
-        const blocks = items
-          .map((item, home) => block(item, home, item.size === "main" ? main : item.size === "raised" ? raised : 1))
-          .sort((a, b) => order[a.item.size] - order[b.item.size] || a.home - b.home)
-        const fitting = blocks.every(({ high }) => high <= limit) && pack(blocks, columns, limit)
-        const packed = fitting || pack(blocks, columns, 400)
-        if (!packed) continue
-        const total = packed.rows * row + (packed.rows - 1) * gap
-        // What needs you comes first, then how well the calm ones can still be seen.
-        const score = (fitting ? 1e6 : -total * 4) + (hasMain ? across(main) * 3 : 0) + (hasRaised ? across(raised) * (hasMain ? 0.4 : 1) : 0) + cell * (hasMain ? 0.5 : 3)
-        if (best && score <= best.score) continue
-        const boxes = new Map(
-          blocks.map(({ item, wide, high }) => {
-            const { x, y } = packed.spots.get(item.id)!
-            return [item.id, { x: x * (cell + gap), y: y * (row + gap), width: across(wide), height: high * row + (high - 1) * gap }]
-          })
-        )
-        best = { wall: { boxes, height: total, fits: Boolean(fitting) }, score }
-      }
-    }
-  }
-  return best?.wall ?? stack(items, { width, gap, ratio, words })
-}
-
-/** On a phone: what needs you across the full width, the rest in pairs below. */
-function stack(items: WallItem[], { width, gap, ratio, words }: Omit<WallOptions, "height">): Wall {
+/** One in front, up to two behind it at its sides, and the rest in a strip below. */
+export function hangStage(front: string, sides: string[], rest: string[], { width, height, gap, ratio, frontRatio, bar, controls }: StageOptions) {
   const boxes = new Map<string, WallBox>()
-  let y = 0
-  for (const size of ["main", "raised"] as const)
-    for (const item of items.filter((other) => other.size === size)) {
-      const height = width * ratio + words[size]
-      boxes.set(item.id, { x: 0, y, width, height })
-      y += height + gap
+
+  // The strip: one row while the pictures can still be told apart, and then more rows.
+  const plan = (count: number) => {
+    if (height === undefined) return { columns: Math.min(4, Math.max(1, count)), cell: (width - gap * 3) / 4, rows: Math.ceil(count / 4) }
+    for (let rows = 1; ; rows++) {
+      const columns = Math.ceil(count / rows)
+      const cell = Math.min(rows === 1 ? 132 : 88, (width - gap * (columns - 1)) / Math.max(1, columns))
+      if (cell >= 76 || columns <= 1 || rows >= 4) return { columns, cell, rows: count === 0 ? 0 : rows }
     }
-  const pairs = Math.max(2, Math.floor((width + gap) / (220 + gap)))
-  const cell = (width - gap * (pairs - 1)) / pairs
-  const row = cell * ratio + words.small
-  const small = items.filter((item) => item.size === "small")
-  small.forEach((item, index) => boxes.set(item.id, { x: (index % pairs) * (cell + gap), y: y + Math.floor(index / pairs) * (row + gap), width: cell, height: row }))
-  const rows = Math.ceil(small.length / pairs)
-  return { boxes, height: Math.max(0, y + rows * (row + gap) - gap), fits: true }
+  }
+  const measure = (count: number) => {
+    const strip = plan(count)
+    const stripHeight = strip.rows * (strip.cell * ratio + gap)
+    const free = height === undefined ? Infinity : Math.max(160, height - stripHeight - controls)
+    const wide = Math.min(width, (free - bar) / frontRatio)
+    return { ...strip, stripHeight, wide, side: (width - wide) / 2 }
+  }
+
+  let { columns, cell, rows, stripHeight, wide, side } = measure(rest.length)
+  // Too little room beside the front: everyone goes to the strip.
+  const hasSides = sides.length > 0 && side >= 170
+  if (!hasSides && sides.length > 0) {
+    rest = [...sides, ...rest]
+    ;({ columns, cell, rows, stripHeight, wide, side } = measure(rest.length))
+  }
+  const high = wide * frontRatio + bar
+  boxes.set(front, { x: side, y: 0, width: wide, height: high })
+
+  /** How far the front covers the ones behind it. */
+  const under = 28
+  if (hasSides) {
+    const sideWidth = Math.min(side + under, wide * 0.5)
+    const sideHeight = sideWidth * ratio + bar
+    sides.forEach((id, index) => boxes.set(id, { x: index === 0 ? side + wide - under : side + under - sideWidth, y: (high - sideHeight) / 2, width: sideWidth, height: sideHeight }))
+  }
+
+  // A tall room has height to spare: the strip grows into it, and stays close to the front.
+  if (height !== undefined && rows > 0) {
+    const spare = height - high - controls - stripHeight
+    if (spare > 0) cell = Math.max(cell, Math.min(132, (width - gap * (columns - 1)) / columns, cell + spare / rows / ratio))
+  }
+  const top = height === undefined ? high + controls : Math.min(height - rows * (cell * ratio + gap), high + controls) + gap
+  rest.forEach((id, index) => {
+    const y = Math.floor(index / columns)
+    const inRow = y === rows - 1 ? rest.length - y * columns : columns
+    const left = height === undefined ? 0 : (width - inRow * (cell + gap) + gap) / 2
+    boxes.set(id, { x: left + (index % columns) * (cell + gap), y: top + y * (cell * ratio + gap), width: cell, height: cell * ratio })
+  })
+  return { boxes, sides: hasSides ? sides : [], controlsAt: high, height: height ?? high + controls + stripHeight }
 }

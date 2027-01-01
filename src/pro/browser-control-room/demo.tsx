@@ -8,7 +8,7 @@ import { RemoteScreen, type ScreenControls } from "@/registry/pro/browser-contro
 import { createRoom, type AgentRun } from "./agents"
 
 export const title = "Browser Control Room"
-export const summary = "A wall of live browsers run by agents. The one that needs you grows, you take its mouse, and hand it back."
+export const summary = "A wall of live browsers run by agents. The one that needs you comes to the front, you take its mouse, and hand it back."
 export const useWhen = "agents work on many websites at once, and a person has to step in for a login or a signature."
 
 const me = { id: "you", name: "You" }
@@ -120,11 +120,73 @@ export default function BrowserControlRoomDemo() {
   const browsers = useSyncExternalStore(room.subscribe, room.browsers)
   const chrome = useChrome()
 
+  const about = (
+    <div className="space-y-3">
+      <p>Made-up companies. The agents are rules, not a language model, but they really read and click these pages. One lost connection is staged.</p>
+      <button
+        type="button"
+        className={button}
+        onClick={() => {
+          setRoom(createRoom())
+          setBrief(undefined)
+          setRound(round + 1)
+        }}
+      >
+        <RotateCcw aria-hidden />
+        Start over
+      </button>
+      {brief && (
+        <details className="border-t pt-3">
+          <summary className="cursor-pointer font-medium text-foreground">What {brief.agent} got back</summary>
+          <pre className="mt-2 max-h-40 overflow-y-auto font-sans whitespace-pre-wrap">{brief.text}</pre>
+        </details>
+      )}
+      <details className="border-t pt-3" open={chrome.on || chrome.problem !== undefined || undefined}>
+        <summary className="cursor-pointer font-medium text-foreground">Add your own Chrome</summary>
+        <p className="mt-2">Start a second Chrome with this, then paste the line it prints that starts with “DevTools listening on”.</p>
+        <pre className="mt-2 overflow-x-auto rounded-lg bg-muted px-2.5 py-2 font-mono text-[0.6875rem]/4 select-all">
+          {`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --remote-allow-origins=${typeof location === "undefined" ? "" : location.origin} --user-data-dir=/tmp/control-room`}
+        </pre>
+        <form
+          className="mt-2 flex gap-2"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault()
+            void chrome.connect(address)
+          }}
+        >
+          <input
+            aria-label="Address of Chrome"
+            placeholder="ws://127.0.0.1:9222/…"
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
+            className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 text-base text-foreground focus-visible:outline-2 focus-visible:outline-ring max-sm:h-11 md:text-xs"
+          />
+          {chrome.on ? (
+            <button type="button" className={button} onClick={chrome.disconnect}>
+              <Unplug aria-hidden />
+              Disconnect
+            </button>
+          ) : (
+            <button type="submit" className={button} disabled={chrome.busy}>
+              <Plug aria-hidden />
+              Connect
+            </button>
+          )}
+        </form>
+        <p role="alert" className="mt-2 text-foreground before:mr-1.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:hidden">
+          {chrome.problem}
+        </p>
+      </details>
+    </div>
+  )
+
   return (
-    <div className="mx-auto w-full max-w-480 px-4 py-5 sm:px-6">
+    <div className="mx-auto w-full max-w-480 px-4 py-4 sm:px-6">
       <BrowserControlRoom
         key={round}
-        className="h-[max(38rem,calc(100dvh-6.5rem))]"
+        className="h-[max(34rem,calc(100dvh-5.5rem))]"
+        title="Errands on the web"
+        about={about}
         me={me}
         browsers={[...chrome.browsers, ...browsers]}
         renderScreen={(browser, controls) => {
@@ -148,76 +210,6 @@ export default function BrowserControlRoomDemo() {
         onEnd={(id) => room.run(id)?.end()}
         onCheck={(id, claim) => room.run(id)?.check(claim)}
       />
-
-      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 border-t pt-6 text-[0.8125rem]/5 lg:grid-cols-3">
-        <section>
-          <h3 className="text-sm font-semibold">Use your own Chrome</h3>
-          <p className="mt-1 text-pretty text-muted-foreground">Its pages join the wall, and you can really drive them. Start a second Chrome with this, then paste the line it prints that starts with “DevTools listening on”.</p>
-          <pre className="mt-3 overflow-x-auto rounded-lg border bg-muted px-3 py-2 font-mono text-xs/5 select-all">
-            {`"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --remote-allow-origins=${typeof location === "undefined" ? "" : location.origin} --user-data-dir=/tmp/control-room`}
-          </pre>
-          <form
-            className="mt-3 flex gap-2"
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault()
-              void chrome.connect(address)
-            }}
-          >
-            <input
-              aria-label="Address of Chrome"
-              placeholder="ws://127.0.0.1:9222/devtools/browser/…"
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              className="h-9 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-ring max-sm:h-11 md:text-[0.8125rem]"
-            />
-            {chrome.on ? (
-              <button type="button" className={button} onClick={chrome.disconnect}>
-                <Unplug aria-hidden />
-                Disconnect
-              </button>
-            ) : (
-              <button type="submit" className={button} disabled={chrome.busy}>
-                <Plug aria-hidden />
-                Connect
-              </button>
-            )}
-          </form>
-          <p role="alert" className="mt-2 text-foreground before:mr-1.5 before:mb-0.5 before:inline-block before:size-1.5 before:rounded-full before:bg-attention empty:before:hidden empty:hidden">
-            {chrome.problem}
-          </p>
-        </section>
-        <section>
-          <h3 className="text-sm font-semibold">What the agent got back</h3>
-          {brief ? (
-            <>
-              <p className="mt-1 text-muted-foreground">
-                {brief.agent}, {brief.job.toLowerCase()}
-              </p>
-              <pre className="mt-3 max-h-52 overflow-y-auto rounded-lg border bg-muted px-3 py-2 font-sans whitespace-pre-wrap">{brief.text}</pre>
-            </>
-          ) : (
-            <p className="mt-1 text-pretty text-muted-foreground">Take over a browser and hand it back. The text the agent gets shows up here.</p>
-          )}
-        </section>
-        <section>
-          <h3 className="text-sm font-semibold">What is real here</h3>
-          <p className="mt-1 text-pretty text-muted-foreground">
-            The companies are invented, and nothing leaves this page. The agents are rules, not a language model, but they do read and click these pages. If you change something while you are in control, they go on from there. One lost connection is staged, so you can see what that looks like.
-          </p>
-          <button
-            type="button"
-            className={`${button} mt-3`}
-            onClick={() => {
-              setRoom(createRoom())
-              setBrief(undefined)
-              setRound(round + 1)
-            }}
-          >
-            <RotateCcw aria-hidden />
-            Start over
-          </button>
-        </section>
-      </div>
     </div>
   )
 }

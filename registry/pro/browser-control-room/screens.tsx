@@ -143,7 +143,9 @@ export function RemoteScreen({ link, driving, large, zoomed, report, leave }: Sc
             className="w-full max-w-90 rounded-xl border bg-card p-4 text-sm text-card-foreground"
             onSubmit={(event) => {
               event.preventDefault()
-              if (driving) link.answerDialog(true, answer)
+              if (!driving) return
+              link.answerDialog(true, answer)
+              report({ kind: "click", target: "OK" })
             }}
           >
             <p className="text-xs text-muted-foreground">The page asks</p>
@@ -152,7 +154,7 @@ export function RemoteScreen({ link, driving, large, zoomed, report, leave }: Sc
             {driving && (
               <div className="mt-4 flex justify-end gap-2">
                 {link.dialog.canCancel && (
-                  <button type="button" onClick={() => link.answerDialog(false)} className="h-9 rounded-lg px-3 font-medium hover:bg-muted">
+                  <button type="button" onClick={() => (link.answerDialog(false), report({ kind: "click", target: "Cancel" }))} className="h-9 rounded-lg px-3 font-medium hover:bg-muted">
                     Cancel
                   </button>
                 )}
