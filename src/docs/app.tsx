@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, ArrowRight, Menu, Search, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, ChevronRight, Menu, Search, X } from "lucide-react"
 
 import { groups, byName, searchComponents } from "@/docs/catalog"
 import { ComponentPage } from "@/docs/component-page"
@@ -54,8 +54,42 @@ function MenuLink({ path, title, current, onOpen }: { path: string; title: strin
   )
 }
 
+const closedKey = "starkui-closed-groups"
+
+const readClosed = (): string[] => {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(closedKey) ?? "[]")
+    return Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : []
+  } catch {
+    return []
+  }
+}
+
+const groupAt = (path: string) => groups.find((group) => group.names.some((name) => path === `components/${name}`))?.id
+
+/** The categories that are closed. They stay closed on the next visit, but opening a page always opens its category. */
+function useClosedGroups(path: string) {
+  const [closed, setClosed] = useState(() => readClosed().filter((id) => id !== groupAt(path)))
+  const [lastPath, setLastPath] = useState(path)
+  if (lastPath !== path) {
+    setLastPath(path)
+    setClosed(closed.filter((id) => id !== groupAt(path)))
+  }
+  const toggle = (id: string) => {
+    const next = closed.includes(id) ? closed.filter((other) => other !== id) : [...closed, id]
+    setClosed(next)
+    try {
+      localStorage.setItem(closedKey, JSON.stringify(next))
+    } catch {
+      // Without storage the choice lasts until the page is left.
+    }
+  }
+  return [closed, toggle] as const
+}
+
 function SidebarMenu({ path, onOpen }: { path: string; onOpen: () => void }) {
   const [query, setQuery] = useState("")
+  const [closed, toggle] = useClosedGroups(path)
   const field = useRef<HTMLInputElement>(null)
   const nav = useRef<HTMLElement>(null)
   const searching = query.trim() !== ""
@@ -117,7 +151,7 @@ function SidebarMenu({ path, onOpen }: { path: string; onOpen: () => void }) {
           {searching && `${found.length} found`}
         </span>
       </div>
-      <nav ref={nav} aria-label="Documentation" className="space-y-4.5">
+      <nav ref={nav} aria-label="Documentation" className="space-y-3">
         {searching ? (
           found.length > 0 ? (
             <ul>
@@ -135,19 +169,36 @@ function SidebarMenu({ path, onOpen }: { path: string; onOpen: () => void }) {
                 <MenuLink key={page.path} {...page} current={path} onOpen={open} />
               ))}
             </ul>
-            {groups.map((group) => (
-              <section key={group.id} aria-labelledby={`menu-${group.id}`}>
-                <h2 id={`menu-${group.id}`} className="mb-1 px-2.5 text-xs font-medium text-muted-foreground">
-                  {group.label}
-                </h2>
-                <ul>
-                  {group.names.map((name) => {
-                    const item = byName.get(name)
-                    return item && <MenuLink key={name} path={`components/${name}`} title={item.title} current={path} onOpen={open} />
-                  })}
-                </ul>
-              </section>
-            ))}
+            {groups.map((group) => {
+              const isOpen = !closed.includes(group.id)
+              return (
+                <section key={group.id} aria-labelledby={`menu-${group.id}`}>
+                  <h2>
+                    <button
+                      type="button"
+                      id={`menu-${group.id}`}
+                      aria-expanded={isOpen}
+                      aria-controls={`menu-${group.id}-list`}
+                      onClick={() => toggle(group.id)}
+                      className={cn(
+                        "flex w-full items-center justify-between rounded-lg border border-transparent px-2.5 py-1 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-foreground/4 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring max-md:py-2",
+                        // Still shows where you are when the open page is folded away.
+                        !isOpen && group.id === groupAt(path) && "text-foreground"
+                      )}
+                    >
+                      {group.label}
+                      <ChevronRight aria-hidden className={cn("size-3.5 shrink-0 stroke-[1.75] transition-transform motion-reduce:transition-none", isOpen && "rotate-90")} />
+                    </button>
+                  </h2>
+                  <ul id={`menu-${group.id}-list`} hidden={!isOpen} className="mt-0.5">
+                    {group.names.map((name) => {
+                      const item = byName.get(name)
+                      return item && <MenuLink key={name} path={`components/${name}`} title={item.title} current={path} onOpen={open} />
+                    })}
+                  </ul>
+                </section>
+              )
+            })}
           </>
         )}
       </nav>

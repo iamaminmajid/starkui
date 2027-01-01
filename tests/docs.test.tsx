@@ -107,3 +107,24 @@ test("a link opens a component page with its code and command", async () => {
   fireEvent.click(screen.getByRole("button", { name: "code" }))
   expect(document.querySelector("article")!.textContent).toContain('from "@/components/approval-bar"')
 })
+
+test("a category closes, stays closed on the next visit, and opens with one of its pages", async () => {
+  localStorage.clear()
+  const menu = () => within(screen.getByRole("navigation", { name: "Documentation" }))
+  const group = groups.find((entry) => entry.names.includes("approval-bar"))!
+  const heading = () => menu().getByRole("button", { name: group.label })
+  await open("")
+  expect(heading().getAttribute("aria-expanded")).toBe("true")
+  fireEvent.click(heading())
+  expect(menu().queryByRole("link", { name: "Approval Bar" })).toBeNull()
+
+  cleanup()
+  await open("")
+  expect(heading().getAttribute("aria-expanded")).toBe("false")
+  await act(async () => {
+    history.pushState(null, "", "/docs/components/approval-bar/")
+    dispatchEvent(new PopStateEvent("popstate"))
+  })
+  expect(menu().getByRole("link", { name: "Approval Bar" }).getAttribute("aria-current")).toBe("page")
+  localStorage.clear()
+})
